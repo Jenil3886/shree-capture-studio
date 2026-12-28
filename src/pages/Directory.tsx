@@ -411,9 +411,7 @@ export function Estimates() {
               New Estimate
             </Action>
             {data.structuredEnabled && (
-              <Action to="/estimates/structured/new">
-                New Client Proposal
-              </Action>
+              <Action to="/estimates/structured/new">Detailed Proposal</Action>
             )}
           </div>
         }

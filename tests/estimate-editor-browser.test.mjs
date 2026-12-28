@@ -247,7 +247,22 @@ const editingJob = {
 const records = {
   revision: 1,
   data: {
-    settings: { packages: [], team: [] },
+    settings: {
+      packages: [
+        {
+          id: 'wedding',
+          name: 'Wedding collection',
+          price: 75000,
+          deliverableSelections: selections,
+        },
+      ],
+      team: [],
+      name: 'Shree Capture',
+      contacts: 'Studio: 555 0100',
+      address: 'Surat',
+      email: 'studio@example.test',
+      terms: '',
+    },
     clients: [
       { id: 'client', name: 'Mira & Dev', phone: '', couple: '', address: '' },
     ],
@@ -273,7 +288,7 @@ const records = {
   },
 };
 test(
-  'estimate editor keeps rows aligned and preserves prior values across themes and widths',
+  'estimate creation and revision preserve draft data, document workflows and responsive layouts',
   { skip: !chrome },
   async (t) => {
     const vite = await createServer({
@@ -302,6 +317,7 @@ test(
             role,
             email: 'owner@example.test',
             expiresAt,
+            draftOwner: 'estimate-test-owner',
           },
         });
       if (
@@ -420,6 +436,30 @@ test(
       }
       const endpoint = url.pathname.replace(/^\/api\/(workspace\/)?/, '');
       const fixtures = {
+        'structured-estimates/defaults': {
+          missing: [],
+          standard: { rates: [], sections: [] },
+          approvedPaymentTerms: [
+            {
+              id: 'advance',
+              name: 'Booking advance',
+              value: 1000,
+              paymentTrigger: 'booking',
+            },
+            {
+              id: 'event',
+              name: 'Event completion',
+              value: 5000,
+              paymentTrigger: 'event-end',
+            },
+            {
+              id: 'delivery',
+              name: 'Final delivery',
+              value: 4000,
+              paymentTrigger: 'delivery',
+            },
+          ],
+        },
         photos: [
           {
             id: 'home:hero',
@@ -505,75 +545,199 @@ test(
     const field = (name) => page.getByLabel(name, { exact: true });
     const button = (name) => page.getByRole('button', { name, exact: true });
     const footer = page.locator('.builder-footer');
-    const next = () => button('Continue').click();
+    const next = () => footer.locator('.primary').click();
     const addRole = async (name) => {
       await field('Add crew role').click();
       await page.getByRole('option', { name, exact: true }).click();
     };
-    const quantity = field('Event 1 Candid Photographer quantity');
     const scroll = async (selector) =>
       page
         .locator(selector)
         .evaluate((el) =>
           window.scrollBy(0, el.getBoundingClientRect().top - 16),
         );
-    const capture = async (name) => {
+    const capture = async (name, fullPage = false) => {
       if (output)
         await page.screenshot({
           path: join(output, name + '.png'),
           animations: 'disabled',
+          fullPage,
         });
     };
+    const shot = async (name) => {
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await capture(name, true);
+    };
+    const selectDeliverable = async (name, query = '') => {
+      await button('Add Deliverable').click();
+      if (query) await field('Search deliverables').fill(query);
+      await button(name).click();
+    };
+    const rowAction = async (name, action) => {
+      await page
+        .locator('summary')
+        .filter({ visible: true })
+        .and(page.getByLabel('More actions for ' + name, { exact: true }))
+        .click();
+      await page
+        .locator('.estimate-row-menu[open]')
+        .getByRole('button', { name: action, exact: true })
+        .click();
+    };
+    const chooseDate = async (label, day) => {
+      await field(label).click();
+      await page.getByRole('button', { name: /choose month and year/ }).click();
+      const months = page.getByRole('group', { name: /^Months in / });
+      const year = Number(
+        (await months.getAttribute('aria-label')).split(' ').at(-1),
+      );
+      for (let index = 0; index < Math.abs(2027 - year); index++)
+        await button(year < 2027 ? 'Next year' : 'Previous year').click();
+      await months.getByRole('button', { name: /^Feb/ }).click();
+      await page
+        .getByRole('button', {
+          name: new RegExp('\\b' + day + ' February 2027$'),
+        })
+        .click();
+    };
+    const step = (name) =>
+      page
+        .getByRole('navigation', { name: 'Estimate steps' })
+        .getByRole('button', { name: new RegExp('^' + name) })
+        .click();
+
     await page.setViewportSize({ width: 1480, height: 1000 });
     await page.goto(origin + '/estimates/new');
     await page
       .getByRole('heading', { name: 'Create Estimate', exact: true })
       .waitFor();
-    assert.equal(await page.getByLabel(/What changed/).count(), 0);
-    assert.equal(
-      await page.getByRole('link', { name: 'Version History' }).count(),
-      0,
-    );
+    assert.equal(await field('What changed in this revision?').count(), 0);
     await field('Client name').fill('New Client');
     await next();
-    await button('Edit Event').click();
+    assert.match(
+      await page.locator('#estimate-events').innerText(),
+      /No events added/,
+    );
+    assert.equal(await page.locator('article.estimate-event').count(), 0);
+    await shot('desktop-new-empty-events');
+    await next();
+    await page
+      .getByText('Add at least one event to the estimate.')
+      .first()
+      .waitFor();
+    await button('Add Event').click();
     await field('Event name').fill('Reception');
+    await button('Save Event').click();
+    await page.getByText('Choose an event date.').first().waitFor();
     await field('Date').click();
     await button('Today').click();
     await addRole('Drone Operator');
     assert.equal(await field('Drone').isChecked(), true);
-    await button('Done').click();
+    await button('Save Draft').click();
+    await page.reload();
+    await field('Event name').waitFor();
+    assert.equal(await field('Event name').inputValue(), 'Reception');
+    await button('Save Event').click();
+    await button('Add Another Event').waitFor();
     await next();
-    await field('Highlight Film').check();
+    await selectDeliverable('Highlight Film', 'highlight');
+    assert.equal(await field('Photo count (optional)').count(), 0);
+    await button('Save Deliverable').click();
     await next();
-    await field('Combined package price (₹)').fill('24000');
-    await field('Other extras (₹)').fill('1000');
+    await field('Package price (₹)').fill('24000');
+    await field('Additional services (manual) (₹)').fill('1000');
     await field('Discount (₹)').fill('500');
     assert.match(await footer.innerText(), /24,500/);
+    assert.match(
+      await page.locator('#estimate-pricing').innerText(),
+      /10%[\s\S]*2,450[\s\S]*50%[\s\S]*12,250[\s\S]*40%[\s\S]*9,800/,
+    );
     await next();
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await capture('create-estimate');
-    await button('Save Estimate').click();
+    await button('Preview Estimate').click();
+    const preview = page.getByRole('dialog', {
+      name: 'Draft Estimate Preview',
+    });
+    await preview.waitFor();
+    assert.match(await preview.innerText(), /Discount/);
+    await page.keyboard.press('Escape');
+    await footer.getByRole('button', { name: 'Create Estimate' }).click();
     await page.waitForURL(origin + '/estimates/estimate');
     assert.equal(command.id, undefined);
     assert.equal(saved.number, 1);
     assert.equal(saved.price + saved.extras - saved.discount, 24500);
     assert.deepEqual(saved.deliverables, ['1 Highlight Film']);
+    assert.deepEqual(
+      saved.paymentTerms.map((term) => term.value),
+      [1000, 5000, 4000],
+    );
     assert.equal(saved.events[0].crewRequirements[0].quantity, 1);
     assert.match(saved.events[0].date, /^\d{4}-\d{2}-\d{2}$/);
     assert.equal(saved.events[0].start, '');
     assert.equal(saved.events[0].end, '');
-    saved = undefined;
+
+    await page.goto(origin + '/estimates/new?package=wedding');
+    await field('Client name').fill('Package Client');
+    await next();
+    await button('Add Event').click();
+    await field('Event name').fill('Portraits');
+    await field('Date').click();
+    await button('Today').click();
+    await button('Save Event').click();
+    await next();
+    assert.equal(
+      await page.locator('.estimate-selected-list li').count(),
+      selections.length,
+    );
+    await next();
+    assert.equal(await field('Package price (₹)').inputValue(), '75000');
+
+    for (const [layout, width, height] of [
+      ['desktop', 1480, 1000],
+      ['mobile', 390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto(origin + '/estimates/estimate/edit');
+      await field('Client name').waitFor();
+      await shot(layout + '-01-client');
+      await next();
+      await shot(layout + '-02-events');
+      await button('Edit Ring ceremony').click();
+      await shot(layout + '-03-event-crew');
+      await button('Save Changes').click();
+      await next();
+      await shot(layout + '-04-deliverables');
+      await button('Add Deliverable').click();
+      await shot(layout + '-04-catalogue');
+      await button('Cancel').click();
+      await next();
+      await field('What changed in this revision?').fill(
+        'Updated film coverage',
+      );
+      await shot(layout + '-05-pricing');
+      await next();
+      await shot(layout + '-06-review');
+      await page.evaluate(() => {
+        document.documentElement.dataset.appearance = 'dark';
+      });
+      await shot(layout + '-06-review-dark');
+      await page.evaluate(() => {
+        document.documentElement.dataset.appearance = 'light';
+      });
+      await button('Preview Estimate').click();
+      await preview.waitFor();
+      assert.doesNotMatch(await preview.innerText(), /Discount/);
+      await shot(layout + '-07-preview');
+      await page.keyboard.press('Escape');
+      await page.evaluate(() => window.sessionStorage.clear());
+    }
 
     await page.goto(origin + '/estimates/estimate/edit');
     await next();
-    await button('Edit Event').click();
-    await quantity.waitFor();
-    await page.evaluate(() => document.fonts.ready);
-    await capture('edit-estimate');
+    await button('Edit Ring ceremony').click();
+    const quantity = field('Event 1 Candid Photographer quantity');
     for (const [theme, width] of [
       ['dark', 1920],
-      ['dark', 1480],
       ['light', 1366],
       ['light', 1024],
       ['dark', 768],
@@ -585,177 +749,130 @@ test(
       await page.evaluate((value) => {
         document.documentElement.dataset.appearance = value;
       }, theme);
-      // Let container queries settle after resizing before measuring the crew grid.
-      await page.evaluate(
-        () =>
-          new Promise((resolve) =>
-            window.requestAnimationFrame(() =>
-              window.requestAnimationFrame(() => resolve()),
-            ),
-          ),
-      );
+      await quantity.waitFor();
       await scroll('#estimate-events');
-      if (width === 1480 || width === 1366 || width === 390)
-        await capture('editor-' + theme + '-' + width);
-      if ([1920, 768, 390].includes(width)) {
-        await button('Done').click();
-        await next();
-        await scroll('#estimate-deliverables');
-        await capture('deliverables-' + width);
-        await button('Events & Coverage').click();
-        await button('Edit Event').click();
-      }
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth),
         width,
       );
-      const roles = await page
-        .locator('.crew-option')
-        .evaluateAll((rows) =>
-          rows.map((node) => node.getBoundingClientRect().x),
-        );
-      const eventWidth = await page
-        .locator('#estimate-events')
-        .evaluate((el) => {
-          const style = getComputedStyle(el);
-          return (
-            el.getBoundingClientRect().width -
-            parseFloat(style.paddingLeft) -
-            parseFloat(style.paddingRight)
-          );
-        });
-      assert.equal(roles[0] !== roles[1], eventWidth >= 490);
       const footerBox = await footer.boundingBox();
       assert.ok(footerBox.width <= width);
-      await button('Done').click();
-      await next();
-      const grid = await page.locator('.output-grid').evaluate((el) => {
-        const container = el.closest('#estimate-deliverables');
-        const bounds = container.getBoundingClientRect();
-        const style = getComputedStyle(container);
-        return {
-          fits: el.scrollWidth <= el.clientWidth + 1,
-          width:
-            bounds.width -
-            parseFloat(style.paddingLeft) -
-            parseFloat(style.paddingRight),
-          columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
-        };
-      });
-      assert.ok(grid.fits);
-      assert.equal(grid.columns, grid.width >= 490 ? 2 : 1);
-      await button('Events & Coverage').click();
-      await button('Edit Event').click();
     }
-    const droneQuantity = field('Event 1 Drone Operator quantity');
-    assert.equal(await droneQuantity.count(), 0);
+    await page.setViewportSize({ width: 1480, height: 900 });
     await addRole('Drone Operator');
-    assert.equal(await droneQuantity.inputValue(), '1');
-    assert.equal(await field('Drone').isChecked(), true);
-    await droneQuantity.fill('0');
-    assert.equal(await field('Drone').isChecked(), true);
-    assert.match(
-      await page
-        .getByRole('status')
-        .filter({ hasText: 'No matching crew' })
-        .innerText(),
-      /Drone/,
+    assert.equal(
+      await field('Event 1 Drone Operator quantity').inputValue(),
+      '1',
     );
+    await button('Remove Drone Operator').click();
+    assert.equal(await field('Drone').isChecked(), true);
     await field('Drone').uncheck();
-    assert.equal(await field('End date').count(), 0);
     await field('Multi-day event').check();
-    await field('End date').click();
-    await page.getByRole('button', { name: /choose month and year/ }).click();
-    const months = page.getByRole('group', { name: /^Months in / });
-    const year = Number(
-      (await months.getAttribute('aria-label')).split(' ').at(-1),
-    );
-    for (let index = 0; index < Math.abs(2027 - year); index++)
-      await button(year < 2027 ? 'Next year' : 'Previous year').click();
-    await months.getByRole('button', { name: /^Feb/ }).click();
-    await page.getByRole('button', { name: /\b9 February 2027$/ }).click();
+    await chooseDate('End date', 9);
     await button('Increase Event 1 Candid Photographer').click();
-    await button('Done').click();
+    await button('Save Changes').click();
     assert.match(
       await page.locator('article.estimate-event').innerText(),
       /7 crew positions/,
     );
+
+    await rowAction('Ring ceremony', 'Duplicate');
+    await button('Save Event').click();
+    await page
+      .getByText(/This event already exists/)
+      .first()
+      .waitFor();
+    await field('Event name').fill('Wedding reception');
+    await chooseDate('Date', 9);
+    await button('Save Event').click();
+    await rowAction('Wedding reception', 'Move up');
+    assert.match(
+      await page.locator('article.estimate-event').first().innerText(),
+      /Wedding reception/,
+    );
+    await button('Edit Wedding reception').click();
+    await field('Event name').fill('Accidental edit');
+    await button('Cancel event').click();
+    await button('Keep editing').click();
+    assert.equal(await field('Event name').inputValue(), 'Accidental edit');
+    await button('Cancel event').click();
+    await button('Discard changes').click();
+    await button('Edit Wedding reception').click();
+    await addRole('Custom crew role');
+    await field('Event 1 custom role 1 name').fill('Lighting technician');
+    await button('Save Changes').click();
+    assert.equal(await page.locator('article.estimate-event').count(), 2);
+    await button('Add Another Event').click();
+    await field('Event name').fill('To be removed');
+    await chooseDate('Date', 9);
+    await button('Save Event').click();
+    await rowAction('To be removed', 'Remove');
+    await button('Remove event').click();
     await next();
     const deliverables = page.locator('#estimate-deliverables');
     assert.equal(
-      await deliverables.getByRole('checkbox', { checked: true }).count(),
+      await deliverables.locator('.estimate-selected-list li').count(),
       6,
     );
+    assert.equal(await deliverables.getByRole('textbox').count(), 0);
+    await button('Edit Photo Album').click();
     assert.equal(
-      await page
-        .locator('#estimate-deliverables input:not([type="checkbox"])')
-        .count(),
-      10,
+      await field('Album size (optional)').inputValue(),
+      '12×18 inches',
     );
-    assert.equal(
-      await deliverables
-        .locator('select, [role="combobox"], [aria-label*="duration" i]')
-        .count(),
-      4,
-    );
-    assert.equal(await field('Highlight Film resolution').count(), 0);
-    assert.equal(await field('Reels duration').count(), 0);
-    assert.doesNotMatch(
-      await deliverables.innerText(),
-      /based on event coverage/i,
-    );
-    assert.equal(await field('Photo count').inputValue(), '300–400');
-    await field('Wedding Album').uncheck();
-    await field('Instagram Reels').uncheck();
-    await field('Edited Photographs').uncheck();
-    for (const name of [
-      'Album size',
-      'Album page count',
-      'Photo Album quantity',
-      'Reels quantity',
-      'Photo count',
-    ]) {
-      assert.equal(await field(name).count(), 0);
-    }
-    for (const name of [
-      'Instagram Reels',
-      'Wedding Album',
-      'Edited Photographs',
-    ])
-      assert.equal(await field(name).isChecked(), false);
-    await page.setViewportSize({ width: 1480, height: 900 });
-    await scroll('#estimate-deliverables');
-    await capture('selected-only');
-    await field('Edited Photographs').check();
-    await field('Instagram Reels').check();
-    await field('Wedding Album').check();
-    assert.equal(await field('Reels quantity').inputValue(), '3');
-    assert.equal(await field('Photo count').inputValue(), '300–400');
-    assert.equal(await field('Album size').inputValue(), '12×18 inches');
-    assert.equal(await field('Album page count').inputValue(), '40');
+    assert.equal(await field('Page count (optional)').inputValue(), '40');
+    assert.equal(await field('Duration (optional)').count(), 0);
+    await button('Save Changes').click();
+    await button('Edit Short Video').click();
     await field('Short Video quantity').fill('0');
-    await next();
+    await button('Save Changes').click();
     await page
-      .getByRole('alert')
-      .filter({ hasText: /enter 1 or more/i })
+      .getByText(/enter 1 or more/i)
+      .first()
       .waitFor();
-    assert.equal(saved, undefined);
     await field('Short Video quantity').fill('2');
-    await button('Add Custom Deliverable').click();
-    await field('Custom deliverable 1').fill('Private online gallery');
+    await button('Save Changes').click();
+    await rowAction('Photo Album', 'Duplicate');
+    await field('Deliverable name').fill('Parent album');
+    await button('Save Deliverable').click();
+    await rowAction('Parent album', 'Move up');
+    await rowAction('Parent album', 'Remove');
+    await button('Remove deliverable').click();
+    await button('Add Deliverable').click();
+    await button('Create Custom Deliverable').click();
+    await field('Deliverable name').fill('Private online gallery');
+    await page.reload();
+    assert.equal(
+      await field('Deliverable name').inputValue(),
+      'Private online gallery',
+    );
+    await button('Save Deliverable').click();
     await next();
-    await page.getByLabel(/What changed/).fill('Updated film coverage');
-    assert.match(await footer.innerText(), /75,000/);
+    await field('What changed in this revision?').fill('Updated film coverage');
     await next();
+    assert.match(
+      await page.locator('#estimate-review').innerText(),
+      /Lighting technician/,
+    );
+    await button('Edit Deliverables').click();
+    assert.equal(
+      await deliverables.locator('.estimate-selected-list li').count(),
+      7,
+    );
+    await step('Review & Preview');
     await button('Save Revision').click();
     await page.waitForURL(origin + '/estimates/estimate');
     assert.equal(saved.price, 75000);
-    assert.equal(saved.events[0].endDate, '2027-02-09');
+    assert.equal(saved.events[1].endDate, '2027-02-09');
     assert.equal(
-      saved.events[0].crewRequirements.some(
+      saved.events[1].crewRequirements.some(
         (row) => row.code === 'droneOperator',
       ),
       false,
+    );
+    assert.equal(
+      saved.events[0].crewRequirements.at(-1).label,
+      'Lighting technician',
     );
     assert.equal(command.id, 'estimate');
     assert.ok(saved.deliverables.includes('2 Short Video'));

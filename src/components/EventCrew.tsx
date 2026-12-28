@@ -92,6 +92,7 @@ export function EventCrew({
 }) {
   const rows = event.crewRequirements ?? [];
   const customs = rows.filter((r) => r.code === 'custom');
+  const selectedOnly = compact && !packageCoverage;
   // Preserve each input's draft (including invalid text) when another row is added or removed.
   const [keys, setKeys] = useState(() =>
     customs.map(() => crypto.randomUUID()),
@@ -117,18 +118,33 @@ export function EventCrew({
   );
   const prefix = 'Event ' + (index + 1) + ' ';
   return (
-    <section className="event-crew" aria-label={prefix + 'Crew Requirements'}>
+    <section
+      className={
+        selectedOnly ? 'event-crew estimate-selected-crew' : 'event-crew'
+      }
+      aria-label={prefix + 'Crew Requirements'}
+    >
       <div className="flex items-baseline gap-2">
         <h3>{packageCoverage ? 'Photography team' : 'Crew Requirements'}</h3>
         <span className="text-xs tabular-nums text-muted" aria-live="polite">
           {total} {packageCoverage ? 'selected' : 'required'}
         </span>
       </div>
-      {compact && !!available.length && (
+      {selectedOnly && (
+        <p className="text-sm text-muted">
+          Plan roles and quantities for this event. Team assignments happen
+          after booking.
+        </p>
+      )}
+      {compact && (selectedOnly || !!available.length) && (
         <Combobox
           aria-label="Add crew role"
           value=""
           onValueChange={(value) => {
+            if (value === 'custom') {
+              add();
+              return;
+            }
             const code = available.find((role) => role === value);
             if (code)
               onChange([
@@ -138,6 +154,7 @@ export function EventCrew({
           }}
         >
           <Option value="">Add crew role</Option>
+          {selectedOnly && <Option value="custom">Custom crew role</Option>}
           {available.map((code) => (
             <Option key={code} value={code}>
               {crewRoles[code]}
@@ -164,6 +181,15 @@ export function EventCrew({
                     onChange([...rows, { code, label, quantity }]);
                 }}
               />
+              {selectedOnly && row && (
+                <Button
+                  type="button"
+                  aria-label={'Remove ' + label}
+                  onClick={() => update(row, { quantity: 0 })}
+                >
+                  Remove
+                </Button>
+              )}
             </div>
           );
         })}
@@ -206,9 +232,11 @@ export function EventCrew({
         );
       })}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Button className="estimate-text-action" type="button" onClick={add}>
-          Add Custom Crew Role
-        </Button>
+        {!selectedOnly && (
+          <Button className="estimate-text-action" type="button" onClick={add}>
+            Add Custom Crew Role
+          </Button>
+        )}
         <p role="status" className="text-xs text-muted">
           {!!missing.length && (
             <>
