@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import App from './App';
 import { startAppearance } from './data/appearance';
+import { recoveryReloadKey } from './data/connectionProtocol';
 import './styles.css';
 import { startStudioApp, appScope } from './pwa';
 function canonicalStudioDestination() {
@@ -39,6 +40,11 @@ const destination = canonicalStudioDestination();
 if (destination) {
   window.location.replace(destination);
 } else {
+  try {
+    sessionStorage.removeItem(recoveryReloadKey);
+  } catch {
+    // Startup also works when browser storage is unavailable.
+  }
   startAppearance();
   startStudioApp();
   // A data router lets Settings pause links, programmatic navigation and history traversal.

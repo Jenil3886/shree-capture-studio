@@ -713,6 +713,7 @@ test(
     await page.getByText('Review client').first().waitFor();
     delay = 0;
     await page.context().setOffline(true);
+    await page.waitForFunction(() => !navigator.onLine);
     for (const [appearance, color] of [
       ['dark', 'rgb(16, 16, 16)'],
       ['light', 'rgb(247, 247, 244)'],
@@ -722,7 +723,11 @@ test(
         appearance,
       );
       await page.reload();
-      await page.getByRole('heading', { name: 'Studio is offline' }).waitFor();
+      // Chromium can report online in the replacement document even while its network is blocked.
+      const heading = await page.evaluate(() =>
+        navigator.onLine ? 'Could not reach Studio' : 'Studio is offline',
+      );
+      await page.getByRole('heading', { name: heading }).waitFor();
       assert.equal(
         await page
           .locator('html')
@@ -731,13 +736,21 @@ test(
           ),
         color,
       );
+      assert.match(
+        await page
+          .getByRole('img', { name: 'Shree Capture' })
+          .getAttribute('src'),
+        /^data:image\/png;base64,/,
+      );
       await capture('offline-launch-' + appearance);
     }
     await page.evaluate(() =>
       globalThis.localStorage.removeItem('studio-appearance'),
     );
     await page.context().setOffline(false);
-    await page.getByText('Try again').click();
+    await page.getByText('Review client').first().waitFor();
+    assert.equal(page.url(), origin + scope + 'clients');
+    await page.goto(origin + scope + 'dashboard');
     await page.locator('.crm-dashboard').waitFor();
     await page.evaluate(async () => {
       await (await fetch('/api/workspace/records')).text();

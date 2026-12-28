@@ -1,4 +1,6 @@
 import { ContextIcon } from './components/ContextIcon';
+import { ConnectionRestored, ConnectionScreen } from './components/ConnectionScreen';
+import { connectionFailure, type ConnectionFailure } from './data/connection';
 import WorkspaceIcon from './components/WorkspaceIcon';
 import { useAccountGuard } from './data/account';
 import { UpdateStudio } from './pwa';
@@ -37,7 +39,7 @@ import {
 } from './data/store';
 import { useOwnerSession } from './data/useOwnerSession';
 import type { SessionStatus } from './data/useSession';
-import SignIn, { AccessPanel } from './pages/SignIn';
+import SignIn from './pages/SignIn';
 import { RequestAccessLink, SetAccessPassword } from './pages/PasswordAccess';
 import type { EstimateDraft } from './data/estimateDraft';
 
@@ -493,115 +495,133 @@ function StudioEntry({
   revoked,
   onAccess,
   expired,
+  required,
 }: {
   expired: boolean;
   revoked: boolean;
+  required: boolean;
   onAccess: (session: OwnerSession) => void;
 }) {
-  const [status, setStatus] = useState<'loading' | 'setup' | 'login' | 'error'>(
-    'loading',
-  );
-  const [attempt, setAttempt] = useState(0);
+  const [check, setCheck] = useState<{
+    status: 'loading' | 'setup' | 'login' | ConnectionFailure;
+    phase?: ConnectionFailure;
+  }>(() => ({ status: navigator.onLine ? 'loading' : 'offline' }));
+  const run = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const lifecycle = new AbortController();
-    const { signal } = lifecycle;
-    queueMicrotask(() => {
-      if (signal.aborted) return;
-      void readWithRetry(
-        () =>
-          studioRequest<{ setupRequired: boolean }>(
+    let pending: AbortController | undefined;
+
+    function offline() {
+      pending?.abort();
+      pending = undefined;
+      setCheck({ status: 'offline' });
+    }
+
+    async function verify() {
+      if (pending) return;
+      if (!navigator.onLine) {
+        offline();
+        return;
+      }
+      const controller = new AbortController();
+      const { signal } = controller;
+      pending = controller;
+      setCheck({ status: 'loading' });
+      try {
+        const result = await readWithRetry(
+          () => studioRequest<{ setupRequired: boolean }>(
             'access/bootstrap-status',
             undefined,
             signal,
           ),
-        signal,
-      )
-        .then((result) => {
-          if (!signal.aborted)
-            setStatus(result.setupRequired ? 'setup' : 'login');
-        })
-        .catch(() => {
-          if (!signal.aborted) setStatus('error');
-        });
-    });
-    return () => lifecycle.abort();
-  }, [attempt]);
+          signal,
+          (error) => setCheck({ status: 'loading', phase: connectionFailure(error) }),
+        );
+        if (signal.aborted) return;
+        if (typeof result?.setupRequired !== 'boolean') {
+          setCheck({ status: 'error' });
+          return;
+        }
+        setCheck({ status: result.setupRequired ? 'setup' : 'login' });
+      } catch (error) {
+        if (!signal.aborted) setCheck({ status: connectionFailure(error) });
+      } finally {
+        if (pending === controller) pending = undefined;
+      }
+    }
 
-  if (status === 'setup') {
+    const retry = () => void verify();
+    run.current = retry;
+    retry();
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', retry);
+    return () => {
+      pending?.abort();
+      run.current = () => {};
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', retry);
+    };
+  }, []);
+
+  if (check.status === 'setup') {
     return (
-      <RequestAccessLink
-        purpose="setup"
-        onSetupRequested={() => setAttempt((n) => n + 1)}
-      />
+      <RequestAccessLink purpose="setup" onSetupRequested={() => run.current()} />
     );
   }
-  if (status === 'login')
-    return <SignIn onAccess={onAccess} expired={expired} revoked={revoked} />;
+  if (check.status === 'login') {
+    return <SignIn onAccess={onAccess} expired={expired} required={required} revoked={revoked} />;
+  }
   return (
-    <AccessPanel title="Studio access">
-      {status === 'loading' ? (
-        <p role="status">Checking Studio setup…</p>
-      ) : (
-        <div className="stack">
-          <p role="alert">Could not check Studio setup.</p>
-          <Button
-            type="button"
-            className="btn"
-            onClick={() => {
-              setStatus('loading');
-              setAttempt((n) => n + 1);
-            }}
-          >
-            Try again
-          </Button>
-        </div>
-      )}
-    </AccessPanel>
+    <ConnectionScreen
+      state={check.status === 'loading' ? (check.phase ?? 'setup') : check.status}
+      busy={check.status === 'loading'}
+      retry={() => run.current()}
+    />
   );
 }
 
 function SessionProblem({
   status,
+  retrying,
   retry,
+  preserveDrafts = false,
+  reconnecting = false,
 }: {
   status: SessionStatus;
+  retrying?: ConnectionFailure;
   retry: () => void;
+  preserveDrafts?: boolean;
+  reconnecting?: boolean;
 }) {
-  const message = {
-    checking: 'Reconnecting and checking Studio access…',
-    network: 'Could not reach Studio. Check your connection and try again.',
-    unavailable: 'Studio is temporarily unavailable. Try again shortly.',
-    forbidden:
-      'This request was denied. Check that you are using the configured Studio address.',
-    error: 'Studio could not verify your access. Try again.',
-  }[status as 'checking' | 'network' | 'unavailable' | 'forbidden' | 'error'];
+  const state =
+    status === 'checking'
+      ? (retrying ?? (reconnecting ? 'reconnecting' : 'startup'))
+      : status === 'authenticated' || status === 'signed-out' || status === 'expired'
+        ? 'error'
+        : status;
   return (
-    <AccessPanel title="Studio access">
-      <p role={status === 'checking' ? 'status' : 'alert'}>{message}</p>
-      {status === 'network' && (
-        <p>
-          Studio is offline. Keep this window open to preserve unsaved edits.
-        </p>
-      )}
-      {status !== 'checking' && (
-        <Button className="btn" type="button" onClick={retry}>
-          Try again
-        </Button>
-      )}
-    </AccessPanel>
+    <ConnectionScreen
+      state={state}
+      busy={status === 'checking'}
+      retry={retry}
+      preserveDrafts={preserveDrafts}
+    />
   );
 }
 
 function ProtectedStudio({
   verified,
   status,
+  retrying,
   retry,
+  restoredAt,
   children,
 }: {
   verified: boolean;
   status: SessionStatus;
+  retrying?: ConnectionFailure;
   retry: () => void;
+  restoredAt?: number;
   children: ReactNode;
 }) {
   const region = useRef<HTMLDivElement>(null);
@@ -623,8 +643,11 @@ function ProtectedStudio({
   }, [verified]);
   return (
     <>
-      {!verified && <SessionProblem status={status} retry={retry} />}
+      {!verified && (
+        <SessionProblem status={status} retrying={retrying} retry={retry} preserveDrafts reconnecting />
+      )}
       <div ref={region} hidden={!verified} inert={!verified}>
+        {verified && restoredAt !== undefined && <ConnectionRestored key={restoredAt} />}
         {children}
       </div>
     </>
@@ -642,7 +665,7 @@ export default function App() {
     '/studio/reset-password',
     '/studio/invitations/accept',
   ].includes(accessPath);
-  const { session, status, refresh, update } = useOwnerSession(!standalone);
+  const { session, status, retrying, restoredAt, refresh, update } = useOwnerSession(!standalone);
   const verified = status === 'authenticated';
   const [error, setError] = useState('');
   const [revoked, setRevoked] = useState(false);
@@ -693,13 +716,14 @@ export default function App() {
   const login = /^\/studio\/login\/?$/i.test(location.pathname);
   const switching = new URLSearchParams(location.search).get('switch') === '1';
   if (!signedOut && !verified && (!session || login))
-    return <SessionProblem status={status} retry={refresh} />;
+    return <SessionProblem status={status} retrying={retrying} retry={refresh} />;
   if (login && (signedOut || switching))
     return (
       <>
         {signedOut && <UpdateStudio signedOut />}
         <StudioEntry
           expired={status === 'expired'}
+          required={new URLSearchParams(location.search).has('next')}
           revoked={revoked}
           onAccess={(account) => {
             setRevoked(false);
@@ -771,7 +795,9 @@ export default function App() {
       }
       verified={verified}
       status={status}
+      retrying={retrying}
       retry={refresh}
+      restoredAt={restoredAt}
     >
       {protectedContent}
     </ProtectedStudio>

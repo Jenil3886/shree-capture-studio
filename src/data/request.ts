@@ -1,3 +1,11 @@
+import {
+  connectionRetryDelays,
+  connectionTimeout,
+  isServiceStarting,
+  maxConnectionRetryWait,
+  readRetryAfter,
+} from './connectionProtocol';
+
 // These apps deploy independently. Keep this transport aligned with its sibling copy.
 const configuredBase = (import.meta.env.VITE_API_BASE_URL || '/api').replace(
   /\/+$/,
@@ -25,6 +33,7 @@ export class ApiError extends Error {
     message: string,
     public readonly requestId?: string,
     public readonly retryAfter?: number,
+    public readonly serviceNotReady = false,
   ) {
     super(message);
   }
@@ -55,7 +64,7 @@ export function postJson(body: object, method = 'POST'): RequestInit {
 export async function requestJson<T>(
   path: string,
   options?: RequestInit,
-  { checkSession = false, timeout = 8_000, anonymous = false } = {},
+  { checkSession = false, timeout = connectionTimeout, anonymous = false } = {},
 ): Promise<T> {
   const deadline = AbortSignal.timeout(timeout);
   const signal = options?.signal
@@ -86,19 +95,14 @@ export async function requestJson<T>(
           ? payload.message
           : null;
       const retry = response.headers.get('Retry-After');
-      const retryAfter =
-        retry && /^\d+$/.test(retry)
-          ? Number(retry) * 1000
-          : retry
-            ? Math.max(0, Date.parse(retry) - Date.now())
-            : undefined;
       throw new ApiError(
         response.status,
         response.status < 500 && typeof message === 'string'
           ? message
           : 'The studio service could not complete the request. Try again shortly.',
         response.headers.get('X-Request-ID') ?? undefined,
-        Number.isFinite(retryAfter) ? retryAfter : undefined,
+        readRetryAfter(retry),
+        isServiceStarting(response.status, retry, payload),
       );
     }
     if (payload == null) throw new ApiConnectionError('response');
@@ -118,8 +122,9 @@ export async function requestJson<T>(
 export async function readWithRetry<T>(
   read: () => Promise<T>,
   signal: AbortSignal,
+  onRetry?: (error: unknown) => void,
 ): Promise<T> {
-  for (const delay of [700, 1800]) {
+  for (const delay of connectionRetryDelays) {
     try {
       return await read();
     } catch (error) {
@@ -136,7 +141,9 @@ export async function readWithRetry<T>(
         delay,
         error instanceof ApiError ? (error.retryAfter ?? 0) : 0,
       );
-      if (wait > 10_000) throw error;
+      if (wait > maxConnectionRetryWait) throw error;
+      onRetry?.(error);
+      signal.throwIfAborted();
       await new Promise<void>((resolve, reject) => {
         const abort = () => {
           window.clearTimeout(timer);

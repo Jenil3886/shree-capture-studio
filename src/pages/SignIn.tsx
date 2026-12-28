@@ -1,3 +1,4 @@
+import { ConnectionScreen } from '../components/ConnectionScreen';
 import { PageTitle } from '../components/ContextIcon';
 import StudioWordmark from '../components/StudioWordmark';
 import { Button } from '../components/controls/Fields';
@@ -57,9 +58,11 @@ export function AccessPanel({
 export default function SignIn({
   onAccess,
   expired,
+  required = false,
   revoked = false,
 }: {
   expired: boolean;
+  required?: boolean;
   revoked?: boolean;
   onAccess: (session: OwnerSession) => void;
 }) {
@@ -104,21 +107,12 @@ export default function SignIn({
     }
   }
 
-  return (
-    <AccessPanel
-      title="Welcome back"
-      description="Sign in to your studio workspace"
-    >
-      {revoked ? (
+  const form = (
+    <>
+      {revoked && (
         <p role="status" className="studio-feedback studio-feedback-success">
           Signed out of all devices.
         </p>
-      ) : (
-        expired && (
-          <p role="status">
-            Your Studio session ended. Sign in again to continue.
-          </p>
-        )
       )}
       <form className="stack" onSubmit={submit}>
         <AccessField
@@ -163,6 +157,14 @@ export default function SignIn({
           </p>
         )}
       </form>
+    </>
+  );
+
+  return expired || (required && !revoked) ? (
+    <ConnectionScreen state={expired ? 'expired' : 'sign-in'}>{form}</ConnectionScreen>
+  ) : (
+    <AccessPanel title="Welcome back" description="Sign in to your studio workspace">
+      {form}
     </AccessPanel>
   );
 }

@@ -96,7 +96,7 @@ test(
       }
       await page.setViewportSize({ width: 360, height: 640 });
     };
-    await page.goto(origin + '/studio/login?next=%2Festimates%2Fnew');
+    await page.goto(origin + '/studio/login');
     await heading('Welcome back');
     for (const [width, height] of [
       [1440, 900],
@@ -227,6 +227,7 @@ test(
     await capture('auth-account-setup');
     setupRequired = false;
     await page.goto(origin + '/studio/login?next=%2Festimates%2Fnew');
+    await heading('Sign in to continue');
     await email.fill('owner@example.test');
     await password.fill('test-password');
     await button('Sign in').click();

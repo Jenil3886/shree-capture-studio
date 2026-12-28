@@ -1,3 +1,8 @@
+import {
+  connectionFailure,
+  isConnectionInterruption,
+  type ConnectionFailure,
+} from './connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   announceSessionChange,
@@ -13,32 +18,32 @@ import {
 type SessionIdentity = { email: string; role: string; expiresAt: string };
 
 export type SessionStatus =
-  | 'checking'
-  | 'authenticated'
-  | 'signed-out'
-  | 'expired'
-  | 'forbidden'
-  | 'network'
-  | 'unavailable'
-  | 'error';
+  'checking' | 'authenticated' | 'signed-out' | 'expired' | ConnectionFailure;
+
+type SessionState<T> = {
+  session?: T;
+  status: SessionStatus;
+  retrying?: ConnectionFailure;
+  recovering?: boolean;
+  restoredAt?: number;
+};
 
 export function useSession<T extends SessionIdentity>(
   path: string,
   isSession: (value: unknown) => value is T,
   enabled = true,
 ) {
-  const [state, setState] = useState<{ session?: T; status: SessionStatus }>({
-    status: 'checking',
-  });
+  const [state, setState] = useState<SessionState<T>>(() => ({
+    status: navigator.onLine ? 'checking' : 'offline',
+  }));
   const request = useRef<AbortController | null>(null);
   const queued = useRef(false);
   const checkedAt = useRef(0);
-  const run = useRef<() => void>(() => {});
+  const run = useRef<() => boolean>(() => false);
   const [streamVersion, setStreamVersion] = useState(0);
 
   const refresh = useCallback(() => {
-    run.current();
-    setStreamVersion((version) => version + 1);
+    if (run.current()) setStreamVersion((version) => version + 1);
   }, []);
 
   const update = useCallback((value: T | null) => {
@@ -57,11 +62,17 @@ export function useSession<T extends SessionIdentity>(
 
     async function check(invalidate = false) {
       if (disposed) return;
+      if (!navigator.onLine) {
+        offline();
+        return;
+      }
       if (invalidate)
         setState((current) =>
           current.status === 'signed-out' || current.status === 'expired'
             ? current
-            : { ...current, status: 'checking' },
+            : current.status === 'checking'
+              ? current
+              : { ...current, status: 'checking', retrying: undefined },
         );
       if (request.current) {
         queued.current ||= invalidate;
@@ -74,14 +85,28 @@ export function useSession<T extends SessionIdentity>(
         const value = await readWithRetry(
           () => requestJson<unknown>(path, { signal }),
           signal,
+          (error) => {
+            const retrying = connectionFailure(error);
+            setState((current) => ({
+              ...current,
+              retrying,
+              recovering:
+                current.recovering || isConnectionInterruption(retrying),
+            }));
+          },
         );
         if (signal.aborted || queued.current) return;
-        checkedAt.current = Date.now();
+        const verifiedAt = Date.now();
+        checkedAt.current = verifiedAt;
         if (!isSession(value)) throw new ApiConnectionError('response');
-        if (Date.parse(value.expiresAt) <= Date.now()) {
+        if (Date.parse(value.expiresAt) <= verifiedAt) {
           setState({ status: 'expired' });
         } else {
-          setState({ status: 'authenticated', session: value });
+          setState((current) => ({
+            status: 'authenticated',
+            session: value,
+            restoredAt: current.recovering ? verifiedAt : undefined,
+          }));
         }
       } catch (error) {
         if (signal.aborted || queued.current) return;
@@ -96,16 +121,13 @@ export function useSession<T extends SessionIdentity>(
         } else if (error instanceof ApiError && error.status === 403) {
           setState({ status: 'forbidden' });
         } else {
-          const status =
-            error instanceof ApiConnectionError && error.kind === 'network'
-              ? 'network'
-              : (error instanceof ApiConnectionError &&
-                    error.kind === 'timeout') ||
-                  (error instanceof ApiError &&
-                    [429, 502, 503, 504].includes(error.status))
-                ? 'unavailable'
-                : 'error';
-          setState((current) => ({ ...current, status }));
+          const status = connectionFailure(error);
+          setState((current) => ({
+            ...current,
+            status,
+            retrying: undefined,
+            recovering: current.recovering || isConnectionInterruption(status),
+          }));
         }
       } finally {
         if (request.current === controller) {
@@ -120,8 +142,10 @@ export function useSession<T extends SessionIdentity>(
 
     const invalidate = () => void check(true);
     const recover = () => {
-      void check(true);
-      setStreamVersion((version) => version + 1);
+      if (!request.current && navigator.onLine) {
+        void check(true);
+        setStreamVersion((version) => version + 1);
+      }
     };
     const focus = () => {
       if (
@@ -136,13 +160,24 @@ export function useSession<T extends SessionIdentity>(
       request.current = null;
       queued.current = false;
       checkedAt.current = 0;
-      setState((current) => ({ ...current, status: 'network' }));
+      setState((current) =>
+        current.status === 'offline' && current.recovering
+          ? current
+          : {
+              ...current,
+              status: 'offline',
+              retrying: undefined,
+              recovering: true,
+            },
+      );
     };
     const storage = (event: StorageEvent) => {
       if (event.key === sessionChangeKey) invalidate();
     };
     run.current = () => {
-      if (!request.current) invalidate();
+      if (request.current || !navigator.onLine) return false;
+      invalidate();
+      return true;
     };
     queueMicrotask(() => void check());
     window.addEventListener('focus', focus);
@@ -156,7 +191,7 @@ export function useSession<T extends SessionIdentity>(
       request.current?.abort();
       request.current = null;
       queued.current = false;
-      run.current = () => {};
+      run.current = () => false;
       window.removeEventListener('focus', focus);
       window.removeEventListener('offline', offline);
       window.removeEventListener('online', recover);
