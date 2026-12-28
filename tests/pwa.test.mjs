@@ -758,27 +758,53 @@ test(
       .first()
       .waitFor();
     await capture('offline');
-    assert.equal(await page.locator('#studio-main').isVisible(), true);
+    assert.equal(await page.locator('#studio-main').isVisible(), false);
     assert.ok(await page.locator('[inert] #studio-main').count());
     delay = 700;
     await page.context().setOffline(false);
     await page.getByText(/Reconnecting/).waitFor();
     await capture('reconnecting');
-    await page.locator('.studio-connection').waitFor({ state: 'hidden' });
+    await page.locator('.connection-screen').waitFor({ state: 'hidden' });
     await page.getByText('Review client').first().waitFor();
     delay = 0;
     await page.context().setOffline(true);
-    await page.reload();
-    await page.getByRole('heading', { name: 'Studio is offline' }).waitFor();
-    await capture('offline-launch');
-    await page.getByRole('link', { name: 'Retry' }).waitFor();
-    // Chrome can report online in a new service-worker document even
-    // while Playwright blocks all requests. Simulate the missing transition.
-    const missingOfflineEvent = await page.evaluate(() => navigator.onLine);
+    await page.waitForFunction(() => !navigator.onLine);
+    for (const [appearance, color] of [
+      ['dark', 'rgb(16, 16, 16)'],
+      ['light', 'rgb(247, 247, 244)'],
+    ]) {
+      await page.evaluate(
+        (mode) => globalThis.localStorage.setItem('studio-appearance', mode),
+        appearance,
+      );
+      await page.reload();
+      // Chromium can report online in the replacement document even while its network is blocked.
+      const heading = await page.evaluate(() =>
+        navigator.onLine ? 'Could not reach Studio' : 'Studio is offline',
+      );
+      await page.getByRole('heading', { name: heading }).waitFor();
+      assert.equal(
+        await page
+          .locator('html')
+          .evaluate(
+            (node) => globalThis.getComputedStyle(node).backgroundColor,
+          ),
+        color,
+      );
+      assert.match(
+        await page
+          .getByRole('img', { name: 'Shree Capture' })
+          .getAttribute('src'),
+        /^data:image\/png;base64,/,
+      );
+      await capture('offline-launch-' + appearance);
+    }
+    await page.evaluate(() =>
+      globalThis.localStorage.removeItem('studio-appearance'),
+    );
     await page.context().setOffline(false);
-    if (missingOfflineEvent)
-      await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await page.getByText('Review client').first().waitFor();
+    assert.equal(page.url(), origin + scope + 'clients');
     await page.goto(origin + scope + 'dashboard');
     await page.locator('.crm-dashboard').waitFor();
     await page.evaluate(async () => {

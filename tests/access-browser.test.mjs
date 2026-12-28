@@ -108,7 +108,7 @@ test(
       }
       await page.setViewportSize({ width: 360, height: 640 });
     };
-    await page.goto(origin + '/studio/login?next=%2Festimates%2Fnew');
+    await page.goto(origin + '/studio/login');
     await heading('Welcome back');
     for (const [width, height] of [
       [1440, 900],
@@ -147,7 +147,7 @@ test(
       );
       assert.equal(
         await card.evaluate((node) => getComputedStyle(node).colorScheme),
-        'dark',
+        'light',
       );
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth),
@@ -167,6 +167,17 @@ test(
       await capture('auth-login-' + width);
     }
 
+    await page.evaluate(() =>
+      globalThis.localStorage.setItem('studio-appearance', 'dark'),
+    );
+    await page.reload();
+    await heading('Welcome back');
+    assert.equal(
+      await page
+        .getByRole('region', { name: 'Welcome back' })
+        .evaluate((node) => getComputedStyle(node).colorScheme),
+      'dark',
+    );
     await fitAccess();
     const email = page.getByLabel('Studio email address');
     const password = page.getByLabel('Password', { exact: true });
@@ -235,6 +246,7 @@ test(
     await capture('auth-account-setup');
     setupRequired = false;
     await page.goto(origin + '/studio/login?next=%2Festimates%2Fnew');
+    await heading('Sign in to continue');
     await email.fill('owner@example.test');
     await password.fill('test-password');
     await button('Sign in').click();

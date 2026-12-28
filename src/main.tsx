@@ -5,9 +5,17 @@ import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import App from './App';
 import { observeBrowserErrors, reportBrowserError } from './data/browserErrors';
+import { startAppearance } from './data/appearance';
+import { recoveryReloadKey } from './data/connectionProtocol';
 import './styles.css';
 import './studio-refinement.css';
 import { startStudioApp, appScope } from './pwa';
+try {
+  sessionStorage.removeItem(recoveryReloadKey);
+} catch {
+  // Startup also works when browser storage is unavailable.
+}
+startAppearance();
 startStudioApp();
 observeBrowserErrors();
 // A data router lets Settings pause links, programmatic navigation and history traversal.

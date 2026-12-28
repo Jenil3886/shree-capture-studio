@@ -1,3 +1,4 @@
+import { ContextIcon, PageTitle } from '../components/ContextIcon';
 import WorkspaceIcon from '../components/WorkspaceIcon';
 import { FilterBar, choice } from '../components/FilterBar';
 import { FinancialChart } from './FinancialChart';
@@ -395,7 +396,7 @@ export function Reports({ legacy }: { legacy: () => void }) {
       t.revenue,
       'wallet',
       'Recognized in this period',
-      'text-accent',
+      'green',
     ],
     [
       'Total Expenses',
@@ -404,16 +405,22 @@ export function Reports({ legacy }: { legacy: () => void }) {
       scope === 'Combined'
         ? 'Matched costs and overhead'
         : 'Matched project costs',
-      'text-danger',
+      'orange',
     ],
     [
       'Provisional Profit',
       t.profit,
       'chart',
       'Revenue less expenses',
-      t.profit < 0 ? 'text-danger' : 'text-success',
+      t.profit < 0 ? 'red' : 'teal',
     ],
-    ['Net Cash Flow', t.cash, 'payment', 'Receipts less payments', ''],
+    [
+      'Net Cash Flow',
+      t.cash,
+      'payment',
+      'Receipts less payments',
+      t.cash < 0 ? 'red' : 'slate',
+    ],
   ] as const;
   const status = (p: Project) =>
     p.cancelled
@@ -432,7 +439,7 @@ export function Reports({ legacy }: { legacy: () => void }) {
     <div className="stack report-view min-w-0">
       <header className="page-heading flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1>Profit &amp; Loss</h1>
+          <PageTitle icon="chart">Profit &amp; Loss</PageTitle>
           <p className="mt-1 text-sm text-muted">
             Track studio earnings, expenses and cash flow.
           </p>
@@ -489,15 +496,22 @@ export function Reports({ legacy }: { legacy: () => void }) {
       {loading && <p role="status">Updating report…</p>}
       <div className="pl-kpis" aria-busy={loading}>
         {kpis.map(([title, value, icon, caption, color]) => (
-          <section key={title} className="panel">
+          <section key={title} className="panel" data-tone={color}>
             <h2>
               {title}
-              <WorkspaceIcon
-                name={icon}
-                className={'size-5 ' + (value ? color : '')}
-              />
+              <ContextIcon icon={icon} />
             </h2>
-            <strong className={value ? color : ''}>{inr(value)}</strong>
+            <strong
+              className={
+                value < 0 && color !== 'orange'
+                  ? 'text-danger'
+                  : title === 'Provisional Profit' && value > 0
+                    ? 'text-success'
+                    : undefined
+              }
+            >
+              {inr(value)}
+            </strong>
             <span>{caption}</span>
           </section>
         ))}

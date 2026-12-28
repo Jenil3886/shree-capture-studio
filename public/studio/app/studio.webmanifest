@@ -5,8 +5,8 @@
   "scope": "/studio/app/",
   "start_url": "/studio/app/",
   "display": "standalone",
-  "theme_color": "#211f1b",
-  "background_color": "#f7f7f8",
+  "theme_color": "#f7f7f4",
+  "background_color": "#f7f7f4",
   "description": "Manage Shree Capture clients, estimates and shoot schedules.",
   "icons": [
     {

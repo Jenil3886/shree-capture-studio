@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { Combobox, Select, Option, DatePicker } from './controls';
 import { useBackdropDismiss } from './controls/overlay';
 import { Field } from './ui';
+import { ContextIcon } from './ContextIcon';
 import WorkspaceIcon from './WorkspaceIcon';
 
 export type Values = Record<string, string>;
@@ -126,10 +127,10 @@ export function FilterDrawer({
     >
       <div className="filter-layout">
         <header className="flex items-center justify-between border-b border-line">
-          <h2 id={title}>Filters</h2>
+          <h2 id={title} className="studio-icon-heading"><ContextIcon icon="filter" />Filters</h2>
           <button
             type="button"
-            className="grid size-10 place-items-center rounded-md text-muted hover:bg-surface-muted"
+            className="grid size-10 place-items-center rounded-md text-muted hover:bg-surface-hover"
             aria-label="Close filters"
             onClick={close}
           >

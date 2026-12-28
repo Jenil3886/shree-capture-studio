@@ -2,6 +2,19 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import {
+  connectionArtwork,
+  connectionCopy,
+  offlineLaunchNote,
+} from './src/components/connectionPresentation.ts';
+import {
+  connectionRetryDelays,
+  connectionTimeout,
+  isServiceStarting,
+  maxConnectionRetryWait,
+  readRetryAfter,
+  recoveryReloadKey,
+} from './src/data/connectionProtocol.ts';
 
 export default defineConfig({
   plugins: [
@@ -14,21 +27,52 @@ export default defineConfig({
           new URL('./studio-worker.js', import.meta.url),
           'utf8',
         );
-        // The offline response contains only the public emblem and a fixed
-        // theme/reconnect script. No HTML or private responses enter CacheStorage.
-        const emblem = readFileSync(
-          new URL('./public/brand/favicon.png', import.meta.url),
-        ).toString('base64');
-        const offlineScript = `try {
-          const theme = localStorage.getItem('studio-appearance');
-          if (theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches))
-            document.documentElement.classList.add('dark');
-        } catch {}
-        window.addEventListener('online', () => location.reload(), { once: true });`;
-        const hash = createHash('sha256')
-          .update(offlineScript)
+        const theme = readFileSync(
+          new URL('./src/theme.css', import.meta.url),
+          'utf8',
+        );
+        const index = readFileSync(
+          new URL('./index.html', import.meta.url),
+          'utf8',
+        );
+        const appearance =
+          /<script id="studio-appearance">([\s\S]*?)<\/script>/.exec(
+            index,
+          )?.[1];
+        if (appearance === undefined)
+          this.error('The Studio appearance bootstrap is missing.');
+        const appearanceHash = createHash('sha256')
+          .update(appearance)
           .digest('base64');
-        const offlineAssets = JSON.stringify({ emblem, offlineScript, hash });
+        const recoveryCss = readFileSync(
+          new URL('./src/components/connection.css', import.meta.url),
+          'utf8',
+        );
+        const recovery = [
+          `const connectionCopy = ${JSON.stringify(connectionCopy)};`,
+          `const connectionRetryDelays = ${JSON.stringify(connectionRetryDelays)};`,
+          `const maxConnectionRetryWait = ${maxConnectionRetryWait};`,
+          `const connectionTimeout = ${connectionTimeout};`,
+          `const recoveryReloadKey = ${JSON.stringify(recoveryReloadKey)};`,
+          `const readRetryAfter = ${readRetryAfter.toString()};`,
+          `const isServiceStarting = ${isServiceStarting.toString()};`,
+          readFileSync(
+            new URL('./studio-recovery.js', import.meta.url),
+            'utf8',
+          ),
+        ].join('\n');
+        const recoveryHash = createHash('sha256')
+          .update(recovery)
+          .digest('base64');
+        const logo = (variant: 'dark' | 'light') =>
+          'data:image/png;base64,' +
+          readFileSync(
+            new URL(
+              `./public/brand/shree-capture-${variant}.png`,
+              import.meta.url,
+            ),
+          ).toString('base64');
+        const logos = { dark: logo('dark'), light: logo('light') };
         const files = Object.keys(bundle)
           .filter((name) =>
             /^assets\/[^/]+-[\w-]{8}\.(js|css|woff2)$/.test(name),
@@ -38,14 +82,37 @@ export default defineConfig({
         const assets = JSON.stringify(files);
         const version = createHash('sha256')
           .update(source)
-          .update(offlineAssets)
+          .update(theme)
+          .update(appearance)
+          .update(recovery)
+          .update(recoveryCss)
+          .update(
+            JSON.stringify({ connectionArtwork, offlineLaunchNote, logos }),
+          )
           .update(assets)
           .digest('hex')
           .slice(0, 16);
         this.emitFile({
           type: 'asset',
           fileName: 'studio/app/sw.js',
-          source: `const BUILD_ID = "${version}";\nconst ASSET_LIST = ${assets};\nconst OFFLINE = ${offlineAssets};\n${source}`,
+          source: [
+            `const BUILD_ID = "${version}";`,
+            `const ASSET_LIST = ${assets};`,
+            `const THEME_CSS = ${JSON.stringify(theme)};`,
+            `const APPEARANCE_SCRIPT = ${JSON.stringify(appearance)};`,
+            `const APPEARANCE_HASH = ${JSON.stringify(appearanceHash)};`,
+            `const CONNECTION_TIMEOUT = ${connectionTimeout};`,
+            `const RECOVERY_CSS = ${JSON.stringify(recoveryCss)};`,
+            `const RECOVERY_SCRIPT = ${JSON.stringify(recovery)};`,
+            `const RECOVERY_HASH = ${JSON.stringify(recoveryHash)};`,
+            `const RECOVERY_COPY = ${JSON.stringify(connectionCopy)};`,
+            `const RECOVERY_ART = ${JSON.stringify(connectionArtwork)};`,
+            `const RECOVERY_NOTE = ${JSON.stringify(offlineLaunchNote)};`,
+            `const RECOVERY_LOGOS = ${JSON.stringify(logos)};`,
+            `const readRetryAfter = ${readRetryAfter.toString()};`,
+            `const isServiceStarting = ${isServiceStarting.toString()};`,
+            source,
+          ].join('\n'),
         });
       },
     },

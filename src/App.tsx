@@ -13,6 +13,12 @@ import {
 import MyShoots from './pages/MyShoots';
 import ConfirmationProvider from './components/ConfirmationProvider';
 import { useAccount, useAccountGuard } from './data/account';
+import {
+  ConnectionRestored,
+  ConnectionScreen,
+} from './components/ConnectionScreen';
+import { connectionFailure, type ConnectionFailure } from './data/connection';
+import WorkspaceIcon from './components/WorkspaceIcon';
 import { UpdateStudio } from './pwa';
 import PasswordConfirmation from './components/PasswordConfirmation';
 import { Button } from './components/controls/Fields';
@@ -49,7 +55,6 @@ import {
 import { useOwnerSession } from './data/useOwnerSession';
 import type { SessionStatus } from './data/useSession';
 import SignIn from './pages/SignIn';
-import { ConnectionNotice, StudioStartup } from './components/StudioStartup';
 import { RequestAccessLink, SetAccessPassword } from './pages/PasswordAccess';
 import type { LegacyEstimateDraft } from './data/store';
 import type { EstimateDraft } from './data/estimateDraft';
@@ -635,7 +640,10 @@ function Workspace({
           className="print-hidden studio-feedback studio-feedback-success"
           role="status"
         >
-          <p>{confirmation}</p>
+          <p className="studio-icon-heading">
+            <WorkspaceIcon name="success" className="size-5 shrink-0" />
+            {confirmation}
+          </p>
           <Button
             className="text-sm underline"
             onClick={() => setConfirmation('')}
@@ -650,7 +658,10 @@ function Workspace({
           className="print-hidden studio-feedback studio-feedback-error"
           role="status"
         >
-          {error}
+          <span className="studio-icon-heading">
+            <WorkspaceIcon name="failure" className="size-5 shrink-0" />
+            {error}
+          </span>
         </p>
       )}
       <StudioRouteBoundary pathname={pathname}>
@@ -727,59 +738,132 @@ function StudioEntry({
   revoked,
   onAccess,
   expired,
+  required,
 }: {
   expired: boolean;
   revoked: boolean;
+  required: boolean;
   onAccess: (session: OwnerSession) => void;
 }) {
-  const [status, setStatus] = useState<'loading' | 'setup' | 'login' | 'error'>(
-    'loading',
-  );
-  const [attempt, setAttempt] = useState(0);
+  const [check, setCheck] = useState<{
+    status: 'loading' | 'setup' | 'login' | ConnectionFailure;
+    phase?: ConnectionFailure;
+  }>(() => ({ status: navigator.onLine ? 'loading' : 'offline' }));
+  const run = useRef<() => void>(() => {});
 
   useEffect(() => {
-    const lifecycle = new AbortController();
-    const { signal } = lifecycle;
-    queueMicrotask(() => {
-      if (signal.aborted) return;
-      void readWithRetry(
-        () =>
-          studioRequest<{ setupRequired: boolean }>(
-            'access/bootstrap-status',
-            undefined,
-            signal,
-          ),
-        signal,
-      )
-        .then((result) => {
-          if (!signal.aborted)
-            setStatus(result.setupRequired ? 'setup' : 'login');
-        })
-        .catch(() => {
-          if (!signal.aborted) setStatus('error');
-        });
-    });
-    return () => lifecycle.abort();
-  }, [attempt]);
+    let pending: AbortController | undefined;
 
-  if (status === 'setup') {
+    function offline() {
+      pending?.abort();
+      pending = undefined;
+      setCheck({ status: 'offline' });
+    }
+
+    async function verify() {
+      if (pending) return;
+      if (!navigator.onLine) {
+        offline();
+        return;
+      }
+      const controller = new AbortController();
+      const { signal } = controller;
+      pending = controller;
+      setCheck({ status: 'loading' });
+      try {
+        const result = await readWithRetry(
+          () =>
+            studioRequest<{ setupRequired: boolean }>(
+              'access/bootstrap-status',
+              undefined,
+              signal,
+            ),
+          signal,
+          (error) =>
+            setCheck({ status: 'loading', phase: connectionFailure(error) }),
+        );
+        if (signal.aborted) return;
+        if (typeof result?.setupRequired !== 'boolean') {
+          setCheck({ status: 'error' });
+          return;
+        }
+        setCheck({ status: result.setupRequired ? 'setup' : 'login' });
+      } catch (error) {
+        if (!signal.aborted) setCheck({ status: connectionFailure(error) });
+      } finally {
+        if (pending === controller) pending = undefined;
+      }
+    }
+
+    const retry = () => void verify();
+    run.current = retry;
+    retry();
+    window.addEventListener('offline', offline);
+    window.addEventListener('online', retry);
+    return () => {
+      pending?.abort();
+      run.current = () => {};
+      window.removeEventListener('offline', offline);
+      window.removeEventListener('online', retry);
+    };
+  }, []);
+
+  if (check.status === 'setup') {
     return (
       <RequestAccessLink
         purpose="setup"
-        onSetupRequested={() => setAttempt((n) => n + 1)}
+        onSetupRequested={() => run.current()}
       />
     );
   }
-  if (status === 'login')
-    return <SignIn onAccess={onAccess} expired={expired} revoked={revoked} />;
+  if (check.status === 'login') {
+    return (
+      <SignIn
+        onAccess={onAccess}
+        expired={expired}
+        required={required}
+        revoked={revoked}
+      />
+    );
+  }
   return (
-    <StudioStartup
-      key={attempt}
-      status={status === 'loading' ? 'checking' : 'error'}
-      retry={() => {
-        setStatus('loading');
-        setAttempt((n) => n + 1);
-      }}
+    <ConnectionScreen
+      state={
+        check.status === 'loading' ? (check.phase ?? 'setup') : check.status
+      }
+      busy={check.status === 'loading'}
+      retry={() => run.current()}
+    />
+  );
+}
+
+function SessionProblem({
+  status,
+  retrying,
+  retry,
+  preserveDrafts = false,
+  reconnecting = false,
+}: {
+  status: SessionStatus;
+  retrying?: ConnectionFailure;
+  retry: () => void;
+  preserveDrafts?: boolean;
+  reconnecting?: boolean;
+}) {
+  const state =
+    status === 'checking'
+      ? (retrying ?? (reconnecting ? 'reconnecting' : 'startup'))
+      : status === 'authenticated' ||
+          status === 'signed-out' ||
+          status === 'expired'
+        ? 'error'
+        : status;
+  return (
+    <ConnectionScreen
+      state={state}
+      busy={status === 'checking'}
+      retry={retry}
+      preserveDrafts={preserveDrafts}
     />
   );
 }
@@ -787,12 +871,16 @@ function StudioEntry({
 function ProtectedStudio({
   verified,
   status,
+  retrying,
   retry,
+  restoredAt,
   children,
 }: {
   verified: boolean;
   status: SessionStatus;
+  retrying?: ConnectionFailure;
   retry: () => void;
+  restoredAt?: number;
   children: ReactNode;
 }) {
   const region = useRef<HTMLDivElement>(null);
@@ -814,8 +902,19 @@ function ProtectedStudio({
   }, [verified]);
   return (
     <>
-      {!verified && <ConnectionNotice status={status} retry={retry} />}
-      <div ref={region} inert={!verified}>
+      {!verified && (
+        <SessionProblem
+          status={status}
+          retrying={retrying}
+          retry={retry}
+          preserveDrafts
+          reconnecting
+        />
+      )}
+      <div ref={region} hidden={!verified} inert={!verified}>
+        {verified && restoredAt !== undefined && (
+          <ConnectionRestored key={restoredAt} />
+        )}
         {children}
       </div>
     </>
@@ -833,9 +932,8 @@ export default function App() {
     '/studio/reset-password',
     '/studio/invitations/accept',
   ].includes(accessPath);
-  const { session, status, refresh, update } = useOwnerSession(
-    !standalone || hasSessionStorageScope(),
-  );
+  const { session, status, retrying, restoredAt, refresh, update } =
+    useOwnerSession(!standalone || hasSessionStorageScope());
   const verified = status === 'authenticated';
   const [error, setError] = useState('');
   const [revoked, setRevoked] = useState(false);
@@ -886,7 +984,9 @@ export default function App() {
   const login = /^\/studio\/login\/?$/i.test(location.pathname);
   const switching = new URLSearchParams(location.search).get('switch') === '1';
   if (!signedOut && !verified && (!session || login))
-    return <StudioStartup key={status} status={status} retry={refresh} />;
+    return (
+      <SessionProblem status={status} retrying={retrying} retry={refresh} />
+    );
   if (login && (signedOut || switching))
     return (
       <>
@@ -894,6 +994,7 @@ export default function App() {
         {signedOut && <UpdateStudio signedOut />}
         <StudioEntry
           expired={status === 'expired'}
+          required={new URLSearchParams(location.search).has('next')}
           revoked={revoked}
           onAccess={(account) => {
             setRevoked(false);
@@ -959,7 +1060,9 @@ export default function App() {
       key={sessionScope(session)}
       verified={verified}
       status={status}
+      retrying={retrying}
       retry={refresh}
+      restoredAt={restoredAt}
     >
       {legacyDraftNotice() && <p role="status">{legacyDraftNotice()}</p>}
       <ConfirmationProvider>{protectedContent}</ConfirmationProvider>

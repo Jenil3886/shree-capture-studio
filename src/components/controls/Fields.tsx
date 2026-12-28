@@ -18,8 +18,9 @@ export function Radio(props: Omit<ComponentProps<'input'>, 'type'>) {
 export function Button({
   className = '',
   children,
+  destructive = false,
   ...props
-}: ComponentProps<'button'>) {
+}: ComponentProps<'button'> & { destructive?: boolean }) {
   // Leave type unset when unspecified so existing form submit buttons keep
   // their normal HTML behaviour.
   const icon =
@@ -27,7 +28,7 @@ export function Button({
   const buttonClass =
     icon && className ? className + ' gap-2' : className || 'btn';
   return (
-    <button {...props} className={buttonClass}>
+    <button {...props} className={buttonClass + (destructive ? ' context-danger' : '')}>
       {icon && <WorkspaceIcon name={icon} className="h-4 w-4 shrink-0" />}
       {children}
     </button>
@@ -61,7 +62,10 @@ export function Drawer({
       className="studio-drawer print-hidden"
     >
       <div className="studio-drawer-heading">
-        <h2 id={id + '-title'}>{title}</h2>
+        <h2 id={id + '-title'} className="studio-icon-heading">
+          <WorkspaceIcon name="menu" className="size-4 text-muted" />
+          {title}
+        </h2>
         <Button
           type="button"
           className="btn dialog-close"

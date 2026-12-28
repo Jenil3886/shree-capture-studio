@@ -1,3 +1,5 @@
+import { ConnectionScreen } from '../components/ConnectionScreen';
+import { PageTitle } from '../components/ContextIcon';
 import StudioWordmark from '../components/StudioWordmark';
 import { Button } from '../components/controls/Fields';
 import { AccessField, PasswordVisibility } from '../components/AccessField';
@@ -35,7 +37,9 @@ export function AccessPanel({
             aria-labelledby="studio-access-title"
           >
             <header className="mb-6 lg:mb-8">
-              <h1 id="studio-access-title">{title}</h1>
+              <PageTitle id="studio-access-title" icon="shield">
+                {title}
+              </PageTitle>
               {description && <p className="mt-2 text-muted">{description}</p>}
             </header>
             <div className="stack">{children}</div>
@@ -56,9 +60,11 @@ export function AccessPanel({
 export default function SignIn({
   onAccess,
   expired,
+  required = false,
   revoked = false,
 }: {
   expired: boolean;
+  required?: boolean;
   revoked?: boolean;
   onAccess: (session: OwnerSession) => void;
 }) {
@@ -103,26 +109,17 @@ export default function SignIn({
     }
   }
 
-  return (
-    <AccessPanel
-      title="Welcome back"
-      description="Sign in to your studio workspace"
-    >
+  const form = (
+    <>
       {new URLSearchParams(window.location.search).has('activated') && (
-        <p role="status" className="text-success">
+        <p role="status" className="studio-feedback studio-feedback-success">
           Account activated. Sign in with your new password.
         </p>
       )}
-      {revoked ? (
+      {revoked && (
         <p role="status" className="studio-feedback studio-feedback-success">
           Signed out of all devices.
         </p>
-      ) : (
-        expired && (
-          <p role="status">
-            Your Studio session ended. Sign in again to continue.
-          </p>
-        )
       )}
       <form className="stack" onSubmit={submit}>
         <AccessField
@@ -167,6 +164,19 @@ export default function SignIn({
           </p>
         )}
       </form>
+    </>
+  );
+
+  return expired || (required && !revoked) ? (
+    <ConnectionScreen state={expired ? 'expired' : 'sign-in'}>
+      {form}
+    </ConnectionScreen>
+  ) : (
+    <AccessPanel
+      title="Welcome back"
+      description="Sign in to your studio workspace"
+    >
+      {form}
     </AccessPanel>
   );
 }

@@ -918,6 +918,7 @@ export function QuotationManagement({
               ) && (
                 <Button
                   className="btn"
+                  destructive
                   disabled={busy}
                   onClick={() =>
                     confirm({

@@ -1,4 +1,9 @@
 import { activateSession, clearPrivateSession } from './privateSession';
+import {
+  connectionFailure,
+  isConnectionInterruption,
+  type ConnectionFailure,
+} from './connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   announceSessionChange,
@@ -14,23 +19,23 @@ import {
 type SessionIdentity = { email: string; role: string; expiresAt: string };
 
 export type SessionStatus =
-  | 'checking'
-  | 'authenticated'
-  | 'signed-out'
-  | 'expired'
-  | 'forbidden'
-  | 'network'
-  | 'unavailable'
-  | 'error';
+  'checking' | 'authenticated' | 'signed-out' | 'expired' | ConnectionFailure;
+
+type SessionState<T> = {
+  session?: T;
+  status: SessionStatus;
+  retrying?: ConnectionFailure;
+  restoredAt?: number;
+};
 
 export function useSession<T extends SessionIdentity>(
   path: string,
   isSession: (value: unknown) => value is T,
   enabled = true,
 ) {
-  const [state, setState] = useState<{ session?: T; status: SessionStatus }>({
-    status: 'checking',
-  });
+  const [state, setState] = useState<SessionState<T>>(() => ({
+    status: navigator.onLine ? 'checking' : 'offline',
+  }));
   const request = useRef<AbortController | null>(null);
   const cancelBackoff = useRef<() => void>(() => {});
   const streamInterrupted = useRef(false);
@@ -39,6 +44,7 @@ export function useSession<T extends SessionIdentity>(
   // A remote invalidation clears private state before the server confirms
   // whether the session ended or was replaced. Keep only this UI history.
   const hadVerifiedSession = useRef(false);
+  const recovering = useRef(false);
 
   const run = useRef<() => void>(() => {});
   const [streamVersion, setStreamVersion] = useState(0);
@@ -64,6 +70,7 @@ export function useSession<T extends SessionIdentity>(
     clearPrivateSession();
     checkedAt.current = Date.now();
     hadVerifiedSession.current = false;
+    recovering.current = false;
     streamFailures.current = 0;
     setState({ status: value ? 'checking' : 'signed-out' });
     if (value) run.current();
@@ -76,6 +83,7 @@ export function useSession<T extends SessionIdentity>(
   useEffect(() => {
     if (!enabled) {
       hadVerifiedSession.current = false;
+      recovering.current = false;
       return;
     }
     let disposed = false;
@@ -152,13 +160,16 @@ export function useSession<T extends SessionIdentity>(
           failures = 0;
           notBefore = 0;
           hadVerifiedSession.current = true;
-          setState({ status: 'authenticated', session: value });
+          const restoredAt = recovering.current ? Date.now() : undefined;
+          recovering.current = false;
+          setState({ status: 'authenticated', session: value, restoredAt });
         }
       } catch (error) {
         if (signal.aborted) return;
         checkedAt.current = Date.now();
         if (error instanceof ApiError && error.status === 401) {
           clearPrivateSession();
+          recovering.current = false;
           const wasVerified = hadVerifiedSession.current;
           setState((current) => ({
             status:
@@ -168,28 +179,26 @@ export function useSession<T extends SessionIdentity>(
           }));
         } else if (error instanceof ApiError && error.status === 403) {
           clearPrivateSession();
+          recovering.current = false;
           setState({ status: 'forbidden' });
         } else {
-          const status =
-            error instanceof ApiConnectionError && error.kind === 'network'
-              ? 'network'
-              : (error instanceof ApiConnectionError &&
-                    error.kind === 'timeout') ||
-                  (error instanceof ApiError &&
-                    [429, 502, 503, 504].includes(error.status))
-                ? 'unavailable'
-                : 'error';
+          const status = connectionFailure(error);
           const transient =
-            status === 'network' ||
-            status === 'unavailable' ||
+            isConnectionInterruption(status) ||
             (error instanceof ApiError && error.status >= 500);
           const delay = transient ? delays[failures] : undefined;
           failures = transient ? failures + 1 : delays.length + 1;
-          const pendingStatus = failures < 3 ? 'checking' : status;
-          // Keep the startup screen stable during short gateway hiccups.
+          recovering.current ||= transient;
+          const pendingStatus =
+            delay !== undefined && failures < 3 ? 'checking' : status;
+          // Keep one scheduler for retries and surface the observed failure.
           setState((current) => ({
             ...current,
             status: pendingStatus,
+            retrying:
+              pendingStatus === 'checking' && status === 'initializing'
+                ? status
+                : undefined,
           }));
           if (delay !== undefined) {
             const wait = Math.max(
@@ -208,7 +217,11 @@ export function useSession<T extends SessionIdentity>(
               schedule(wait);
             else {
               failures = delays.length + 1;
-              setState((current) => ({ ...current, status }));
+              setState((current) => ({
+                ...current,
+                status,
+                retrying: undefined,
+              }));
             }
           }
         }
@@ -269,7 +282,12 @@ export function useSession<T extends SessionIdentity>(
       checkedAt.current = 0;
       failures = 0;
       notBefore = 0;
-      setState((current) => ({ ...current, status: 'network' }));
+      recovering.current = true;
+      setState((current) => ({
+        ...current,
+        status: 'offline',
+        retrying: undefined,
+      }));
     };
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) invalidate();

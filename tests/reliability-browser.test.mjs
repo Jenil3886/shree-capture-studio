@@ -67,7 +67,11 @@ test(
         // Keep the event stream open on a real loopback response.
         return route.continue();
       }
-      if (route.request().url().includes('/operations/') || path === 'records' || path === 'estimate') {
+      if (
+        route.request().url().includes('/operations/') ||
+        path === 'records' ||
+        path === 'estimate'
+      ) {
         recordReads++;
         const status = recordFailures.shift();
         if (status) return route.fulfill({ status, body: 'Gateway failure' });
@@ -91,15 +95,13 @@ test(
       return route.fulfill({ status: 204 });
     });
 
-    const reconnecting = page.getByText(
-      /Preparing your workspace/,
-    );
+    const reconnecting = page.getByText(/Opening Studio/);
     await page.goto(base + '/estimates/new');
     await reconnecting.waitFor();
     await page.getByText(/Studio is temporarily unavailable/).waitFor();
     assert.equal(sessionReads, 3);
     const recover = performance.now();
-    await page.getByRole('button', { name: 'Retry' }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
     const draft = page.getByLabel('Client name', { exact: true });
     await draft.fill('Local outage draft');
     t.diagnostic(
@@ -116,7 +118,7 @@ test(
     await page.getByText(/Studio is offline/).waitFor();
     await page.context().setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
-    await page.locator('.studio-connection').waitFor({ state: 'hidden' });
+    await page.locator('.connection-screen').waitFor({ state: 'hidden' });
     await draft.waitFor();
     assert.equal(await draft.inputValue(), 'Local outage draft');
     for (let reopening = 0; reopening < 3; reopening++) {

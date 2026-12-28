@@ -8,6 +8,13 @@ import {
   type Confirmation,
 } from '../data/confirmation';
 import type { DefaultPaymentTerm } from '../data/model';
+import { ContextIcon } from './ContextIcon';
+import { iconForLabel, type WorkspaceIconName } from './WorkspaceIcon';
+import {
+  estimateSteps,
+  productionContext,
+  type ContextTone,
+} from './studioContext';
 import { Combobox, Option } from './controls';
 import { ProposalFields } from './ProposalFields';
 import { useMemo, useState } from 'react';
@@ -215,14 +222,28 @@ export function Section({
   title,
   children,
   expanded = false,
+  tone,
+  icon,
 }: {
   title: string;
+  tone?: ContextTone;
+  icon?: WorkspaceIconName;
   children: React.ReactNode;
   expanded?: boolean;
 }) {
+  const headingIcon = icon ?? iconForLabel(title);
   return (
-    <details className="structured-section" open={expanded || undefined}>
-      <summary>{title}</summary>
+    <details
+      className="structured-section"
+      data-tone={tone}
+      open={expanded || undefined}
+    >
+      <summary>
+        <span className="studio-icon-heading">
+          {headingIcon && <ContextIcon icon={headingIcon} />}
+          {title}
+        </span>
+      </summary>
       <div className="stack">{children}</div>
     </details>
   );
@@ -418,7 +439,7 @@ function Requirements({
     ]);
   }
   return (
-    <Section title="Equipment and event services">
+    <Section title="Equipment and event services" tone="cyan" icon="camera">
       {items.map((item, index) => {
         const set = (patch: Partial<Requirement>) =>
           change(changeRow(items, item.id, patch));
@@ -552,6 +573,7 @@ export function EventsFields({
   return (
     <Section
       title={sample ? 'Events and photography team' : 'Events and coverage'}
+      {...estimateSteps.events}
       expanded
     >
       {items.map((item, index) => {
@@ -683,7 +705,11 @@ export function EventsFields({
                 ? ['Photography', 'Video']
                 : ['Photography', 'Video', 'Drone']
               ).map((coverage) => (
-                <label key={coverage}>
+                <label
+                  key={coverage}
+                  className="coverage-option"
+                  data-tone={productionContext(coverage).tone}
+                >
                   <input
                     type="checkbox"
                     checked={item.coverage.includes(coverage)}
@@ -694,7 +720,8 @@ export function EventsFields({
                           : item.coverage.filter((entry) => entry !== coverage),
                       })
                     }
-                  />{' '}
+                  />
+                  <ContextIcon icon={productionContext(coverage).icon} />
                   {coverage}
                 </label>
               ))}
@@ -702,6 +729,7 @@ export function EventsFields({
             {sample ? (
               <EventCrew
                 index={index}
+                showTitle={false}
                 event={{ ...item, clientId: '', crew: [] }}
                 submitted={false}
                 compact
@@ -709,7 +737,7 @@ export function EventsFields({
                 onChange={(crewRequirements) => edit({ crewRequirements })}
               />
             ) : (
-              <Section title="Crew requirements">
+              <Section title="Crew requirements" tone="cyan" icon="team">
                 <EventCrew
                   index={index}
                   event={{ ...item, clientId: '', crew: [] }}
@@ -1098,6 +1126,7 @@ export function DeliverableFields({
   return (
     <Section
       title={compact ? 'Deliverables' : 'Structured deliverables'}
+      {...estimateSteps.deliverables}
       expanded={compact}
     >
       <QuotationDelivery scope={scope} set={set} />
@@ -1120,7 +1149,10 @@ export function DeliverableFields({
         const suggested = suggestedFields(category);
         const fields = (
           <fieldset className="structured-row" key={item.id}>
-            <legend>Deliverable {index + 1}</legend>
+            <legend className="studio-icon-heading">
+              <ContextIcon {...productionContext(item.category || item.name)} />
+              Deliverable {index + 1}
+            </legend>
             <div className="structured-grid">
               <Text
                 label="Deliverable name"
@@ -1319,6 +1351,7 @@ export function PriceFields({
   return (
     <Section
       title={sample ? 'Price adjustments' : 'Pricing and add-ons'}
+      {...estimateSteps.pricing}
       expanded={!sample || expanded}
     >
       {!sample && (
@@ -1719,7 +1752,7 @@ export function ScopeFields({
           {...{ scope, set, catalog, owner, sample, inheritTax }}
         />
       </div>
-      <Section title="Additional proposal content">
+      <Section title="Additional proposal content" {...estimateSteps.review}>
         <CatalogPicker
           label="Apply proposal preset"
           kind="proposal"
@@ -1752,6 +1785,7 @@ export function ScopeFields({
       {(!sample || customPayment) && (
         <Section
           title={sample ? 'Custom payment schedule' : 'Payment schedule'}
+          {...estimateSteps.pricing}
         >
           {!!approvedPaymentTerms?.length && (
             <SmallButton
@@ -1799,7 +1833,7 @@ export function ScopeFields({
           />
         </Section>
       )}
-      <Section title="Event-specific terms">
+      <Section title="Event-specific terms" {...estimateSteps.review}>
         <p className="text-sm text-muted">
           {sample
             ? 'Studio terms are added automatically. Use this section for package-specific terms.'

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Dialog } from '../components/ui';
 import { Popup } from '../components/controls/Popup';
 import { Months } from '../components/controls/Pickers';
+import { studioModule } from '../components/studioContext';
 import WorkspaceIcon from '../components/WorkspaceIcon';
 import {
   dateText,
@@ -16,12 +17,17 @@ import './shoot-month.css';
 
 export type CalendarEntry = {
   url: string;
+  kind?: 'payments' | 'calendar' | 'bookings';
   title: string;
   time?: string;
   detail?: string;
   schedule?: string;
   warning?: boolean;
 };
+
+function entryContext(entry: CalendarEntry) {
+  return studioModule(entry.kind ? '/' + entry.kind : entry.url);
+}
 
 function Agenda({ entries }: { entries: CalendarEntry[] }) {
   return (
@@ -37,8 +43,13 @@ function Agenda({ entries }: { entries: CalendarEntry[] }) {
           key={i}
           to={entry.url}
           data-warning={entry.warning}
+          data-tone={entryContext(entry)?.tone}
         >
-          <strong>{entry.title}</strong>
+          <strong className="shoot-event-name">
+            <WorkspaceIcon name={entryContext(entry)?.icon ?? 'calendar'} className="context-glyph size-4" />
+            {entry.title}
+          </strong>
+          {entry.warning && <small className="text-warning">Crew needs attention</small>}
           {entry.schedule && <span>{entry.schedule}</span>}
           {entry.detail && <span>{entry.detail}</span>}
         </Link>
@@ -150,7 +161,7 @@ export function ShootMonth({
                 {count > 0 && (
                   <span className="shoot-dots" aria-hidden="true">
                     {entries.slice(0, 3).map((e, i) => (
-                      <i key={i} data-warning={e.warning} />
+                      <i key={i} data-warning={e.warning} data-tone={entryContext(e)?.tone} />
                     ))}
                   </span>
                 )}
@@ -165,9 +176,14 @@ export function ShootMonth({
                       .filter(Boolean)
                       .join(' · ')}
                     data-warning={entry.warning}
+                    data-tone={entryContext(entry)?.tone}
                   >
-                    <strong>
-                      {[entry.time, entry.title].filter(Boolean).join(' · ')}
+                    <strong className="shoot-event-name">
+                      <WorkspaceIcon name={entry.warning ? 'failure' : (entryContext(entry)?.icon ?? 'calendar')} className="context-glyph size-3.5" />
+                      <span>
+                        {[entry.time, entry.title].filter(Boolean).join(' · ')}
+                      </span>
+                      {entry.warning && <span className="sr-only">Crew needs attention</span>}
                     </strong>
                     {entry.detail && <span>{entry.detail}</span>}
                   </Link>

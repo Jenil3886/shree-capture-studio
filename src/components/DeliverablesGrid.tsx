@@ -1,3 +1,5 @@
+import { ContextIcon } from './ContextIcon';
+import { productionContext } from './studioContext';
 import type { DeliverableSelection } from '../data/model';
 import { deliverableOptions } from '../data/deliverables';
 import { Button, Checkbox, Input } from './controls/Fields';
@@ -38,11 +40,13 @@ export function DeliverablesGrid({
             )[kind] ?? kind;
           const item = value.find((entry) => entry.kind === kind);
           if (kind === 'Short Video' && !item) return null;
+          const context = productionContext(kind);
           return (
-            <li className="output-item" key={kind}>
+            <li className="output-item" key={kind} data-tone={context.tone}>
               <div className="output-row">
                 <label>
                   <Checkbox checked={!!item} onChange={() => toggle(kind)} />
+                  <ContextIcon icon={context.icon} />
                   {label}
                 </label>
                 {item &&
@@ -171,6 +175,7 @@ export function DeliverablesGrid({
             <Button
               type="button"
               className="estimate-text-action"
+              destructive
               aria-label={'Remove custom deliverable ' + (index + 1)}
               onClick={() => remove(item)}
             >

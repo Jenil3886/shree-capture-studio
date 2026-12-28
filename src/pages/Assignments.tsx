@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/ContextIcon';
 import {
   FilterBar,
   choice,
@@ -35,7 +36,7 @@ import {
   type Schedule,
 } from '../data/work';
 import { dateLabel } from '../data/model';
-import { Field, Dialog, DialogActions, Panel } from '../components/ui';
+import { Field, Dialog, DialogActions, Panel, StatusBadge } from '../components/ui';
 import {
   Checkbox,
   Input,
@@ -90,27 +91,6 @@ function AssignmentMember({
   );
 }
 
-function Badge({ value }: { value: string }) {
-  const style =
-    value === 'Vacant'
-      ? 'bg-selected text-selected-ink'
-      : ['Completed', 'Confirmed'].includes(value)
-        ? 'bg-success-surface text-success'
-        : ['In progress', 'Submitted'].includes(value)
-          ? 'bg-selected text-selected-ink'
-          : 'bg-surface-muted text-muted';
-  return (
-    <span
-      className={
-        'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium ' +
-        style
-      }
-    >
-      <span className="size-1.5 rounded-full bg-current" />
-      {value}
-    </span>
-  );
-}
 function Pending({ error, reload }: { error?: string; reload: () => void }) {
   return error ? (
     <div className="flex flex-wrap items-center gap-3 p-4" role="alert">
@@ -619,7 +599,7 @@ export function Crew({
                   .join(' / ')}
               </p>
             </div>
-            <Badge value={a.status} />
+            <StatusBadge>{a.status}</StatusBadge>
           </Link>
         ))
       ) : (
@@ -698,7 +678,7 @@ export function AssignmentDetails() {
       </Link>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1>{a.role}</h1>
+          <PageTitle icon="assignment">{a.role}</PageTitle>
           <Link
             className="text-accent hover:underline"
             to={
@@ -715,7 +695,7 @@ export function AssignmentDetails() {
               : a.intervals[0].name}
           </Link>
         </div>
-        <Badge value={a.status} />
+        <StatusBadge>{a.status}</StatusBadge>
       </header>
       {mode && (
         <Plan mode={mode} item={a} close={() => show(undefined)} done={done} />
@@ -912,7 +892,7 @@ export default function Assignments() {
     <div className="stack work-index">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1>Work Assignments</h1>
+          <PageTitle icon="assignment">Work Assignments</PageTitle>
           <p className="text-sm text-muted">
             Crew planning and reservations · IST
           </p>
@@ -943,7 +923,7 @@ export default function Assignments() {
         {views.map((v, i) => (
           <button
             type="button"
-            className="rounded-md px-3 py-2 text-sm text-muted hover:bg-surface-muted aria-pressed:bg-selected aria-pressed:font-semibold aria-pressed:text-selected-ink"
+            className="rounded-md px-3 py-2 text-sm text-muted hover:bg-surface-hover aria-pressed:bg-selected aria-pressed:font-semibold aria-pressed:text-selected-ink"
             key={v}
             aria-pressed={get('view') === (i ? v : '')}
             onClick={() => change('view', i ? v : '')}
@@ -1022,7 +1002,7 @@ export default function Assignments() {
             if (a.editing)
               return (
                 <Link
-                  className="work-row border-t border-line hover:bg-surface-muted"
+                  className="work-row border-t border-line hover:bg-surface-hover"
                   key={a._id}
                   state={{ assignmentQuery: params.toString() }}
                   to={'/delivery/' + a.scope.projectId + '?tab=Assignments'}
@@ -1044,7 +1024,7 @@ export default function Assignments() {
                       {a.editing.unit} accepted
                     </p>
                   </div>
-                  <Badge value={a.status} />
+                  <StatusBadge>{a.status}</StatusBadge>
                 </Link>
               );
             const s =
@@ -1060,7 +1040,7 @@ export default function Assignments() {
             return (
               <Link
                 key={a._id}
-                className="work-row border-t border-line hover:bg-surface-muted focus-visible:outline-offset-[-2px]"
+                className="work-row border-t border-line hover:bg-surface-hover focus-visible:outline-offset-[-2px]"
                 state={{ assignmentQuery: params.toString() }}
                 to={'/assignments/' + a._id}
               >
@@ -1094,7 +1074,7 @@ export default function Assignments() {
                     {s.venue || 'Venue TBC'}
                   </p>
                 </div>
-                <Badge value={a.status} />
+                <StatusBadge>{a.status}</StatusBadge>
               </Link>
             );
           })

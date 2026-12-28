@@ -95,16 +95,16 @@ test(
         await page.goto(
           base + (width === 768 ? '/studio/app' : '') + '/estimates/new',
         );
-        await page.getByText('Checking your Studio access…').waitFor();
+        await page.getByRole('heading', { name: 'Opening Studio' }).waitFor();
         assert.equal(await page.locator('#studio-main').count(), 0);
         assert.equal(
           await page.evaluate(
             () => getComputedStyle(document.body).backgroundColor,
           ),
-          theme === 'light' ? 'rgb(247, 247, 248)' : 'rgb(20, 20, 20)',
+          theme === 'light' ? 'rgb(247, 247, 244)' : 'rgb(16, 16, 16)',
         );
         assert.equal(
-          await page.locator('.studio-startup img:visible').count(),
+          await page.locator('.connection-screen img:visible').count(),
           1,
         );
         if (width === 768)
@@ -119,17 +119,12 @@ test(
             page,
             (width === 390 ? 'mobile' : 'desktop') + '-' + theme,
           );
-          await page.getByText('Connecting to Studio…').waitFor();
         }
-        if (seconds >= 15)
-          await page.getByText(/may be waking up/).waitFor({ timeout: 12500 });
-        if (seconds === 60)
-          await page.getByText(/Still waiting/).waitFor({ timeout: 23000 });
         await page
           .getByLabel('Client name', { exact: true })
           .waitFor({ timeout: seconds * 1000 + 8000 });
         assert.equal(mock.reads, 1);
-        assert.equal(await page.locator('.studio-startup').count(), 0);
+        assert.equal(await page.locator('.connection-screen').count(), 0);
         t.diagnostic(seconds + 's: automatic entry, one session request');
         await page.close();
       }),
@@ -150,7 +145,7 @@ test(
     await wait(200);
     assert.equal(mock.reads, 7);
     mock.status = 200;
-    await page.getByRole('button', { name: 'Retry' }).click();
+    await page.getByRole('button', { name: 'Try again' }).click();
     const input = page.getByLabel('Client name', { exact: true });
     await input.fill('Unsaved test draft');
     assert.equal(mock.reads, 8);
@@ -159,12 +154,13 @@ test(
       .getByText('Studio is offline', { exact: true })
       .first()
       .waitFor();
-    assert.ok(await input.isVisible());
+    assert.equal(await input.isVisible(), false);
+    assert.equal(await input.inputValue(), 'Unsaved test draft');
     mock.delay = 1200;
     await page.context().setOffline(false);
     await page.getByText(/Reconnecting to Studio/).waitFor();
     await capture(page, 'mobile-reconnecting');
-    await page.locator('.studio-connection').waitFor({ state: 'hidden' });
+    await page.locator('.connection-screen').waitFor({ state: 'hidden' });
     assert.equal(await input.inputValue(), 'Unsaved test draft');
     assert.equal(mock.reads, 9);
     mock.status = 401;
@@ -183,7 +179,7 @@ test(
     const field = expiry.page.getByLabel('Client name', { exact: true });
     await field.fill('Private draft');
     await expiry.page.context().setOffline(true);
-    await expiry.page.locator('.studio-connection').waitFor();
+    await expiry.page.locator('.connection-screen').waitFor();
     await expiry.page.clock.fastForward(61000);
     await expiry.page.locator('#studio-main').waitFor({ state: 'detached' });
     assert.equal(await field.count(), 0);

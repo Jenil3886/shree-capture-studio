@@ -31,6 +31,7 @@ import {
   Panel,
   Rows,
   csv,
+  StatusBadge,
 } from '../components/ui';
 import { NumberInput } from '../components/controls/NumberInput';
 import { Combobox, Select, Option, DatePicker } from '../components/controls';
@@ -851,7 +852,10 @@ function Edit({
         )}
         <DialogActions>
           <Button
-            className="btn primary"
+            className={
+              type === 'void' || type === 'reverse' ? 'btn' : 'btn primary'
+            }
+            destructive={type === 'void' || type === 'reverse'}
             disabled={
               busy ||
               !!blocked ||
@@ -1102,6 +1106,7 @@ export function Billing({
     <Button
       disabled={loading}
       className={primary ? 'btn primary' : 'btn'}
+      destructive={a.type === 'void' || a.type === 'reverse'}
       onClick={() => open(a)}
     >
       {label}
@@ -1176,7 +1181,7 @@ export function Billing({
         name(b.client) + ' · ' + lookup(b.project)?.name,
         dateLabel(b.date),
         price(b.total),
-        <span className="text-sm font-medium">{b.status}</span>,
+        <StatusBadge>{b.status}</StatusBadge>,
         <div className="actions">
           {['Unpaid', 'Partially paid'].includes(b.status) &&
             pick({ type: 'collect', p: lookup(b.project) }, 'Collect')}
@@ -1459,7 +1464,7 @@ export function Billing({
         </Panel>
       )}
       {(!main || listInvoices) && (
-        <Panel title="Invoice history">
+        <Panel title="Invoice history" tone="slate" icon="estimate">
           {bills}
           {scoped?.pager('invoices', scoped.ledger.counts.invoices)}
         </Panel>

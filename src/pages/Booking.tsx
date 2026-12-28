@@ -29,6 +29,7 @@ import {
   Missing,
   Panel,
   Rows,
+  StatusBadge,
 } from '../components/ui';
 import { Billing } from './Billing';
 import { splits, estimatePaymentTriggers, toPaise } from '../data/model';
@@ -287,11 +288,8 @@ function ChangeDialog({
               (change !== 'Revise Coverage' &&
                 (preview.loading || !!preview.error))
             }
-            className={
-              change === 'Cancel Booking'
-                ? 'btn security-danger'
-                : 'btn primary'
-            }
+            className={change === 'Cancel Booking' ? 'btn' : 'btn primary'}
+            destructive={change === 'Cancel Booking'}
           >
             {saving
               ? 'Saving…'
@@ -393,7 +391,7 @@ export default function BookingDetails() {
       <div className="grid gap-3 sm:grid-cols-3">
         <Metric
           title="Booking status"
-          value={b.status}
+          value={<StatusBadge>{b.status}</StatusBadge>}
           detail={order?.number}
         />
         <Metric
@@ -424,6 +422,7 @@ export default function BookingDetails() {
               <Button
                 key={item}
                 className="btn"
+                destructive={item === 'Cancel Booking'}
                 onClick={() => setChange(item)}
               >
                 {item}
@@ -695,7 +694,7 @@ export default function BookingDetails() {
         </>
       )}
       {tab === 'activity' && (
-        <Panel title="Activity & Documents">
+        <Panel title="Activity & Documents" tone="slate" icon="estimate">
           <ul className="list-inside list-disc">
             {b.activity.map((line, i) => (
               <li key={i}>{line}</li>

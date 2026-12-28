@@ -8,65 +8,32 @@
     />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="referrer" content="no-referrer" />
-    <script>
+    <script id="studio-appearance">
       try {
         const appearance = localStorage.getItem('studio-appearance');
         if (appearance === 'dark' || appearance === 'system') {
           document.documentElement.dataset.appearance = appearance;
+          document.documentElement.toggleAttribute(
+            'data-system-dark',
+            matchMedia('(prefers-color-scheme: dark)').matches,
+          );
         }
       } catch {}
     </script>
-    <style>
-      :root {
-        --logo-dark: block;
-        --logo-light: none;
-        --ink: 24 24 27;
-        --muted: 90 90 99;
-        --focus: 142 98 48;
-        --accent: 116 77 34;
-        --workspace: 247 247 248;
-        background: rgb(var(--workspace));
-        color-scheme: light;
-      }
-      :root[data-appearance='dark'] {
-        --logo-dark: none;
-        --logo-light: block;
-        --ink: 245 245 245;
-        --muted: 179 179 187;
-        --focus: 218 169 97;
-        --accent: 222 180 117;
-        --workspace: 20 20 20;
-        color-scheme: dark;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root[data-appearance='system'] {
-          --logo-dark: none;
-          --logo-light: block;
-          --ink: 245 245 245;
-          --muted: 179 179 187;
-          --focus: 218 169 97;
-          --accent: 222 180 117;
-          --workspace: 20 20 20;
-          color-scheme: dark;
-        }
-      }
-      body {
-        margin: 0;
-      }
-    </style>
-    <link rel="stylesheet" href="/src/startup.css" />
+    <link rel="stylesheet" href="/src/theme.css" />
+    <link rel="stylesheet" href="/src/components/connection.css" />
     <link rel="icon" type="image/png" href="/brand/favicon.png" />
     <link rel="manifest" href="/studio/app/studio.webmanifest" />
     <link rel="apple-touch-icon" href="/studio/app/any-180.png" />
-    <meta name="theme-color" content="#211f1b" />
+    <meta name="theme-color" content="#f7f7f4" />
     <meta name="apple-mobile-web-app-title" content="Shree Studio" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Shree Capture Studio</title>
   </head>
   <body>
     <div id="root">
-      <main class="studio-startup">
-        <div>
+      <main class="connection-screen" data-state="startup" data-busy="true">
+        <div class="connection-content">
           <span class="studio-wordmark">
             <img
               class="studio-logo-dark"
@@ -83,9 +50,10 @@
               alt="Shree Capture"
             />
           </span>
-          <h1>Preparing your workspace</h1>
-          <p role="status">Starting Studio…</p>
-          <div class="studio-progress" aria-hidden="true"></div>
+          <section class="connection-message" role="status">
+            <h1>Opening Studio</h1>
+            <p class="connection-description">Starting Studio…</p>
+          </section>
         </div>
       </main>
     </div>

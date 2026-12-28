@@ -1,3 +1,8 @@
+import { ContextIcon, PageTitle } from '../components/ContextIcon';
+import {
+  estimateSteps as stepContext,
+  productionContext,
+} from '../components/studioContext';
 import { studioRequest } from '../data/api';
 import { useLayoutEffect } from 'react';
 import { ClientPicker } from '../data/sales';
@@ -168,6 +173,7 @@ export function EstimateEditor() {
   );
 }
 
+const estimateStepContexts = Object.values(stepContext);
 const estimateSteps = [
   'Client Details',
   'Events & Coverage',
@@ -810,7 +816,9 @@ function EstimateForm({
           {quote ? 'Back to estimate' : 'Back to Estimates'}
         </Link>
         <div>
-          <h1>{quote ? 'Edit Estimate' : 'Create Estimate'}</h1>
+          <PageTitle icon="estimate">
+            {quote ? 'Edit Estimate' : 'Create Estimate'}
+          </PageTitle>
           {quote ? (
             <p>
               {estimateNumber(data, quote)} · Revision {revision}
@@ -832,6 +840,7 @@ function EstimateForm({
         {estimateSteps.map((label, index) => (
           <Button
             key={label}
+            data-tone={estimateStepContexts[index].tone}
             type="button"
             aria-current={index === step ? 'step' : undefined}
             disabled={index > furthest}
@@ -840,11 +849,13 @@ function EstimateForm({
             <span
               aria-hidden="true"
               className={
-                index < furthest && index !== step ? 'is-complete' : undefined
+                'estimate-step-number' +
+                (index < furthest && index !== step ? ' is-complete' : '')
               }
             >
               {index < furthest && index !== step ? '✓' : index + 1}
             </span>
+            <ContextIcon icon={estimateStepContexts[index].icon} />
             {label}
             {index < furthest && index !== step && (
               <small className="sr-only"> (previously completed)</small>
@@ -862,7 +873,11 @@ function EstimateForm({
       >
         <div className="estimate-fields">
           {step === 0 && (
-            <Panel id="estimate-client" title="Client Details">
+            <Panel
+              id="estimate-client"
+              title="Client Details"
+              {...stepContext.client}
+            >
               {!clientId && (
                 <Field label="Client record">
                   <ClientPicker
@@ -916,6 +931,7 @@ function EstimateForm({
             <Panel
               id="estimate-events"
               title="Events & Coverage"
+              {...stepContext.events}
               action={
                 !eventEdit &&
                 v.events.length > 0 && (
@@ -1156,7 +1172,8 @@ function EstimateForm({
                             (check, coverageIndex) => (
                               <label
                                 key={check}
-                                className="flex items-center gap-1.5"
+                                className="coverage-option flex items-center gap-1.5"
+                                data-tone={productionContext(check).tone}
                               >
                                 <Checkbox
                                   id={
@@ -1179,6 +1196,9 @@ function EstimateForm({
                                           ),
                                     })
                                   }
+                                />
+                                <ContextIcon
+                                  icon={productionContext(check).icon}
                                 />
                                 {check}
                               </label>
@@ -1254,7 +1274,11 @@ function EstimateForm({
             </Panel>
           )}
           {step === 2 && (
-            <Panel id="estimate-deliverables" title="Deliverables">
+            <Panel
+              id="estimate-deliverables"
+              title="Deliverables"
+              {...stepContext.deliverables}
+            >
               <EstimateDeliverables
                 value={selections}
                 onChange={setSelections}
@@ -1265,7 +1289,11 @@ function EstimateForm({
             </Panel>
           )}
           {step === 3 && (
-            <Panel id="estimate-pricing" title="Pricing & Payment Terms">
+            <Panel
+              id="estimate-pricing"
+              title="Pricing & Payment Terms"
+              {...stepContext.pricing}
+            >
               <DefaultsSummary
                 status={defaults}
                 onConfigure={() => legacyEstimateDrafts.set(draftKey, draft)}
@@ -1466,7 +1494,11 @@ function EstimateForm({
             </Panel>
           )}
           {step === 4 && (
-            <Panel id="estimate-review" title="Review & Preview">
+            <Panel
+              id="estimate-review"
+              title="Review & Preview"
+              {...stepContext.review}
+            >
               <div className="estimate-review-sections">
                 <EstimateReviewSection
                   title="Client details"

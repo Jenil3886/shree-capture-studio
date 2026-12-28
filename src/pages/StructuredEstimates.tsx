@@ -2,6 +2,7 @@ import { ClientPicker } from '../data/sales';
 import { discardConfirmation, useConfirmation } from '../data/confirmation';
 import { sampleRequest } from '../data/samplePackages';
 import { DefaultsSummary, type Defaults } from '../components/EstimateStandard';
+import { estimateSteps } from '../components/studioContext';
 import { QuotationManagement } from './QuotationManagement';
 import type { EstimateRecovery, EstimateSnapshot } from '../data/estimateDraft';
 import { useEstimateCheckpoint } from '../data/useEstimateCheckpoint';
@@ -686,7 +687,11 @@ function EstimateForm({
       >
         <fieldset disabled={busy} className="stack min-w-0">
           <div id="structured-client">
-            <Section title="Client information" expanded>
+            <Section
+              title="Client information"
+              {...estimateSteps.client}
+              expanded
+            >
               {!saved && !lead && (
                 <label>
                   Existing client
@@ -737,7 +742,7 @@ function EstimateForm({
               />
             </Section>
           </div>
-          <Section title="Package selection">
+          <Section title="Package selection" tone="amber" icon="package">
             <CatalogPicker
               label="Preview package defaults"
               catalog={catalog}
@@ -818,7 +823,7 @@ function EstimateForm({
           )}
         </fieldset>
         <aside className="structured-review" id="structured-review">
-          <Panel title="Review estimate">
+          <Panel title="Review estimate" {...estimateSteps.review}>
             <div className="stack">
               <DraftSummary
                 scope={previewScope}
@@ -1043,7 +1048,7 @@ function StaffPreview({
           </div>
         }
       />
-      <Panel title="Version history">
+      <Panel title="Version history" tone="slate" icon="history">
         <Choice
           label="View saved version"
           value={String(saved.version)}
@@ -1062,7 +1067,7 @@ function StaffPreview({
         />
         {scope.change && <p>{scope.change}</p>}
       </Panel>
-      <Panel title="Staff quotation preview">
+      <Panel title="Staff quotation preview" {...estimateSteps.review}>
         <div className="stack">
           <div className="max-w-48">
             <StudioWordmark />

@@ -121,14 +121,16 @@
 .shoot-item {
   display: block;
   min-width: 0;
-  border-left: 3px solid rgb(var(--focus));
-  background: rgb(var(--surface-muted));
+  border-left: 3px solid rgb(var(--context-color, var(--focus)));
+  background: color-mix(in srgb, rgb(var(--context-color, var(--accent))) var(--context-tint), rgb(var(--surface)));
+
   padding: 4px 6px;
   border-radius: 5px;
   font-size: 12px;
   line-height: 16px;
 }
 .shoot-item[data-warning='true'] {
+  --context-color: var(--warning);
   border-color: rgb(var(--warning));
   background: rgb(var(--warning-surface));
 }
@@ -139,10 +141,10 @@
 .shoot-item span {
   display: block;
 }
-.shoot-item span {
+.shoot-item > span {
   color: rgb(var(--muted));
 }
-.shoot-item[data-warning='true'] span:last-child {
+.shoot-item[data-warning='true'] > span:last-child {
   color: rgb(var(--warning));
 }
 .shoot-stack .shoot-item > * {
@@ -212,10 +214,10 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: rgb(var(--accent));
+    background: rgb(var(--context-color, var(--accent)));
   }
   .shoot-dots i[data-warning='true'] {
-    background: rgb(var(--danger));
+    background: rgb(var(--warning));
   }
   .shoot-selected {
     display: grid;
@@ -255,4 +257,18 @@
   .shoot-heading {
     gap: 6px;
   }
+}
+
+.shoot-item .shoot-event-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.shoot-event-name svg {
+  flex: none;
+}
+.shoot-stack .shoot-event-name span:not(.sr-only) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

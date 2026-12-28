@@ -12,7 +12,7 @@
   @apply px-3 py-2.5;
 }
 .activity-table tbody tr {
-  @apply border-t border-line hover:bg-surface-muted/50;
+  @apply border-t border-line hover:bg-surface-hover/50;
 }
 .activity-table td:nth-child(2) > span:first-child,
 .activity-table td:nth-child(3) > span:first-child {

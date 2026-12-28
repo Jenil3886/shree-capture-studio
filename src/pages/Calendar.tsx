@@ -1,4 +1,7 @@
 import { ClientPicker } from '../data/sales';
+import WorkspaceIcon from '../components/WorkspaceIcon';
+import { productionContext } from '../components/studioContext';
+import { ContextIcon, PageTitle } from '../components/ContextIcon';
 import { BookingOperations } from './BookingOperations';
 import { Crew } from './Assignments';
 import { useQuery, businessDay } from '../data/directory';
@@ -17,7 +20,6 @@ import {
 } from 'react-router-dom';
 import {
   Action,
-  Chip,
   Dialog,
   DialogActions,
   Field,
@@ -280,6 +282,7 @@ export function Calendar() {
         .filter((m) => m.due === day)
         .map((m) => ({
           url: '/bookings/' + m.booking + '?tab=payments',
+          kind: 'payments' as const,
           title: m.label + ' due',
         })),
       ...early.filter((e) => e.day === day),
@@ -308,6 +311,9 @@ export function Calendar() {
           const assignments = (byEvent.get(e.id) ?? []).filter(current);
           return {
             url: '/calendar/' + e.id,
+            kind: standalone.has(e.id)
+              ? ('calendar' as const)
+              : ('bookings' as const),
             title: e.name,
             time: e.date === day ? formatClockTime(e.start) : undefined,
             detail,
@@ -326,7 +332,7 @@ export function Calendar() {
     <>
       <header className="page-heading shoot-heading">
         <div>
-          <h1>Shoot Calendar</h1>
+          <PageTitle icon="calendar">Shoot Calendar</PageTitle>
           <p className="text-sm text-muted">Shoots, crew and deadlines · IST</p>
         </div>
         <Button
@@ -467,12 +473,30 @@ export function ShootDetails() {
           </>
         }
       />
-      <Panel title={scheduleLabel(shoot)}>
-        <Chip>{shoot.coverage.join(', ')}</Chip>
-        <p>{shoot.venue || 'Venue TBC'}</p>
-        <p>
-          {client?.name} · {client?.phone}
+      <Panel title={scheduleLabel(shoot)} tone="blue" icon="calendar">
+        <ul className="actions" aria-label="Coverage">
+          {shoot.coverage.map((service) => (
+            <li
+              className="context-tag"
+              key={service}
+              data-tone={productionContext(service).tone}
+            >
+              <ContextIcon icon={productionContext(service).icon} />
+              {service}
+            </li>
+          ))}
+        </ul>
+        <p className="studio-icon-heading">
+          <WorkspaceIcon name="pin" className="context-glyph size-4" />
+          {shoot.venue || 'Venue TBC'}
         </p>
+        {client && (
+          <p className="studio-icon-heading">
+            <WorkspaceIcon name="member" className="context-glyph size-4" />
+            {client.name}
+            {client.phone && ' · ' + client.phone}
+          </p>
+        )}
         <p>
           {shoot.crew.length > 0 && <>Legacy crew · {shoot.crew.join(', ')}</>}
         </p>

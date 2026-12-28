@@ -9,8 +9,30 @@ export function currentAppearance(): Appearance {
     : 'light';
 }
 
+function syncBrowserColor() {
+  const { backgroundColor } = getComputedStyle(document.documentElement);
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', backgroundColor);
+}
+
+export function startAppearance() {
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  const syncSystemAppearance = () => {
+    document.documentElement.toggleAttribute(
+      'data-system-dark',
+      scheme.matches,
+    );
+    syncBrowserColor();
+  };
+
+  syncSystemAppearance();
+  scheme.addEventListener('change', syncSystemAppearance);
+}
+
 export function setAppearance(appearance: Appearance) {
   document.documentElement.dataset.appearance = appearance;
+  syncBrowserColor();
   try {
     localStorage.setItem(appearanceKey, appearance);
   } catch {

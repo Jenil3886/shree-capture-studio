@@ -15,7 +15,7 @@
   gap: 4px;
   overflow-wrap: anywhere;
 }
-.report-figures span,
+.report-figures > div > span,
 .trend {
   font-size: 12px;
   color: rgb(var(--muted));
@@ -45,13 +45,13 @@
 }
 .trend i {
   display: block;
-  background: rgb(var(--accent));
+  background: rgb(var(--chart-revenue));
   height: 6px;
   margin: 3px 0;
   border-radius: 2px;
 }
 .trend i + i {
-  background: rgb(var(--success));
+  background: rgb(var(--chart-profit));
 }
 .trend > div > div {
   background: rgb(var(--surface-muted));
@@ -213,15 +213,15 @@
   border-radius: 3px;
 }
 .pl-series-0 {
-  fill: rgb(var(--focus));
-  background: rgb(var(--focus));
+  fill: rgb(var(--chart-revenue));
+  background: rgb(var(--chart-revenue));
 }
 .pl-series-1 {
-  fill: color-mix(in srgb, rgb(var(--danger)) 76%, rgb(var(--surface)));
-  background: color-mix(in srgb, rgb(var(--danger)) 76%, rgb(var(--surface)));
+  fill: rgb(var(--chart-expenses));
+  background: rgb(var(--chart-expenses));
 }
 .pl-key .pl-series-2 {
-  background: rgb(var(--ink));
+  background: rgb(var(--chart-profit));
   height: 2px;
   width: 16px;
 }
@@ -319,4 +319,21 @@
   .pl-kpis strong {
     margin: 4px 0;
   }
+}
+
+
+.report-figures .report-figure-label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  min-height: 24px;
+}
+.report-figure-label .context-icon {
+  width: 24px;
+  height: 24px;
+}
+.report-figure-label .context-icon > svg {
+  width: 14px;
+  height: 14px;
 }

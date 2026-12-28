@@ -8,6 +8,7 @@ import PasswordConfirmation from '../components/PasswordConfirmation';
 import { Dialog, DialogActions, Field, Heading } from '../components/ui';
 import { DropdownMenu } from '../components/controls/Popup';
 import WorkspaceIcon from '../components/WorkspaceIcon';
+import { StatusBadge } from '../components/ui';
 import { Button, Input } from '../components/controls/Fields';
 import './teamAccess.css';
 
@@ -250,14 +251,9 @@ export default function TeamAccess() {
                     </td>
                     <td>{roles[m.role]}</td>
                     <td>
-                      <span
-                        className={
-                          'status-chip ' +
-                          (active ? 'status-positive' : 'status-pending')
-                        }
-                      >
+                      <StatusBadge>
                         {m.status[0].toUpperCase() + m.status.slice(1)}
-                      </span>
+                      </StatusBadge>
                       {m.delivery === 'failed' && (
                         <span className="block text-danger">
                           Delivery failed

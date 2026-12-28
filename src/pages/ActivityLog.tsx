@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/ContextIcon';
 import { FilterBar, range } from '../components/FilterBar';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BusinessActivity } from './Operations';
@@ -189,7 +190,7 @@ export default function ActivityLog() {
   const [params] = useSearchParams();
   return params.has('business') ? (
     <div className="stack">
-      <h1>Activity Log</h1>
+      <PageTitle icon="history">Activity Log</PageTitle>
       <Link className="btn" to="/activity-log">
         Security history
       </Link>
@@ -237,7 +238,7 @@ function SecurityLog() {
     <div className="activity grid min-w-0 gap-4">
       <header className="flex items-start justify-between gap-2">
         <div>
-          <h1>Activity Log</h1>
+          <PageTitle icon="history">Activity Log</PageTitle>
           <Link className="text-accent underline" to="/activity-log?business=1">
             Business history
           </Link>

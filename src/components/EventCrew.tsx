@@ -1,3 +1,4 @@
+import { ContextIcon } from './ContextIcon';
 import { useState } from 'react';
 import { Combobox, Option } from './controls';
 import { Button, Input } from './controls/Fields';
@@ -82,6 +83,7 @@ export function EventCrew({
   submitted,
   compact = false,
   packageCoverage = false,
+  showTitle = true,
 }: {
   event: Shoot;
   index: number;
@@ -89,6 +91,7 @@ export function EventCrew({
   submitted: boolean;
   compact?: boolean;
   packageCoverage?: boolean;
+  showTitle?: boolean;
 }) {
   const rows = event.crewRequirements ?? [];
   const customs = rows.filter((r) => r.code === 'custom');
@@ -125,7 +128,12 @@ export function EventCrew({
       aria-label={prefix + 'Crew Requirements'}
     >
       <div className="flex items-baseline gap-2">
-        <h3>{packageCoverage ? 'Photography team' : 'Crew Requirements'}</h3>
+        {showTitle && (
+          <h3 className="studio-icon-heading">
+            <ContextIcon icon="team" tone="cyan" />
+            {packageCoverage ? 'Photography team' : 'Crew Requirements'}
+          </h3>
+        )}
         <span className="text-xs tabular-nums text-muted" aria-live="polite">
           {total} {packageCoverage ? 'selected' : 'required'}
         </span>
@@ -214,6 +222,7 @@ export function EventCrew({
               type="button"
               aria-label={'Remove ' + name}
               className="estimate-text-action"
+              destructive
               onClick={() => update(row, { quantity: 0 })}
             >
               Remove
@@ -255,7 +264,10 @@ export function CrewSummary({ events }: { events: Shoot[] }) {
   if (!total) return null;
   return (
     <section className="space-y-2 border-t border-line pt-3 text-sm [overflow-wrap:anywhere]">
-      <h3>{total} crew slots across events</h3>
+      <h3 className="studio-icon-heading">
+        <ContextIcon icon="team" tone="cyan" />
+        {total} crew slots across events
+      </h3>
       <p className="text-muted">
         The same person can cover multiple events when schedules allow.
       </p>

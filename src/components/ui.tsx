@@ -1,6 +1,12 @@
 import ConfirmationDialog from './ConfirmationDialog';
 import { discardConfirmation } from '../data/confirmation';
-import WorkspaceIcon, { iconForAction, iconForLabel } from './WorkspaceIcon';
+import WorkspaceIcon, {
+  iconForAction,
+  iconForLabel,
+  type WorkspaceIconName,
+} from './WorkspaceIcon';
+import { ContextIcon, PageTitle } from './ContextIcon';
+import { studioModule, studioStatus, type ContextTone } from './studioContext';
 import { snapshotFields, useBackdropDismiss } from './controls/overlay';
 import { Button } from './controls/Fields';
 import {
@@ -15,7 +21,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useStudioFeedback } from '../data/store';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 function SemanticIcon({
   label,
@@ -37,21 +43,15 @@ export function Heading({
   eyebrow?: string;
   actions?: ReactNode;
 }) {
+  const module = studioModule(useLocation().pathname);
   return (
     <header className="page-heading flex flex-wrap items-center justify-between gap-4">
-      {
-        <div>
-          {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-          <h1 className="studio-icon-heading">
-            {iconForLabel(title) && (
-              <span className="page-heading-icon">
-                <SemanticIcon label={title} className="size-4" />
-              </span>
-            )}
-            {title}
-          </h1>
-        </div>
-      }
+      <div className="min-w-0">
+        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
+        <PageTitle icon={module?.icon ?? iconForLabel(title)}>
+          {title}
+        </PageTitle>
+      </div>
       {actions && <div className="actions">{actions}</div>}
     </header>
   );
@@ -80,18 +80,40 @@ export function Panel({
   title,
   children,
   action,
+  tone,
+  icon,
 }: {
   title?: string;
+  tone?: ContextTone;
+  icon?: WorkspaceIconName;
   id?: string;
   className?: string;
   children: ReactNode;
   action?: ReactNode;
 }) {
+  const headingIcon = icon ?? iconForLabel(title);
   return (
-    <section id={id} className={'panel stack ' + className}>
+    <section
+      id={id}
+      className={'panel stack ' + (tone ? 'context-panel' : '') + className}
+      data-tone={tone}
+    >
       {(title || action) && (
         <header className="studio-panel-header">
-          {title && <h2>{title}</h2>}
+          {title && (
+            <h2 className="studio-icon-heading">
+              {headingIcon &&
+                (tone ? (
+                  <ContextIcon icon={headingIcon} />
+                ) : (
+                  <WorkspaceIcon
+                    name={headingIcon}
+                    className="context-glyph size-[18px] shrink-0"
+                  />
+                ))}
+              {title}
+            </h2>
+          )}
           {action}
         </header>
       )}
@@ -168,7 +190,7 @@ export function Metric({
   detail,
 }: {
   title: string;
-  value: string;
+  value: ReactNode;
   detail?: string;
 }) {
   return (
@@ -259,9 +281,7 @@ export function Rows({
     </div>
   ) : (
     <div className="empty-state record-empty" role="status">
-      <span className="record-empty-icon">
-        <WorkspaceIcon name={filtered ? 'search' : 'inbox'} />
-      </span>
+      <ContextIcon icon={filtered ? 'search' : 'inbox'} />
       <div>
         <p className="font-semibold">
           {filtered ? 'No matching records' : emptyLabel}
@@ -394,16 +414,11 @@ export function Dialog({
         <div className="dialog-header">
           <div className="dialog-heading-content">
             {title === 'Confirm Booking' ? (
-              <span className="booking-confirm-icon-tile">
-                <SemanticIcon
-                  label={title}
-                  className="h-4 w-4 shrink-0 text-ink"
-                />
-              </span>
+              <ContextIcon icon="booking" tone="green" />
             ) : (
               <SemanticIcon
                 label={title}
-                className="h-5 w-5 shrink-0 text-muted"
+                className="context-glyph size-5 shrink-0"
               />
             )}
             <div className="min-w-0">
@@ -464,15 +479,19 @@ export function Dialog({
   );
 }
 export function StatusBadge({ children }: { children: ReactNode }) {
-  const label = typeof children === 'string' ? children : '';
-  const tone = /^(paid|delivered|completed|accepted|approved|confirmed)$/i.test(
-    label,
-  )
-    ? 'status-positive'
-    : /cancel|overdue|refund/i.test(label)
-      ? 'status-alert'
-      : 'status-pending';
-  return <span className={'status-chip ' + tone}>{children}</span>;
+  const status =
+    typeof children === 'string' ? studioStatus(children) : undefined;
+  return (
+    <span
+      className={
+        'status-chip ' + (status ? 'context-status' : 'status-neutral')
+      }
+      data-tone={status?.tone}
+    >
+      {status && <WorkspaceIcon name={status.icon} />}
+      {children}
+    </span>
+  );
 }
 export { StatusBadge as Chip };
 
