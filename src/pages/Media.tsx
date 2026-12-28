@@ -53,6 +53,33 @@ function describe(id: string) {
   };
 }
 
+function isPlacement(value: unknown): value is Placement {
+  if (!value || typeof value !== 'object') return false;
+  const photo = value as Partial<Placement>;
+  return (
+    typeof photo.id === 'string' &&
+    typeof photo.src === 'string' &&
+    typeof photo.alt === 'string' &&
+    typeof photo.crop === 'string' &&
+    positions.includes(photo.crop) &&
+    typeof photo.revision === 'number' &&
+    Number.isSafeInteger(photo.revision) &&
+    photo.revision >= 0 &&
+    typeof photo.width === 'number' &&
+    photo.width > 0 &&
+    typeof photo.height === 'number' &&
+    photo.height > 0 &&
+    (photo.variants === undefined ||
+      (Array.isArray(photo.variants) &&
+        photo.variants.every(
+          (variant) =>
+            variant &&
+            typeof variant.src === 'string' &&
+            typeof variant.width === 'number',
+        )))
+  );
+}
+
 function publicPhotoUrl(src: string) {
   return new URL(src, new URL(portfolioUrl, window.location.href)).href;
 }
@@ -125,9 +152,11 @@ function PhotoDetails({
                 className="media-preview"
                 style={{ objectPosition: crop }}
                 onError={() => {
-                  setPreviewFailed(true);
+                  setPreviewFailed(Boolean(preview));
                   setError(
-                    'This image could not be previewed. Choose another file.',
+                    preview
+                      ? 'This image could not be previewed. Choose another file.'
+                      : 'The current photo could not be previewed. You can still choose a replacement.',
                   );
                 }}
               />
@@ -223,13 +252,20 @@ export default function Media() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void photoRequest<Placement[]>('', { signal: controller.signal })
+    void photoRequest<unknown>('', { signal: controller.signal })
       .then((result) => {
-        if (!controller.signal.aborted) setPhotos(result);
+        if (controller.signal.aborted) return;
+        if (!Array.isArray(result) || !result.every(isPlacement)) {
+          setError('Studio received an invalid website photo catalogue.');
+          return;
+        }
+        setPhotos(result);
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setError('Could not load website photos.');
+          setError(
+            'Could not load website photos. Try again to reload the catalogue.',
+          );
       });
     return () => controller.abort();
   }, [attempt]);
@@ -286,7 +322,7 @@ export default function Media() {
             ))}
           </select>
         </Field>
-        {photos && (
+        {photos && !error && (
           <p className="quiet" role="status">
             {visible.length} of {photos.length} placements
           </p>
