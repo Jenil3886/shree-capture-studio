@@ -1,3 +1,5 @@
+import { ContextIcon } from './ContextIcon';
+import { productionContext } from './studioContext';
 import { DeliverablesGrid } from './DeliverablesGrid';
 import { NumberInput } from './controls/NumberInput';
 import { Checkbox, Input, Button } from './controls/Fields';
@@ -57,6 +59,7 @@ export function DeliverablesEditor({
     <div className="stack">
       {deliverableOptions.map((kind) => {
         const item = value.find((entry) => entry.kind === kind);
+        const context = productionContext(kind);
         const fields: [keyof DeliverableSelection, string][] =
           kind === 'Edited Photos'
             ? [['photoCount', 'Photo count (e.g. 300–400)']]
@@ -68,9 +71,10 @@ export function DeliverablesEditor({
                 ]
               : [['quantity', 'Quantity']];
         return (
-          <fieldset className="deliverable-option stack" key={kind}>
+          <fieldset className="deliverable-option stack" key={kind} data-tone={context.tone}>
             <label className="flex items-center gap-2">
               <Checkbox checked={!!item} onChange={() => toggle(kind)} />
+              <ContextIcon icon={context.icon} />
               {kind}
             </label>
             {item && (
@@ -111,7 +115,7 @@ export function DeliverablesEditor({
                 onChange={(e) => update(item, 'name', e.target.value)}
               />
             </Field>
-            <Button type="button" className="btn" onClick={() => remove(item)}>
+            <Button type="button" className="btn" destructive onClick={() => remove(item)}>
               Remove
             </Button>
           </div>

@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/ContextIcon';
 import StudioWordmark from '../components/StudioWordmark';
 import { Button } from '../components/controls/Fields';
 import { AccessField, PasswordVisibility } from '../components/AccessField';
@@ -35,7 +36,7 @@ export function AccessPanel({
             aria-labelledby="studio-access-title"
           >
             <header className="mb-6 lg:mb-8">
-              <h1 id="studio-access-title">{title}</h1>
+              <PageTitle id="studio-access-title" icon="shield">{title}</PageTitle>
               {description && <p className="mt-2 text-muted">{description}</p>}
             </header>
             <div className="stack">{children}</div>

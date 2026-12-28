@@ -4,6 +4,7 @@ import '@fontsource/noto-sans-gujarati/gujarati-400.css';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import App from './App';
+import { startAppearance } from './data/appearance';
 import './styles.css';
 import { startStudioApp, appScope } from './pwa';
 function canonicalStudioDestination() {
@@ -38,6 +39,7 @@ const destination = canonicalStudioDestination();
 if (destination) {
   window.location.replace(destination);
 } else {
+  startAppearance();
   startStudioApp();
   // A data router lets Settings pause links, programmatic navigation and history traversal.
   const router = createBrowserRouter([{ path: '*', element: <App /> }], {

@@ -9,6 +9,14 @@ const paths = {
   booking: 'M4 5h16v16H4z M8 3v4 M16 3v4 M4 11h16 M8 15l2 2 5-3',
   assignment: 'M5 5h14v16H5z M9 3h6v4H9z M8 13l3 3 5-6',
   video: 'M4 5h12v14H4z M16 10l5-3v10l-5-3z M7 9h6 M7 13h4',
+  clapperboard: 'M3 11h18v9H3z M3 11l-1-4 17-4 1 4z M6 6l3 4 M13 4l3 4 M8 15h8',
+  album: 'M5 3h14v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M7 3v18 M10 8h6v5h-6z',
+  percent: 'M5 19L19 5 M9 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M19 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  share: 'M12 15V3 M8 7l4-4 4 4 M5 11H3v10h18V11h-2',
+  send: 'M3 11l18-8-6 18-4-8z M11 13l6-6',
+  progress: 'M12 3a9 9 0 1 1-9 9 M12 3v9h9',
+  archive: 'M3 4h18v4H3z M5 8v12h14V8 M10 12h4',
+  more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   team: 'M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M2 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2 M17 5a3 3 0 0 1 0 6 M18 14q4 1 4 6',
   creditCard: 'M3 6h18v13H3z M3 10h18 M7 15h4',
   wallet: 'M4 6h16v14H4z M4 6l2-3h12 M16 13h4 M16 13a1 1 0 1 0 0 .01',
@@ -55,6 +63,7 @@ const paths = {
   session: 'M3 4h18v13H3z M8 21h8 M12 17v4',
   refresh:
     'M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6 M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6',
+  filter: 'M3 7h4m5 0h9M3 17h9m5 0h4 M12 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0 M17 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
   search: 'M16 16l4 4 M18 11a7 7 0 1 1-14 0 7 7 0 1 1 14 0',
 } as const;
 
@@ -63,46 +72,57 @@ export type WorkspaceIconName = keyof typeof paths;
 export function iconForLabel(label?: string): WorkspaceIconName | undefined {
   const value = label?.toLowerCase() ?? '';
   if (/^est[-–]?\d/.test(value.trim())) return 'estimate';
-  if (/start time|end time|time|duration/.test(value)) return 'clock';
+  if (/duration|start time|end time|deadline/.test(value)) return 'clock';
   if (/venue|location|address/.test(value)) return 'pin';
   if (/email/.test(value)) return 'mail';
   if (/mobile|phone|contact number/.test(value)) return 'phone';
-  if (/\bdate\b/.test(value)) return 'calendarCheck';
-  if (/confirm booking|event|calendar|upcoming shoot/.test(value)) return 'calendarCheck';
+  if (/\bdate\b/.test(value)) return 'calendar';
   if (/team\s*&\s*access|permission|security/.test(value)) return 'shield';
   if (/enquir|follow-up/.test(value)) return 'enquiry';
-  if (/crew|team member|client|users|member details/.test(value)) return 'clients';
-  if (/estimate|quotation/.test(value)) return 'estimate';
-  if (/deliverable|camera|photograph/.test(value)) return 'camera';
-  if (/cinematograph|video|editing|delivery/.test(value)) return 'video';
+  if (/crew|team member|users|team costs/.test(value)) return 'team';
+  if (/client/.test(value)) return 'member';
+  if (/album/.test(value)) return 'album';
+  if (/edited photo|images|gallery/.test(value)) return 'photos';
+  if (/photograph|camera/.test(value)) return 'camera';
+  if (/cinematograph|video/.test(value)) return 'video';
+  if (/editing|film|reel/.test(value)) return 'clapperboard';
+  if (/deliverable|delivery/.test(value)) return 'delivery';
   if (/drone/.test(value)) return 'drone';
-  if (/payment|milestone|credit|receipt|invoice/.test(value)) return 'creditCard';
+  if (/discount/.test(value)) return 'percent';
   if (/expense|vendor payable/.test(value)) return 'receipt';
-  if (/profit|loss|finance|balance|revenue|report/.test(value)) return 'chart';
+  if (/payment|milestone|credit|receipt|invoice|collection|balance/.test(value)) return 'wallet';
+  if (/profit|loss|finance|revenue|report/.test(value)) return 'chart';
+  if (/preview|review/.test(value)) return 'eye';
+  if (/estimate|quotation|document|terms/.test(value)) return 'estimate';
   if (/setting|configuration/.test(value)) return 'settings';
   if (/activity|history|recent/.test(value)) return 'history';
   if (/assignment/.test(value)) return 'assignment';
-  if (/booking|assignment|work/.test(value)) return 'booking';
+  if (/booking/.test(value)) return 'booking';
+  if (/event|calendar|upcoming shoot/.test(value)) return 'calendar';
   if (/overview|dashboard/.test(value)) return 'dashboard';
   if (/photo|media|website/.test(value)) return 'photos';
-  if (/pricing|price|package|amount|total|cost/.test(value)) return 'coins';
+  if (/package/.test(value)) return 'package';
+  if (/pricing|price|amount|total|cost/.test(value)) return 'coins';
   return undefined;
 }
 
 export function iconForAction(label?: string): WorkspaceIconName | undefined {
   const value = label?.toLowerCase() ?? '';
   if (/^\s*[+×•]/.test(value)) return undefined;
-  if (/save|submit/.test(value)) return 'save';
-  if (/add|new|create/.test(value)) return 'plus';
-  if (/edit|change|update/.test(value)) return 'edit';
-  if (/cancel|close|remove|delete|dismiss/.test(value)) return 'close';
-  if (/preview|view/.test(value)) return 'eye';
   if (/print/.test(value)) return 'printer';
   if (/download|export/.test(value)) return 'download';
-  if (/accept|confirm|approve|issue/.test(value)) return 'check';
-  if (/record payment/.test(value)) return 'creditCard';
+  if (/save|submit/.test(value)) return 'save';
+  if (/share|copy.*link/.test(value)) return 'share';
+  if (/send|email.*link/.test(value)) return 'send';
+  if (/record payment|collect payment/.test(value)) return 'wallet';
+  if (/add|new|create/.test(value)) return 'plus';
+  if (/edit|change|update/.test(value)) return 'edit';
+  if (/cancel|close|remove|delete|discard|dismiss|revoke|void|suspend/.test(value)) return 'close';
+  if (/preview|view/.test(value)) return 'eye';
+  if (/accept|confirm|approve|issue/.test(value)) return 'success';
   if (/assign/.test(value)) return 'assignment';
-  if (/search|filter/.test(value)) return 'search';
+  if (/filter/.test(value)) return 'filter';
+  if (/search/.test(value)) return 'search';
   if (/refresh|retry/.test(value)) return 'refresh';
   if (/menu/.test(value)) return 'menu';
   if (/sign out|sign in|log out|log in/.test(value)) return 'auth';

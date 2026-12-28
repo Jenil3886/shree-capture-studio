@@ -1,4 +1,4 @@
-/* global self, caches, Response, URL, fetch, ASSET_LIST, BUILD_ID */
+/* global self, caches, Response, URL, fetch, ASSET_LIST, BUILD_ID, THEME_CSS, APPEARANCE_SCRIPT, APPEARANCE_HASH */
 const prefix = 'shree-studio-static-';
 const version = prefix + BUILD_ID;
 const allowed = new Set(ASSET_LIST);
@@ -51,10 +51,17 @@ function offline() {
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Studio offline</title><style>
-  body{background:#f7f5ef;color:#25231f;display:grid;place-items:center;min-height:95svh;font:16px/1.6 system-ui}
-  main{max-width:25rem;padding:24px}strong{color:#78561f}h1{font:40px Georgia}
-  a{display:inline-block;background:#25231f;color:white;padding:12px 22px;text-decoration:none}</style>
+  <title>Studio offline</title><script>${APPEARANCE_SCRIPT}</script><style>
+  ${THEME_CSS}
+  body{color:rgb(var(--ink));display:grid;place-items:center;min-height:95svh;font:16px/1.6 system-ui}
+  main{max-width:25rem;padding:24px}
+  p{color:rgb(var(--muted))}
+  h1{font-size:2rem;line-height:1.2}
+  a{display:inline-block;background:rgb(var(--action));color:rgb(var(--action-ink));padding:12px 22px;border-radius:6px;text-decoration:none}
+  a:hover{background:rgb(var(--action-hover))}
+  a:active{background:rgb(var(--action-active))}
+  a:focus-visible{outline:2px solid rgb(var(--focus));outline-offset:2px}
+  </style>
   <main><strong>Shree Capture Studio</strong><h1>Studio is offline</h1>
   <p>Reconnect to verify your session and open your workspace. Only confirmed saves are available on the server.</p>
   <a href="/studio/app/">Try again</a></main></html>`,
@@ -64,7 +71,7 @@ function offline() {
         'Cache-Control': 'no-store',
         'Referrer-Policy': 'no-referrer',
         'Content-Security-Policy':
-          "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'",
+          `default-src 'none'; script-src 'sha256-${APPEARANCE_HASH}'; style-src 'unsafe-inline'; base-uri 'none'`,
       },
     },
   );

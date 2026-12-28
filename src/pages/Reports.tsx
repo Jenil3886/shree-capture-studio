@@ -1,3 +1,6 @@
+import type { ContextTone } from '../components/studioContext';
+import type { WorkspaceIconName } from '../components/WorkspaceIcon';
+import { ContextIcon, PageTitle } from '../components/ContextIcon';
 import WorkspaceIcon from '../components/WorkspaceIcon';
 import { FilterBar, choice } from '../components/FilterBar';
 import { FinancialChart, expenses } from './FinancialChart';
@@ -20,17 +23,34 @@ const margin = (p: Project) =>
 const details = (p: Project) =>
   p.reasons.join(' · ') || (p.date ? 'Closed' : 'In progress');
 type Summary = ReturnType<typeof summarize>;
+const figureKinds: Record<string, [WorkspaceIconName, ContextTone]> = {
+  'Recognized revenue': ['chart', 'green'],
+  'Net collections': ['wallet', 'green'],
+  'Vendor + overhead': ['receipt', 'orange'],
+  'Team costs': ['team', 'orange'],
+  'Net profit': ['chart', 'teal'],
+  'Provisional profit': ['chart', 'teal'],
+  'Cash flow': ['progress', 'slate'],
+  'Client balances': ['balance', 'indigo'],
+  'Team payable': ['team', 'teal'],
+  'Vendor payable': ['receipt', 'orange'],
+};
 function Figures({ items }: { items: [string, number | null][] }) {
   return (
     <div className="report-figures">
-      {items.map(([k, v]) => (
-        <div key={k}>
-          <span>{k}</span>
-          <strong className={v !== null && v < 0 ? 'text-danger' : ''}>
-            {inr(v)}
-          </strong>
-        </div>
-      ))}
+      {items.map(([label, value]) => {
+        const figure = figureKinds[label];
+        const danger = value !== null && value < 0;
+        return (
+          <div key={label}>
+            <span className="report-figure-label">
+              {figure && <ContextIcon icon={figure[0]} tone={danger ? 'red' : figure[1]} />}
+              {label}
+            </span>
+            <strong className={danger ? 'text-danger' : ''}>{inr(value)}</strong>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -183,6 +203,8 @@ export function DashboardFinance() {
   return (
     <Panel
       title="Studio finances · all dates"
+      tone="teal"
+      icon="chart"
       action={
         <Link className="btn" to="/profit-loss">
           View report ↗
@@ -329,7 +351,7 @@ export function Reports({ legacy }: { legacy: () => void }) {
       t.revenue,
       'wallet',
       'Recognized in this period',
-      'text-accent',
+      'green',
     ],
     [
       'Total Expenses',
@@ -338,16 +360,16 @@ export function Reports({ legacy }: { legacy: () => void }) {
       kind === 'Combined'
         ? 'Matched costs and overhead'
         : 'Matched project costs',
-      'text-danger',
+      'orange',
     ],
     [
       'Provisional Profit',
       t.profit,
       'chart',
       'Revenue less expenses',
-      t.profit < 0 ? 'text-danger' : 'text-success',
+      'teal',
     ],
-    ['Net Cash Flow', t.cash, 'payment', 'Receipts less payments', ''],
+    ['Net Cash Flow', t.cash, 'wallet', 'Receipts less payments', 'slate'],
   ] as const;
   const status = (p: Project) =>
     p.cancelled
@@ -366,7 +388,7 @@ export function Reports({ legacy }: { legacy: () => void }) {
     <div className="stack report-view min-w-0">
       <header className="page-heading flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1>Profit &amp; Loss</h1>
+          <PageTitle icon="chart">Profit &amp; Loss</PageTitle>
           <p className="mt-1 text-sm text-muted">
             Track studio earnings, expenses and cash flow.
           </p>
@@ -421,19 +443,20 @@ export function Reports({ legacy }: { legacy: () => void }) {
         </div>
       </div>
       <div className="pl-kpis">
-        {kpis.map(([title, value, icon, caption, color]) => (
-          <section key={title} className="panel">
-            <h2>
-              {title}
-              <WorkspaceIcon
-                name={icon}
-                className={'size-5 ' + (value ? color : '')}
-              />
-            </h2>
-            <strong className={value ? color : ''}>{inr(value)}</strong>
-            <span>{caption}</span>
-          </section>
-        ))}
+        {kpis.map(([title, value, icon, caption, tone]) => {
+          const negative = value < 0 && tone !== 'orange';
+          const valueClass = negative ? 'text-danger' : tone === 'teal' && value > 0 ? 'text-success' : '';
+          return (
+            <section key={title} className="panel">
+              <h2>
+                {title}
+                <ContextIcon icon={icon} tone={negative ? 'red' : tone} />
+              </h2>
+              <strong className={valueClass}>{inr(value)}</strong>
+              <span>{caption}</span>
+            </section>
+          );
+        })}
       </div>
       {s.review > 0 && (
         <details className="pl-review">
@@ -524,7 +547,7 @@ export function Reports({ legacy }: { legacy: () => void }) {
         </details>
       </Panel>
       <div className="pl-pair">
-        <Panel title="Revenue Breakdown">
+        <Panel title="Revenue Breakdown" tone="green" icon="wallet">
           <dl>
             {(kind === 'Combined' ? ['Photography', 'Editing'] : [kind]).map(
               (k) => {
@@ -547,7 +570,7 @@ export function Reports({ legacy }: { legacy: () => void }) {
             Total recognized revenue <strong>{inr(t.revenue)}</strong>
           </div>
         </Panel>
-        <Panel title="Expense Breakdown">
+        <Panel title="Expense Breakdown" tone="orange" icon="receipt">
           <dl>
             <div>
               <dt>Team costs</dt>

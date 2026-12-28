@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/ContextIcon';
 import { FilterBar, choice, namedChoice, range } from '../components/FilterBar';
 import DocumentViewport from '../components/DocumentViewport';
 import { DocumentPaper } from '../components/DocumentPaper';
@@ -14,7 +15,7 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { studioRequest } from '../data/api';
 import { businessDay, useQuery, professions } from '../data/directory';
 import { money, dateLabel, toPaise } from '../data/model';
-import { Dialog, DialogActions, Field, Panel, Rows } from '../components/ui';
+import { Dialog, DialogActions, Field, Panel, Rows, StatusBadge } from '../components/ui';
 import { Button, Tabs } from '../components/controls/Fields';
 import { NumberInput } from '../components/controls/NumberInput';
 
@@ -1116,7 +1117,7 @@ export default function LedgerView({
       <Fragment key={l.version}>{children}</Fragment>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          {main ? <h1>Team Payments</h1> : <h2>Team compensation</h2>}
+          {main ? <PageTitle icon="coins">Team Payments</PageTitle> : <h2>Team compensation</h2>}
           <p className="text-xs text-muted">
             Current balances ·{' '}
             {scope
@@ -1365,9 +1366,7 @@ export default function LedgerView({
                 <p className="max-w-56 text-xs text-muted">{r.label}</p>
               </>,
               <>
-                <span className="rounded bg-selected px-2 py-1 text-xs text-selected-ink">
-                  {r.statusLabel}
-                </span>
+                <StatusBadge>{r.statusLabel}</StatusBadge>
                 <p className="mt-1 text-xs text-muted">
                   {r.status}
                   {r.terms?.due && (

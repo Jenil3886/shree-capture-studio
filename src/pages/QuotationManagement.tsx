@@ -716,6 +716,7 @@ export function QuotationManagement({
                 <Button
                   className="btn"
                   disabled={busy}
+                  destructive
                   onClick={() => {
                     if (
                       !window.confirm('Revoke client access for this revision?')

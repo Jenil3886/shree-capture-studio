@@ -595,7 +595,7 @@ export function EstimateCatalog({ initial = 'service' }: { initial?: Kind }) {
   }, [generation]);
   const entry = catalog?.find((item) => item.id === selection);
   return (
-    <Panel title="Estimation catalogue">
+    <Panel title="Estimation catalogue" icon="package" tone="amber">
       <div className="stack">
         <Tabs
           values={Object.values(kinds)}

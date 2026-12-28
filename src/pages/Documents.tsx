@@ -676,7 +676,10 @@ export default function DocumentPreview() {
         {d.financial && (
           <details>
             <summary className="cursor-pointer text-accent">
-              Share document
+              <span className="studio-icon-heading">
+                <WorkspaceIcon name="share" className="context-glyph size-4" />
+                Share document
+              </span>
             </summary>
             <p>
               Save the PDF, then attach it to the client conversation. No

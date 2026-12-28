@@ -89,3 +89,17 @@
 .structured-draft-note .btn {
   min-height: 2.75rem;
 }
+
+.structured-section[data-tone] {
+  border-inline-start-width: 3px;
+  border-inline-start-color: color-mix(
+    in srgb, rgb(var(--context-color)) var(--context-stroke), rgb(var(--line))
+  );
+}
+.structured-section > summary > .studio-icon-heading {
+  vertical-align: middle;
+}
+.structured-section > summary:hover {
+  background: rgb(var(--surface-muted));
+  border-radius: 0.45rem;
+}

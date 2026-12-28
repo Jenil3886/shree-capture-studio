@@ -1,3 +1,4 @@
+import { ContextIcon } from '../components/ContextIcon';
 import SettingsFooter from './SettingsFooter';
 import { useRef, useState } from 'react';
 import { Input, Textarea, Button } from '../components/controls/Fields';
@@ -190,10 +191,15 @@ export default function BusinessSettings({
               </div>
             )}
             {draft.packages.map((p) => (
-              <div
-                className="grid items-end gap-3 border-t border-line pt-3 sm:grid-cols-2"
+              <section
+                className="panel context-panel grid items-end gap-3 sm:grid-cols-2"
+                data-tone="amber"
                 key={p.id}
               >
+                <h3 className="studio-icon-heading sm:col-span-full">
+                  <ContextIcon icon="package" />
+                  {p.name || 'New package'}
+                </h3>
                 <Field label="Package name">
                   <Input
                     required
@@ -245,6 +251,7 @@ export default function BusinessSettings({
                 <Button
                   type="button"
                   className="btn"
+                  destructive
                   onClick={() =>
                     set({
                       packages: draft.packages.filter((x) => x.id !== p.id),
@@ -253,7 +260,7 @@ export default function BusinessSettings({
                 >
                   Remove
                 </Button>
-              </div>
+              </section>
             ))}
           </div>
         )}

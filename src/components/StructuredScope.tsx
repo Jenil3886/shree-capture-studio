@@ -1,3 +1,6 @@
+import { ContextIcon } from './ContextIcon';
+import { iconForLabel, type WorkspaceIconName } from './WorkspaceIcon';
+import { estimateSteps, productionContext, type ContextTone } from './studioContext';
 import { Combobox, Option } from './controls';
 import { ProposalFields } from './ProposalFields';
 import { useMemo, useState } from 'react';
@@ -202,14 +205,24 @@ export function Section({
   title,
   children,
   expanded = false,
+  tone,
+  icon,
 }: {
   title: string;
+  tone?: ContextTone;
+  icon?: WorkspaceIconName;
   children: React.ReactNode;
   expanded?: boolean;
 }) {
+  const headingIcon = icon ?? iconForLabel(title);
   return (
-    <details className="structured-section" open={expanded || undefined}>
-      <summary>{title}</summary>
+    <details className="structured-section" data-tone={tone} open={expanded || undefined}>
+      <summary>
+        <span className="studio-icon-heading">
+          {headingIcon && <ContextIcon icon={headingIcon} />}
+          {title}
+        </span>
+      </summary>
       <div className="stack">{children}</div>
     </details>
   );
@@ -400,7 +413,7 @@ function Requirements({
     ]);
   }
   return (
-    <Section title="Equipment and event services">
+    <Section title="Equipment and event services" tone="cyan" icon="camera">
       {items.map((item, index) => {
         const set = (patch: Partial<Requirement>) =>
           change(changeRow(items, item.id, patch));
@@ -508,7 +521,7 @@ export function EventsFields({
 }) {
   const items = scope.events;
   return (
-    <Section title="Events and coverage" expanded>
+    <Section title="Events and coverage" {...estimateSteps.events} expanded>
       {items.map((item, index) => {
         const edit = (patch: Partial<Event>) =>
           set({ events: changeRow(items, item.id, patch) });
@@ -557,7 +570,7 @@ export function EventsFields({
               role="group"
             >
               {['Photography', 'Video', 'Drone'].map((coverage) => (
-                <label key={coverage}>
+                <label key={coverage} className="coverage-option" data-tone={productionContext(coverage).tone}>
                   <input
                     type="checkbox"
                     checked={item.coverage.includes(coverage)}
@@ -568,14 +581,16 @@ export function EventsFields({
                           : item.coverage.filter((entry) => entry !== coverage),
                       })
                     }
-                  />{' '}
+                  />
+                  <ContextIcon icon={productionContext(coverage).icon} />
                   {coverage}
                 </label>
               ))}
             </div>
-            <Section title="Crew requirements">
+            <Section title="Crew requirements" tone="cyan" icon="team">
               <EventCrew
                 index={index}
+                showTitle={false}
                 event={{ ...item, clientId: '', crew: [] }}
                 submitted={false}
                 onChange={(crewRequirements) => edit({ crewRequirements })}
@@ -836,7 +851,7 @@ export function DeliverableFields({
     });
   }
   return (
-    <Section title="Structured deliverables">
+    <Section title="Structured deliverables" {...estimateSteps.deliverables}>
       <datalist id="video-resolutions">
         <option value="4K UHD" />
         <option value="Full HD" />
@@ -851,7 +866,10 @@ export function DeliverableFields({
         )?.value;
         return (
           <fieldset className="structured-row" key={item.id}>
-            <legend>Deliverable {index + 1}</legend>
+            <legend className="studio-icon-heading">
+              <ContextIcon {...productionContext(item.category || item.name)} />
+              Deliverable {index + 1}
+            </legend>
             <div className="structured-grid">
               <Text
                 label="Deliverable name"
@@ -1009,7 +1027,7 @@ export function PriceFields({
     event.requirements.map((r) => [r.id, event.name + ' · ' + r.name] as const),
   );
   return (
-    <Section title="Pricing and add-ons" expanded>
+    <Section title="Pricing and add-ons" {...estimateSteps.pricing} expanded>
       <Paise
         label="Base package"
         value={scope.basePaise}
@@ -1366,7 +1384,7 @@ export function ScopeFields({
       <EventsFields {...{ scope, set, catalog }} />
       <DeliverableFields {...{ scope, set, catalog }} />
       <PriceFields {...{ scope, set, catalog, owner }} />
-      <Section title="Proposal Content">
+      <Section title="Proposal Content" {...estimateSteps.review}>
         <CatalogPicker
           label="Apply proposal preset"
           kind="proposal"
@@ -1388,7 +1406,7 @@ export function ScopeFields({
           change={(proposal) => set({ proposal })}
         />
       </Section>
-      <Section title="Payment schedule">
+      <Section title="Payment schedule" {...estimateSteps.pricing}>
         <CatalogPicker
           label="Apply payment template"
           catalog={catalog}
@@ -1415,7 +1433,7 @@ export function ScopeFields({
           change={(milestones) => set({ milestones })}
         />
       </Section>
-      <Section title="Terms and conditions">
+      <Section title="Terms and conditions" {...estimateSteps.review}>
         <CatalogPicker
           label="Apply terms template"
           catalog={catalog}

@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/ContextIcon';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { lazy, useState, useSyncExternalStore } from 'react';
 import { version } from '../../package.json';
@@ -302,14 +303,17 @@ function Appearance() {
                 }}
               />
               <span className="theme-choice">
-                <span
-                  className={'theme-art theme-' + option}
-                  aria-hidden="true"
-                >
-                  <i />
-                  <b />
-                  <b />
-                  <b />
+                <span className="theme-preview" aria-hidden="true">
+                  {(option === 'system' ? ['dark', 'light'] : [option]).map(
+                    (theme) => (
+                      <span key={theme} className={'theme-art theme-' + theme}>
+                        <i />
+                        <b />
+                        <b />
+                        <b />
+                      </span>
+                    ),
+                  )}
                 </span>
                 <span className="mt-2 flex items-center justify-center gap-1 text-xs capitalize sm:text-sm">
                   {option}
@@ -442,12 +446,9 @@ export default function ApplicationSettings() {
       <header
         className={desktop ? 'settings-title page-heading' : 'settings-title'}
       >
-        <h1
-          className={desktop ? 'studio-icon-heading' : 'text-2xl font-semibold'}
-        >
-          {desktop && <WorkspaceIcon name="settings" className="size-5" />}
+        <PageTitle icon={!desktop && active ? active[2] : 'settings'} className="text-2xl font-semibold">
           {!desktop && active ? active[1] : 'Settings'}
-        </h1>
+        </PageTitle>
         {desktop && (
           <p className="mt-1 text-sm text-muted">
             {owner
@@ -531,7 +532,7 @@ export default function ApplicationSettings() {
                 ].map(([text, to]) => (
                   <Link
                     key={to}
-                    className="settings-row hover:bg-surface-muted"
+                    className="settings-row hover:bg-surface-hover"
                     to={to}
                   >
                     {text}

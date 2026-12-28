@@ -713,9 +713,29 @@ test(
     await page.getByText('Review client').first().waitFor();
     delay = 0;
     await page.context().setOffline(true);
-    await page.reload();
-    await page.getByRole('heading', { name: 'Studio is offline' }).waitFor();
-    await capture('offline-launch');
+    for (const [appearance, color] of [
+      ['dark', 'rgb(16, 16, 16)'],
+      ['light', 'rgb(247, 247, 244)'],
+    ]) {
+      await page.evaluate(
+        (mode) => globalThis.localStorage.setItem('studio-appearance', mode),
+        appearance,
+      );
+      await page.reload();
+      await page.getByRole('heading', { name: 'Studio is offline' }).waitFor();
+      assert.equal(
+        await page
+          .locator('html')
+          .evaluate(
+            (node) => globalThis.getComputedStyle(node).backgroundColor,
+          ),
+        color,
+      );
+      await capture('offline-launch-' + appearance);
+    }
+    await page.evaluate(() =>
+      globalThis.localStorage.removeItem('studio-appearance'),
+    );
     await page.context().setOffline(false);
     await page.getByText('Try again').click();
     await page.locator('.crm-dashboard').waitFor();

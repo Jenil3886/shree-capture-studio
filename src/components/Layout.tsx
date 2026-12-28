@@ -15,34 +15,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import ProfileMenu from './ProfileMenu';
 import { portfolioUrl } from '../pages/SignIn';
-import WorkspaceIcon, { type WorkspaceIconName } from './WorkspaceIcon';
+import WorkspaceIcon from './WorkspaceIcon';
+import { studioModule } from './studioContext';
 
-const navIcons: Record<string, WorkspaceIconName> = {
-  '/media': 'photos',
-  '/dashboard': 'dashboard',
-  '/enquiries': 'enquiry',
-  '/clients': 'clients',
-  '/estimates': 'estimate',
-  '/bookings': 'booking',
-  '/assignments': 'assignment',
-  '/calendar': 'calendar',
-  '/delivery': 'video',
-  '/payments': 'creditCard',
-  '/team-payments': 'wallet',
-  '/expenses': 'receipt',
-  '/profit-loss': 'chart',
-  '/team-members': 'team',
-  '/activity-log': 'history',
-  '/team': 'shield',
-  '/settings': 'settings',
-};
 function NavIcon({ path }: { path: string }) {
-  return (
-    <WorkspaceIcon
-      name={navIcons[path]}
-      className="h-[18px] w-[18px] shrink-0"
-    />
-  );
+  const module = studioModule(path);
+  return module ? (
+    <WorkspaceIcon name={module.icon} className="context-glyph size-[18px] shrink-0" />
+  ) : null;
 }
 
 const groups = [
@@ -121,6 +101,7 @@ function Navigation({
                 <li key={to}>
                   <NavLink
                     to={to}
+                    data-tone={studioModule(to)?.tone}
                     className={({ isActive }) =>
                       'studio-nav-link' + (isActive ? ' is-active' : '')
                     }
@@ -137,6 +118,7 @@ function Navigation({
       {!owner && (
         <NavLink
           to="/settings"
+          data-tone="neutral"
           onClick={onNavigate}
           className={({ isActive }) =>
             'studio-nav-link' + (isActive ? ' is-active' : '')
@@ -222,6 +204,7 @@ export default function Layout({
         ];
   const drawer = useRef<HTMLDialogElement>(null);
   const location = useLocation();
+  const module = studioModule(location.pathname);
   useEffect(() => {
     drawer.current?.close();
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -326,10 +309,13 @@ export default function Layout({
             <div className="studio-mobile-brand">
               <StudioBrand home={home} />
             </div>
-            <div className="studio-breadcrumb">
+            <div className="studio-breadcrumb" data-tone={module?.tone}>
               <Link to={home}>Workspace</Link>
               <span aria-hidden="true">/</span>
-              <span>
+              <span className={section && section.links.length > 1 ? undefined : 'studio-breadcrumb-context'}>
+                {module && (!section || section.links.length === 1) && (
+                  <WorkspaceIcon name={module.icon} className="context-glyph" />
+                )}
                 {location.pathname === '/profile'
                   ? 'My Profile'
                   : (section?.label ?? 'Records')}
@@ -337,7 +323,8 @@ export default function Layout({
               {section && section.links.length > 1 && (
                 <>
                   <span aria-hidden="true">/</span>
-                  <span>
+                  <span className="studio-breadcrumb-context">
+                    {module && <WorkspaceIcon name={module.icon} className="context-glyph" />}
                     {
                       section.links.find(
                         ([, path]) =>
@@ -351,7 +338,7 @@ export default function Layout({
             </div>
             <div className="studio-header-actions">
               <a className="btn studio-site-link" href={portfolioUrl}>
-                View website <span aria-hidden="true">↗</span>
+                View website <WorkspaceIcon name="external" className="size-4" />
               </a>
               <ProfileMenu
                 onSignOut={() => {
@@ -377,7 +364,7 @@ export default function Layout({
             className="studio-tabs print-hidden"
           >
             {shortcuts.map(([label, path]) => (
-              <NavLink key={path} to={path}>
+              <NavLink key={path} to={path} data-tone={studioModule(path)?.tone}>
                 <NavIcon path={path} />
                 {label}
               </NavLink>
@@ -388,17 +375,7 @@ export default function Layout({
               aria-controls="studio-menu"
               onClick={() => drawer.current?.showModal()}
             >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 18 18"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <circle cx="3" cy="9" r="1.5" />
-                <circle cx="9" cy="9" r="1.5" />
-                <circle cx="15" cy="9" r="1.5" />
-              </svg>
+              <WorkspaceIcon name="more" className="size-[18px]" />
               More
             </button>
           </nav>
@@ -416,10 +393,10 @@ export default function Layout({
               onNavigate={() => drawer.current?.close()}
             />
             <a className="btn mt-4" href={portfolioUrl}>
-              View public website ↗
+              View public website <WorkspaceIcon name="external" className="size-4" />
             </a>
           </Drawer>
-          <main id="studio-main" className="workspace-main" tabIndex={-1}>
+          <main id="studio-main" className="workspace-main" data-tone={module?.tone} tabIndex={-1}>
             {children}
           </main>
         </div>

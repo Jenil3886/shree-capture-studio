@@ -1,0 +1,123 @@
+/* Loaded in the document head so startup and the workspace share a palette. */
+:root,
+.theme-light {
+  color-scheme: light;
+  --workspace: 247 247 244;
+  --sidebar: 240 240 237;
+  --surface: 253 253 250;
+  --elevated: 255 255 255;
+  --surface-muted: 237 237 234;
+  --surface-hover: 233 233 230;
+  --ink: 32 32 32;
+  --muted: 98 98 98;
+  --line: 227 227 223;
+  --control-line: 133 133 133;
+  --accent: 67 67 67;
+  --focus: 89 89 89;
+  --selected: 226 226 222;
+  --selected-ink: var(--ink);
+  --action: 32 32 32;
+  --action-hover: 53 53 53;
+  --action-active: 13 13 13;
+  --action-ink: 255 255 255;
+  --canvas: 234 234 231;
+  --success: 30 101 67;
+  --success-surface: 231 244 236;
+  --success-line: 162 201 176;
+  --danger: 156 39 48;
+  --danger-surface: 253 236 235;
+  --danger-line: 223 163 163;
+  --warning: 129 81 13;
+  --warning-surface: 252 243 222;
+  --pending: 71 85 105;
+  --pending-surface: 238 241 245;
+  --pending-line: 200 209 222;
+  --progress: 36 87 166;
+  --progress-surface: 232 240 254;
+  --progress-line: 184 204 237;
+  --chart-revenue: var(--tone-green);
+  --chart-expenses: var(--tone-orange);
+  --chart-profit: var(--tone-teal);
+  --tone-slate: 65 83 106;
+  --tone-violet: 104 65 158;
+  --tone-sky: 0 94 132;
+  --tone-indigo: 64 74 156;
+  --tone-amber: 132 80 12;
+  --tone-green: 26 101 67;
+  --tone-blue: 37 82 157;
+  --tone-cyan: 0 96 112;
+  --tone-purple: 112 54 143;
+  --tone-teal: 0 95 82;
+  --tone-orange: 151 67 22;
+  --tone-red: var(--danger);
+  --context-tint: 9%;
+  --context-stroke: 32%;
+  --logo-light: none;
+  --logo-dark: block;
+}
+
+:root:is(
+  [data-appearance='dark'],
+  [data-appearance='system'][data-system-dark]
+),
+.theme-dark {
+  color-scheme: dark;
+  --workspace: 16 16 16;
+  --sidebar: 23 23 23;
+  --surface: 28 28 28;
+  --elevated: 36 36 36;
+  --surface-muted: 36 36 36;
+  --surface-hover: 51 51 51;
+  --ink: 250 250 250;
+  --muted: 163 163 163;
+  --line: 48 48 48;
+  --control-line: 117 117 117;
+  --accent: 212 212 212;
+  --focus: 184 184 184;
+  --selected: 43 43 43;
+  --selected-ink: var(--ink);
+  --action: 244 244 245;
+  --action-hover: 225 225 227;
+  --action-active: 205 205 208;
+  --action-ink: 23 23 23;
+  --canvas: 16 16 16;
+  --success: 151 220 181;
+  --success-surface: 33 56 44;
+  --success-line: 75 123 96;
+  --danger: 255 173 175;
+  --danger-surface: 67 35 37;
+  --danger-line: 153 85 91;
+  --warning: 239 199 121;
+  --warning-surface: 62 47 22;
+  --pending: 203 213 225;
+  --pending-surface: 36 45 58;
+  --pending-line: 73 87 106;
+  --progress: 167 198 255;
+  --progress-surface: 31 46 71;
+  --progress-line: 68 99 146;
+  --chart-revenue: var(--tone-green);
+  --chart-expenses: var(--tone-orange);
+  --chart-profit: var(--tone-teal);
+  --tone-slate: 181 194 212;
+  --tone-violet: 202 173 255;
+  --tone-sky: 128 204 246;
+  --tone-indigo: 169 182 255;
+  --tone-amber: 240 192 111;
+  --tone-green: 127 211 159;
+  --tone-blue: 148 187 255;
+  --tone-cyan: 119 210 225;
+  --tone-purple: 220 164 241;
+  --tone-teal: 110 211 187;
+  --tone-orange: 248 167 117;
+  --tone-red: var(--danger);
+  --context-tint: 14%;
+  --context-stroke: 42%;
+  --logo-light: block;
+  --logo-dark: none;
+}
+
+:root {
+  --overlay: 0 0 0;
+  --photo-ink: 255 255 255;
+  background: rgb(var(--workspace));
+}

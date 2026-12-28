@@ -1,3 +1,4 @@
+import { ContextIcon } from '../components/ContextIcon';
 import { Operations, BusinessActivity } from './Operations';
 import { DashboardFinance } from './Reports';
 import { useQuery } from '../data/directory';
@@ -5,15 +6,9 @@ import WorkspaceIcon from '../components/WorkspaceIcon';
 
 import { portfolioUrl } from './SignIn';
 import { Link } from 'react-router-dom';
-import { Action, Heading } from '../components/ui';
+import { Action, Heading, StatusBadge } from '../components/ui';
 import { useStudio } from '../data/store';
-import {
-  allShoots,
-  dateLabel,
-  money,
-  outstanding,
-  today,
-} from '../data/model';
+import { allShoots, dateLabel, money, outstanding, today } from '../data/model';
 
 export function Dashboard() {
   const { data, role } = useStudio();
@@ -43,24 +38,28 @@ export function Dashboard() {
       value: shoots.length,
       icon: 'calendar',
       to: '/calendar',
+      tone: 'blue',
     },
     {
       title: 'Follow-ups due',
       value: due.length,
-      icon: 'inbox',
+      icon: 'clock',
       to: '/enquiries',
+      tone: due.some((lead) => lead.followup < today()) ? 'red' : due.length ? 'amber' : 'sky',
     },
     {
       title: 'Received this month',
       value: money(received),
-      icon: 'payment',
+      icon: 'wallet',
       to: '/payments',
+      tone: received < 0 ? 'red' : 'green',
     },
     {
       title: 'Booking balances',
       value: money(balances),
       icon: 'balance',
       to: '/payments',
+      tone: 'slate',
     },
   ] as const;
 
@@ -76,37 +75,33 @@ export function Dashboard() {
         }
       />
       <nav className="crm-commands" aria-label="Quick actions">
-        <Link to="/enquiries">
-          <WorkspaceIcon name="inbox" />
+        <Link to="/enquiries" data-tone="sky">
+          <ContextIcon icon="enquiry" />
           Open enquiries
         </Link>
-        <Link to="/calendar">
-          <WorkspaceIcon name="calendar" />
+        <Link to="/calendar" data-tone="blue">
+          <ContextIcon icon="calendar" />
           Plan a shoot
         </Link>
-        <Link to="/payments?new=1">
-          <WorkspaceIcon name="payment" />
+        <Link to="/payments?new=1" data-tone="green">
+          <ContextIcon icon="wallet" />
           Record payment
         </Link>
         {role === 'owner' && (
-          <Link to="/media">
-            <WorkspaceIcon name="photos" />
+          <Link to="/media" data-tone="violet">
+            <ContextIcon icon="photos" />
             Manage website photos
           </Link>
         )}
         <a href={portfolioUrl}>
-          <WorkspaceIcon name="external" />
+          <ContextIcon icon="external" tone="slate" />
           Open public website
         </a>
       </nav>
-      {role === 'owner' && <DashboardFinance />}
-      <Operations />
       <section className="crm-metrics" aria-label="Business metrics">
-        {metrics.map(({ title, value, icon, to }) => (
-          <Link to={to} key={title} className={'crm-metric crm-metric-' + icon}>
-            <span className="crm-metric-icon">
-              <WorkspaceIcon name={icon} />
-            </span>
+        {metrics.map(({ title, value, icon, to, tone }) => (
+          <Link to={to} key={title} className="crm-metric" data-tone={tone}>
+            <ContextIcon icon={icon} />
             <span className="crm-metric-label">{title}</span>
             <strong>{value}</strong>
             <span className="crm-metric-arrow">
@@ -115,11 +110,13 @@ export function Dashboard() {
           </Link>
         ))}
       </section>
+      {role === 'owner' && <DashboardFinance />}
+      <Operations />
       <div className="crm-work">
         <section className="crm-priority" aria-labelledby="crm-follow-ups">
           <header>
             <div>
-              <h2 id="crm-follow-ups">Follow-ups</h2>
+              <h2 id="crm-follow-ups" className="studio-icon-heading"><ContextIcon icon="clock" tone="sky" />Follow-ups</h2>
               <p className="quiet">Enquiries due today or earlier</p>
             </div>
             <Action to="/enquiries">View enquiries</Action>
@@ -144,11 +141,14 @@ export function Dashboard() {
                           <strong>{name}</strong>
                           <small>{lead.source}</small>
                         </span>
-                        <span
-                          className={overdue ? 'crm-due is-overdue' : 'crm-due'}
-                        >
-                          {overdue ? dateLabel(lead.followup) : 'Due today'}
-                        </span>
+                        {overdue ? (
+                          <span className="text-right">
+                            <StatusBadge>Overdue</StatusBadge>
+                            <small className="block text-muted">{dateLabel(lead.followup)}</small>
+                          </span>
+                        ) : (
+                          <span className="crm-due">Due today</span>
+                        )}
                         <WorkspaceIcon name="arrow" />
                       </Link>
                     </li>
@@ -160,10 +160,10 @@ export function Dashboard() {
           )}
         </section>
         <section className="crm-activity" aria-labelledby="crm-operations">
-          <h2 id="crm-operations">Schedule &amp; operations</h2>
+          <h2 id="crm-operations" className="studio-icon-heading"><ContextIcon icon="assignment" tone="cyan" />Schedule &amp; operations</h2>
           <div className="crm-operation">
             <header>
-              <WorkspaceIcon name="calendar" />
+              <ContextIcon icon="calendar" tone="blue" />
               <h3>Upcoming shoots</h3>
               <Link to="/calendar">
                 Calendar <span aria-hidden="true">↗</span>
@@ -196,7 +196,7 @@ export function Dashboard() {
           </div>
           <div className="crm-operation">
             <header>
-              <WorkspaceIcon name="balance" />
+              <ContextIcon icon="balance" tone="slate" />
               <h3>Booking balances</h3>
               <Link to="/payments?new=1">
                 Record <span aria-hidden="true">↗</span>
@@ -236,7 +236,7 @@ export function Dashboard() {
           </div>
           <div className="crm-operation">
             <header>
-              <WorkspaceIcon name="delivery" />
+              <ContextIcon icon="clapperboard" tone="purple" />
               <h3>Editing &amp; delivery</h3>
               <Link to="/delivery">
                 Queue <span aria-hidden="true">↗</span>
@@ -253,7 +253,7 @@ export function Dashboard() {
                     <strong className="block">{d.name}</strong>
                     <small className="quiet">{d.client}</small>
                   </span>
-                  <span className="status-chip status-pending">{d.stage}</span>
+                  <StatusBadge>{d.stage}</StatusBadge>
                 </Link>
               ))
             ) : (

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { businessDay, useQuery } from '../data/directory';
-import { Panel, Rows } from '../components/ui';
+import { Panel, Rows, StatusBadge } from '../components/ui';
 type Work = {
   active: number;
   backlog: { id: string; name: string; stage: string }[];
@@ -27,6 +27,8 @@ export function Operations() {
     <div className="report-pair">
       <Panel
         title={'Editing · ' + data.active + ' active'}
+        tone="purple"
+        icon="clapperboard"
         action={
           <Link className="btn" to="/delivery?new=1">
             New job
@@ -34,8 +36,8 @@ export function Operations() {
         }
       >
         <p>
-          {overdue.length} overdue · {data.deadlines.length - overdue.length}{' '}
-          upcoming deadlines
+          {overdue.length > 0 ? <StatusBadge>{overdue.length + ' overdue'}</StatusBadge> : '0 overdue'}
+          {' · '}{data.deadlines.length - overdue.length} upcoming deadlines
         </p>
         <div className="max-h-56 overflow-auto">
           <Rows
@@ -68,6 +70,8 @@ export function Operations() {
       </Panel>
       <Panel
         title={'Crew · ' + data.pending + ' open assignments'}
+        tone="cyan"
+        icon="team"
         action={
           <Link className="btn" to="/assignments">
             Plan work
@@ -136,6 +140,8 @@ export function BusinessActivity({ compact = false }: { compact?: boolean }) {
   return (
     <Panel
       title="Recent business activity"
+      tone="slate"
+      icon="history"
       action={
         compact ? (
           <Link to="/activity-log?business=1">View history ↗</Link>

@@ -3,7 +3,7 @@ import { DropdownMenu } from '../components/controls/Popup';
 import { Input, Button } from '../components/controls/Fields';
 import { Select, Option, Combobox } from '../components/controls';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Panel, Field, Dialog, DialogActions, Heading } from '../components/ui';
+import { Panel, Field, Dialog, DialogActions, Heading, StatusBadge } from '../components/ui';
 import {
   announceSessionChange,
   sessionCheckEvent,
@@ -231,10 +231,10 @@ export default function TeamAccess() {
                     member.email}
                 </strong>
                 <p className="quiet text-sm">
-                  {member.email} · {label(member.role)} ·{' '}
-                  {member.status === 'active'
-                    ? 'Account active'
-                    : 'Account suspended'}
+                  {member.email} · {label(member.role)}
+                </p>
+                <p className="mt-1">
+                  <StatusBadge>{member.status === 'active' ? 'Account active' : 'Account suspended'}</StatusBadge>
                 </p>
               </div>
               <Select
@@ -298,6 +298,7 @@ export default function TeamAccess() {
               </Combobox>
               <Button
                 className="btn"
+                destructive={member.status === 'active'}
                 disabled={busy}
                 onClick={() =>
                   void action(
@@ -373,6 +374,7 @@ export default function TeamAccess() {
                           <Button
                             type="button"
                             className="profile-action"
+                            destructive
                             onClick={() => {
                               close();
                               void action(
@@ -415,6 +417,7 @@ export default function TeamAccess() {
               </p>
               <Button
                 className="btn"
+                destructive
                 disabled={busy}
                 onClick={() =>
                   void action(

@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/ContextIcon';
 import {
   FilterBar,
   choice,
@@ -21,7 +22,7 @@ import { businessDay, useQuery } from '../data/directory';
 import { useStudio } from '../data/store';
 import { money, dateLabel } from '../data/model';
 import type { Assignment, Schedule } from '../data/work';
-import { Field, Dialog, DialogActions, Panel } from '../components/ui';
+import { Field, Dialog, DialogActions, Panel, StatusBadge } from '../components/ui';
 import {
   Input,
   Textarea,
@@ -154,31 +155,6 @@ const tabs = [
 const dates = (s: string) => (s ? dateLabel(s) : 'No deadline');
 const live = (a: Task) =>
   !['Completed', 'Cancelled', 'Replaced'].includes(a.status);
-function Status({ s }: { s: string }) {
-  return (
-    <span
-      className={
-        'inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium ' +
-        (['Delivered', 'Completed', 'Approved'].includes(s)
-          ? 'bg-success-surface text-success'
-          : ['Overdue', 'Revision required', 'Cancelled'].includes(s)
-            ? 'bg-danger-surface text-danger'
-            : [
-                  'In editing',
-                  'In progress',
-                  'Internal review',
-                  'Submitted',
-                  'Accepted',
-                ].includes(s)
-              ? 'bg-selected text-selected-ink'
-              : 'bg-surface-muted text-muted')
-      }
-    >
-      <span className="size-1.5 shrink-0 rounded-full bg-current" />
-      {s}
-    </span>
-  );
-}
 function Progress({ value, total }: { value: number; total: number }) {
   return (
     <div className="grid gap-1 text-xs tabular-nums">
@@ -187,7 +163,7 @@ function Progress({ value, total }: { value: number; total: number }) {
       </span>
       <div className="h-1 overflow-hidden rounded bg-line">
         <div
-          className="h-full bg-accent"
+          className="h-full bg-progress"
           style={{ width: (total ? (100 * value) / total : 0) + '%' }}
         />
       </div>
@@ -249,7 +225,7 @@ export function JobLinks({
                 {j.scope.join(' · ') || 'Add deliverables'}
               </p>
             </div>
-            <Status s={j.stage} />
+            <StatusBadge>{j.stage}</StatusBadge>
           </Link>
         ))
       ) : (
@@ -291,7 +267,7 @@ export default function Editing() {
     <div className="ed stack">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1>Editing &amp; Delivery</h1>
+          <PageTitle icon="clapperboard">Editing &amp; Delivery</PageTitle>
           <p className="text-sm text-muted">
             {editor
               ? 'Your assigned work'
@@ -458,7 +434,7 @@ export default function Editing() {
                     {j.overdue && <small>Overdue</small>}
                   </td>
                   <td>
-                    <Status s={j.stage} />
+                    <StatusBadge>{j.stage}</StatusBadge>
                   </td>
                 </tr>
               ))}
@@ -1414,9 +1390,9 @@ export function EditingDetail() {
               : j.bookingId
                 ? 'Booking-based'
                 : 'Standalone'}{' '}
-            <Status s={j.stage} />
+            <StatusBadge>{j.stage}</StatusBadge>
           </div>
-          <h1>{j.name}</h1>
+          <PageTitle icon="clapperboard">{j.name}</PageTitle>
         </div>
         {!editor && (
           <div className="actions">
@@ -1463,7 +1439,7 @@ export function EditingDetail() {
                     </p>
                   </div>
                   <Progress value={o.completed} total={o.quantity} />
-                  <Status s={o.stage} />
+                  <StatusBadge>{o.stage}</StatusBadge>
                 </button>
               ))
             ) : (
@@ -1546,7 +1522,7 @@ export function EditingDetail() {
           const tasks = j.tasks.filter((a) => a.scope.eventId === o.id);
           const can = active && o.stage !== 'Delivered';
           return (
-            <Panel key={o.id} title={o.name} action={<Status s={o.stage} />}>
+            <Panel key={o.id} title={o.name} action={<StatusBadge>{o.stage}</StatusBadge>}>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
                 <span>{o.service}</span>
                 <span>
@@ -1636,7 +1612,7 @@ export function EditingDetail() {
                               Due {dates(a.editing.due)}
                             </p>
                           </div>
-                          <Status s={a.status} />
+                          <StatusBadge>{a.status}</StatusBadge>
                         </div>
                         {a.responsibilities &&
                           a.responsibilities !== o.instructions && (
@@ -1716,7 +1692,7 @@ export function EditingDetail() {
                           Batch {i + 1} · {b.quantity} {o.unit} · Version{' '}
                           {b.version}
                         </strong>
-                        <Status s={b.stage} />
+                        <StatusBadge>{b.stage}</StatusBadge>
                       </div>
                       {b.preview && (
                         <FileLink url={b.preview} label="Preview" share />

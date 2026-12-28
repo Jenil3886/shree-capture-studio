@@ -1,0 +1,146 @@
+[data-tone='neutral'] {
+  --context-color: var(--accent);
+}
+[data-tone='slate'] {
+  --context-color: var(--tone-slate);
+}
+[data-tone='violet'] {
+  --context-color: var(--tone-violet);
+}
+[data-tone='sky'] {
+  --context-color: var(--tone-sky);
+}
+[data-tone='indigo'] {
+  --context-color: var(--tone-indigo);
+}
+[data-tone='amber'] {
+  --context-color: var(--tone-amber);
+}
+[data-tone='green'] {
+  --context-color: var(--tone-green);
+}
+[data-tone='blue'] {
+  --context-color: var(--tone-blue);
+}
+[data-tone='cyan'] {
+  --context-color: var(--tone-cyan);
+}
+[data-tone='purple'] {
+  --context-color: var(--tone-purple);
+}
+[data-tone='teal'] {
+  --context-color: var(--tone-teal);
+}
+[data-tone='orange'] {
+  --context-color: var(--tone-orange);
+}
+[data-tone='red'] {
+  --context-color: var(--tone-red);
+}
+
+.context-icon,
+.context-glyph,
+.context-status {
+  color: rgb(var(--context-color, var(--accent)));
+}
+.context-icon,
+.context-status,
+.context-tag {
+  background: color-mix(
+    in srgb,
+    rgb(var(--context-color, var(--accent))) var(--context-tint),
+    rgb(var(--surface))
+  );
+}
+.context-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.context-icon > svg {
+  width: 16px;
+  height: 16px;
+}
+.studio-page-title > .context-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+}
+.studio-page-title > .context-icon > svg {
+  width: 21px;
+  height: 21px;
+}
+.studio-page-title {
+  max-width: 100%;
+  vertical-align: middle;
+}
+.panel.context-panel[data-tone] {
+  border-inline-start-color: color-mix(
+    in srgb,
+    rgb(var(--context-color)) var(--context-stroke),
+    rgb(var(--line))
+  );
+  border-inline-start-width: 3px;
+}
+.status-chip.context-status {
+  gap: 5px;
+  border-color: color-mix(
+    in srgb,
+    rgb(var(--context-color)) var(--context-stroke),
+    rgb(var(--line))
+  );
+}
+.context-status > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.context-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+  padding: 3px 6px;
+  color: rgb(var(--ink));
+}
+.studio-nav-link > .context-glyph,
+.studio-tabs .context-glyph {
+  stroke-width: 1.8;
+}
+.studio-tabs [aria-current] {
+  box-shadow: inset 0 -2px rgb(var(--context-color, var(--accent)));
+}
+.studio-breadcrumb .context-glyph {
+  width: 15px;
+  height: 15px;
+}
+.studio-breadcrumb-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn.context-danger:not(:disabled) {
+  color: rgb(var(--danger));
+  border-color: rgb(var(--danger-line));
+}
+.btn.context-danger:not(:disabled):hover {
+  background: rgb(var(--danger-surface));
+  border-color: rgb(var(--danger));
+}
+
+.coverage-option {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+:is(.coverage-option, .output-item, .deliverable-option)
+  input[type='checkbox'] {
+  accent-color: rgb(var(--context-color, var(--accent)));
+}
+.context-danger:not(:disabled) {
+  color: rgb(var(--danger));
+}

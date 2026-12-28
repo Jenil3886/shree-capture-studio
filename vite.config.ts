@@ -20,6 +20,23 @@ export default defineConfig({
           new URL('./studio-worker.js', import.meta.url),
           'utf8',
         );
+        const theme = readFileSync(
+          new URL('./src/theme.css', import.meta.url),
+          'utf8',
+        );
+        const index = readFileSync(
+          new URL('./index.html', import.meta.url),
+          'utf8',
+        );
+        const appearance =
+          /<script id="studio-appearance">([\s\S]*?)<\/script>/.exec(
+            index,
+          )?.[1];
+        if (appearance === undefined)
+          this.error('The Studio appearance bootstrap is missing.');
+        const appearanceHash = createHash('sha256')
+          .update(appearance)
+          .digest('base64');
         const files = Object.keys(bundle)
           .filter((name) =>
             /^assets\/[^/]+-[\w-]{8}\.(js|css|woff2)$/.test(name),
@@ -29,13 +46,22 @@ export default defineConfig({
         const assets = JSON.stringify(files);
         const version = createHash('sha256')
           .update(source)
+          .update(theme)
+          .update(appearance)
           .update(assets)
           .digest('hex')
           .slice(0, 16);
         this.emitFile({
           type: 'asset',
           fileName: 'studio/app/sw.js',
-          source: `const BUILD_ID = "${version}";\nconst ASSET_LIST = ${assets};\n${source}`,
+          source: [
+            `const BUILD_ID = "${version}";`,
+            `const ASSET_LIST = ${assets};`,
+            `const THEME_CSS = ${JSON.stringify(theme)};`,
+            `const APPEARANCE_SCRIPT = ${JSON.stringify(appearance)};`,
+            `const APPEARANCE_HASH = ${JSON.stringify(appearanceHash)};`,
+            source,
+          ].join('\n'),
         });
       },
     },

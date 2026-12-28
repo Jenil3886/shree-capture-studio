@@ -67,7 +67,7 @@
 }
 .estimate-form .estimate-fields input:not([type='checkbox'], .sr-only),
 .estimate-form .estimate-fields .control-trigger {
-  @apply min-w-0 rounded-md border-line px-2.5 py-1 text-[13px] hover:border-control-line focus-visible:border-focus;
+  @apply min-w-0 rounded-md border-control-line px-2.5 py-1 text-[13px] hover:border-focus focus-visible:border-focus;
 }
 .estimate-form
   :is(#estimate-events, #estimate-deliverables)
@@ -96,7 +96,7 @@
   @apply flex-nowrap gap-1;
 }
 .estimate-form #estimate-events .event-dates .control-trigger {
-  @apply w-auto flex-row-reverse justify-end gap-1.5 border-transparent bg-transparent px-1.5 py-0 font-medium hover:bg-surface-muted;
+  @apply w-auto flex-row-reverse justify-end gap-1.5 border-transparent bg-transparent px-1.5 py-0 font-medium hover:bg-surface-hover;
 }
 .event-dates .control-trigger:nth-of-type(2) {
   @apply text-muted;
@@ -144,7 +144,7 @@
   @apply flex items-center overflow-hidden rounded-md border border-line text-[13px] tabular-nums focus-within:border-focus;
 }
 .crew-stepper .btn {
-  @apply min-h-7 w-7 shrink-0 rounded-none border-0 bg-transparent p-0 text-base font-normal text-muted enabled:hover:bg-surface-muted enabled:hover:text-ink disabled:opacity-40;
+  @apply min-h-7 w-7 shrink-0 rounded-none border-0 bg-transparent p-0 text-base font-normal text-muted enabled:hover:bg-surface-hover enabled:hover:text-ink disabled:opacity-40;
 }
 .estimate-form #estimate-events .crew-stepper input:not([type='checkbox']) {
   @apply min-h-5 rounded-none border-x border-y-0 border-line bg-transparent p-0 text-center text-[13px] font-medium tabular-nums focus-visible:outline-none;
@@ -280,14 +280,11 @@
 .booking-confirm-summary {
   @apply mb-4;
 }
-.booking-confirm-icon-tile {
-  @apply grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-black text-white;
-}
 .booking-confirm-metrics {
   @apply grid grid-cols-2 gap-2.5;
 }
 .booking-confirm-metrics > div {
-  @apply grid content-center gap-2 rounded-lg bg-black p-3;
+  @apply grid content-center gap-2 rounded-lg bg-surface-muted p-3;
 }
 .booking-confirm-metrics > div + div {
   @apply border-0 pl-3;
@@ -360,4 +357,31 @@
   .booking-confirm-event li {
     @apply text-xs;
   }
+}
+
+.estimate-editor .estimate-sections a {
+  gap: 6px;
+}
+.estimate-editor .estimate-sections a:hover {
+  color: rgb(var(--context-color));
+}
+.estimate-sections .context-icon,
+.coverage-option .context-icon,
+.output-item .context-icon {
+  width: 23px;
+  height: 23px;
+}
+.estimate-sections .context-icon > svg,
+.coverage-option .context-icon > svg,
+.output-item .context-icon > svg {
+  width: 14px;
+  height: 14px;
+}
+.estimate-event .event-number {
+  color: rgb(var(--context-color));
+  font-size: 12px;
+  font-weight: 600;
+}
+.estimate-form .context-danger:not(:disabled) {
+  color: rgb(var(--danger));
 }

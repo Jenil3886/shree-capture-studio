@@ -1,3 +1,4 @@
+import { PageTitle } from '../components/ContextIcon';
 import { FilterBar, choice, updateQuery } from '../components/FilterBar';
 import MemberProfessional from './MemberProfessional';
 import { useAccount } from '../data/account';
@@ -212,7 +213,7 @@ export default function TeamMembers() {
     <div className="members grid min-w-0 gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1>Team Members</h1>
+          <PageTitle icon="team">Team Members</PageTitle>
           <p className="mt-1 text-sm text-muted">
             People, skills and availability
           </p>
@@ -529,7 +530,7 @@ export function MemberProfile() {
       <header className="flex flex-wrap items-center gap-4">
         <Avatar {...current(m)} large />
         <div className="min-w-0 flex-1">
-          <h1>{current(m).name}</h1>
+          <PageTitle icon="member">{current(m).name}</PageTitle>
           <p className="text-muted">
             {m.type} · {m.active ? 'Active' : 'Inactive'}
           </p>

@@ -1,3 +1,5 @@
+import { ContextIcon } from './components/ContextIcon';
+import WorkspaceIcon from './components/WorkspaceIcon';
 import { useAccountGuard } from './data/account';
 import { UpdateStudio } from './pwa';
 import PasswordConfirmation from './components/PasswordConfirmation';
@@ -109,7 +111,8 @@ const TeamAccess = lazy(() => import('./pages/TeamAccess'));
 
 function RouteLoading() {
   return (
-    <p className="studio-route-loading" role="status">
+    <p className="studio-route-loading studio-icon-heading" role="status">
+      <WorkspaceIcon name="progress" className="context-glyph size-4 animate-spin motion-reduce:animate-none" />
       Loading this page…
     </p>
   );
@@ -376,11 +379,12 @@ function Workspace({
     );
   if (!records)
     return (
-      <div className="studio-loading" role="status">
-        <p className="font-semibold">Loading your workspace…</p>
-        <p className="quiet text-sm">
-          Getting clients, bookings and account totals.
-        </p>
+      <div className="studio-loading flex items-start gap-3" role="status">
+        <ContextIcon icon="progress" />
+        <div>
+          <p className="font-semibold">Loading your workspace…</p>
+          <p className="quiet text-sm">Getting clients, bookings and account totals.</p>
+        </div>
       </div>
     );
   return (
@@ -408,7 +412,10 @@ function Workspace({
           className="print-hidden studio-feedback studio-feedback-success"
           role="status"
         >
-          <p>{confirmation}</p>
+          <p className="studio-icon-heading">
+            <WorkspaceIcon name="success" className="size-5 shrink-0" />
+            {confirmation}
+          </p>
           <Button
             className="text-sm underline"
             onClick={() => setConfirmation('')}
@@ -423,7 +430,10 @@ function Workspace({
           className="print-hidden studio-feedback studio-feedback-error"
           role="status"
         >
-          {error}
+          <span className="studio-icon-heading">
+            <WorkspaceIcon name="failure" className="size-5 shrink-0" />
+            {error}
+          </span>
         </p>
       )}
       <StudioRouteBoundary pathname={pathname}>

@@ -1,3 +1,5 @@
+import { estimateSteps, productionContext } from '../components/studioContext';
+import { ContextIcon, PageTitle } from '../components/ContextIcon';
 import { SearchBox } from '../components/FilterBar';
 import { useAccountGuard } from '../data/account';
 import {
@@ -492,7 +494,7 @@ function EstimateForm({
           {quote ? 'Back to estimate' : 'Back to Estimates'}
         </Link>
         <div>
-          <h1>{quote ? 'Edit Estimate' : 'Create Estimate'}</h1>
+          <PageTitle icon="estimate">{quote ? 'Edit Estimate' : 'Create Estimate'}</PageTitle>
           {quote && (
             <p>
               {estimateNumber(data, quote)} · Version {revision}
@@ -504,14 +506,19 @@ function EstimateForm({
         className="estimate-sections print-hidden"
         aria-label="Estimate sections"
       >
-        <a href="#estimate-client">Client</a>
-        <a href="#estimate-events">Events</a>
-        <a href="#estimate-deliverables">Deliverables</a>
-        <a href="#estimate-pricing">Pricing</a>
+        {([
+          ['client', 'Client'], ['events', 'Events'], ['deliverables', 'Deliverables'],
+          ['pricing', 'Pricing'], ['review', 'Review'],
+        ] as const).map(([step, label]) => (
+          <a href={'#estimate-' + step} key={step} data-tone={estimateSteps[step].tone}>
+            <ContextIcon icon={estimateSteps[step].icon} />
+            {label}
+          </a>
+        ))}
       </nav>
       <form className="estimate-form grid items-start" onSubmit={submit}>
         <div className="estimate-fields">
-          <Panel id="estimate-client" title="Client Details">
+          <Panel id="estimate-client" title="Client Details" {...estimateSteps.client}>
             {!quote && !clientId && data.clients.length > 0 && (
               <Field label="Select existing client">
                 <Combobox
@@ -556,6 +563,7 @@ function EstimateForm({
           <Panel
             id="estimate-events"
             title="Events & Coverage"
+            {...estimateSteps.events}
             action={
               <Button
                 type="button"
@@ -579,7 +587,7 @@ function EstimateForm({
                 <fieldset className="estimate-event" key={item.id}>
                   <legend className="sr-only">Event {index + 1}</legend>
                   <header className="event-header">
-                    <span aria-hidden="true" className="eyebrow">
+                    <span aria-hidden="true" className="context-tag event-number">
                       Event {index + 1}
                     </span>
                     <div className="event-dates">
@@ -663,6 +671,7 @@ function EstimateForm({
                       <Button
                         type="button"
                         className="estimate-text-action event-remove"
+                        destructive
                         onClick={() =>
                           setVersion({
                             ...v,
@@ -735,7 +744,8 @@ function EstimateForm({
                           (check, coverageIndex) => (
                             <label
                               key={check}
-                              className="flex items-center gap-1.5"
+                              className="coverage-option"
+                              data-tone={productionContext(check).tone}
                             >
                               <Checkbox
                                 id={
@@ -759,6 +769,7 @@ function EstimateForm({
                                   })
                                 }
                               />
+                              <ContextIcon icon={productionContext(check).icon} />
                               {check}
                             </label>
                           ),
@@ -812,14 +823,14 @@ function EstimateForm({
               </p>
             )}
           </Panel>
-          <Panel id="estimate-deliverables" title="Deliverables">
+          <Panel id="estimate-deliverables" title="Deliverables" {...estimateSteps.deliverables}>
             <DeliverablesEditor
               compact
               value={selections}
               onChange={setSelections}
             />
           </Panel>
-          <Panel id="estimate-pricing" title="Pricing & Terms">
+          <Panel id="estimate-pricing" title="Pricing & Terms" {...estimateSteps.pricing}>
             <div className="estimate-pricing-grid grid gap-3 sm:grid-cols-3">
               {(
                 [
@@ -869,7 +880,7 @@ function EstimateForm({
             )}
           </Panel>
         </div>
-        <Panel title="Estimate Summary" className="estimate-summary">
+        <Panel id="estimate-review" title="Estimate Summary" className="estimate-summary" {...estimateSteps.review}>
           <p className="text-sm text-muted">
             {c.name || 'Client pending'} · {v.events.length}{' '}
             {v.events.length === 1 ? 'event' : 'events'}

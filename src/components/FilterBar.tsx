@@ -151,20 +151,7 @@ export function FilterBar({
             aria-expanded={open}
             onClick={() => show(true)}
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
-              <circle cx="9.5" cy="7" r="2.5" />
-              <circle cx="14.5" cy="17" r="2.5" />
-            </svg>
+            <WorkspaceIcon name="filter" className="context-glyph size-4 shrink-0" />
             Filters
             {active.length > 0 && (
               <span className="rounded-full bg-selected px-1.5 text-xs text-selected-ink">

@@ -1,3 +1,4 @@
+import { estimateSteps } from '../components/studioContext';
 import { QuotationManagement } from './QuotationManagement';
 import type { EstimateRecovery, EstimateSnapshot } from '../data/estimateDraft';
 import { useEstimateCheckpoint } from '../data/useEstimateCheckpoint';
@@ -651,7 +652,7 @@ function EstimateForm({
         }}
       >
         <fieldset disabled={busy} className="stack min-w-0">
-          <Section title="Client information" expanded>
+          <Section title="Client information" {...estimateSteps.client} expanded>
             {!saved && !lead && data.clients.length > 50 && (
               <Text
                 label="Find a client"
@@ -711,7 +712,7 @@ function EstimateForm({
               change={(address) => setClient({ ...client, address })}
             />
           </Section>
-          <Section title="Package selection">
+          <Section title="Package selection" tone="amber" icon="package">
             <CatalogPicker
               label="Preview package defaults"
               catalog={catalog}
@@ -789,7 +790,7 @@ function EstimateForm({
           )}
         </fieldset>
         <aside>
-          <Panel title="Estimate Summary">
+          <Panel title="Estimate Summary" {...estimateSteps.review}>
             <div className="stack">
               <DraftSummary
                 scope={previewScope}
@@ -1012,7 +1013,7 @@ function StaffPreview({
           </div>
         }
       />
-      <Panel title="Version history">
+      <Panel title="Version history" tone="slate" icon="history">
         <Choice
           label="View saved version"
           value={String(saved.version)}
@@ -1031,7 +1032,7 @@ function StaffPreview({
         />
         {scope.change && <p>{scope.change}</p>}
       </Panel>
-      <Panel title="Staff quotation preview">
+      <Panel title="Staff quotation preview" {...estimateSteps.review}>
         <div className="stack">
           <div className="max-w-48">
             <StudioWordmark />

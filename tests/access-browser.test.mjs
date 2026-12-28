@@ -135,7 +135,7 @@ test(
       );
       assert.equal(
         await card.evaluate((node) => getComputedStyle(node).colorScheme),
-        'dark',
+        'light',
       );
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth),
@@ -155,6 +155,17 @@ test(
       await capture('auth-login-' + width);
     }
 
+    await page.evaluate(() =>
+      globalThis.localStorage.setItem('studio-appearance', 'dark'),
+    );
+    await page.reload();
+    await heading('Welcome back');
+    assert.equal(
+      await page
+        .getByRole('region', { name: 'Welcome back' })
+        .evaluate((node) => getComputedStyle(node).colorScheme),
+      'dark',
+    );
     await fitAccess();
     const email = page.getByLabel('Studio email address');
     const password = page.getByLabel('Password', { exact: true });

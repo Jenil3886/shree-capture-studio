@@ -120,7 +120,7 @@ export function FinancialChart({ series }: { series: Series }) {
               ))}
               <polyline
                 points={points.map((p, i) => x(i) + ',' + y(p[2])).join(' ')}
-                stroke="rgb(var(--ink))"
+                stroke="rgb(var(--chart-profit))"
                 strokeWidth="2"
                 fill="none"
               />
@@ -131,7 +131,7 @@ export function FinancialChart({ series }: { series: Series }) {
                   cy={y(p[2])}
                   r="4"
                   fill="rgb(var(--surface))"
-                  stroke="rgb(var(--ink))"
+                  stroke="rgb(var(--chart-profit))"
                   strokeWidth="2"
                 />
               ))}

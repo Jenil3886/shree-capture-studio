@@ -26,7 +26,7 @@
   width: 145px;
 }
 .member-table tbody tr {
-  @apply border-t border-line hover:bg-surface-muted/60;
+  @apply border-t border-line hover:bg-surface-hover/60;
 }
 @container (max-width:899px) {
   .member-table,
