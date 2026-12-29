@@ -1,3 +1,5 @@
+import { studioRequest } from '../data/api';
+import { useAccount } from '../data/account';
 import { ContextIcon, PageTitle } from '../components/ContextIcon';
 import WorkspaceIcon from '../components/WorkspaceIcon';
 import { FilterBar, choice } from '../components/FilterBar';
@@ -266,6 +268,7 @@ function ReportRows<T>({
   );
 }
 export function Reports({ legacy }: { legacy: () => void }) {
+  const { session } = useAccount();
   const detail = useRef<HTMLDivElement>(null);
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [kind, setKind] = useState('Combined'),
@@ -288,6 +291,10 @@ export function Reports({ legacy }: { legacy: () => void }) {
   const data = response?.report;
   const s = response?.summary;
   const [openCash, showCash] = useState(false);
+  const [exportError, setExportError] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const canExport =
+    session.role === 'owner' || session.access?.['profit-loss']?.export;
   if (!response || !data || !s)
     return (
       <div>
@@ -317,78 +324,114 @@ export function Reports({ legacy }: { legacy: () => void }) {
         r.cash,
       ] as const,
   );
-  const download = () =>
-    csv('studio-results', [
-      [
-        kind,
-        range.start || 'Beginning',
-        range.end || 'Present',
-        'INR',
-        s.review + ' review items',
-      ],
-      columns,
-      ...series.map((row) =>
-        row.map((v) => (typeof v === 'number' ? v / 100 : v)),
-      ),
-      [
-        'Project',
-        'Client',
-        'Recognition',
-        'Agreed',
-        'Billed',
-        'Received',
-        'Due',
-        'Extras',
-        'Discount',
-        'Committed',
-        'Incurred',
-        'Team due',
-        'Projected',
-        'Profit',
-        'Margin',
-        'Lifetime cash',
-        'Status',
-      ],
-      ...cohort.map((p) => [
-        p.name,
-        p.client,
-        p.date,
-        ...[
-          p.value,
-          p.billed,
-          p.paid,
-          p.due,
-          p.extra,
-          p.discount,
-          p.committed,
-          p.incurred,
-          p.teamDue,
-          p.projected,
-          p.profit,
-        ].map((v) => (v === null ? '' : v / 100)),
-        margin(p),
-        p.cash / 100,
-        details(p),
-      ]),
-      ['Current balances', ...Object.keys(b)],
-      ['INR', ...Object.values(b).map((v) => v / 100)],
-      ['Date', 'Project', 'Type', 'Source', 'Cash'],
-      ...s.cash.map((c) => [
-        c.date,
-        name(c.project),
-        c.type,
-        c.label,
-        c.amount / 100,
-      ]),
-      ['Project', 'Role', 'Earned'],
-      ...s.earned.map((c) => [name(c.project), c.role, c.earned / 100]),
-      ['Project', 'Category', 'Expense'],
-      ...[...s.direct, ...s.overhead].map((e) => [
-        name(e.project),
-        e.category,
-        e.total / 100,
-      ]),
-    ]);
+  async function download() {
+    if (!canExport || exporting || !response) return;
+    setExporting(true);
+    setExportError('');
+    try {
+      const fresh =
+        session.role === 'custom'
+          ? await studioRequest<FinancialReport>(
+              'reports?' + query + '&export=1',
+            )
+          : response;
+      const { summary: exported, kind, start, end } = fresh;
+      const reportProjects =
+        start || end ? exported.closed : exported.portfolio;
+      const reportNames = new Map(
+        exported.portfolio.map((p) => [p.id, p.name]),
+      );
+      const nameOf = (id: string) => reportNames.get(id) || id;
+      csv('studio-results', [
+        [
+          kind,
+          start || 'Beginning',
+          end || 'Present',
+          'INR',
+          exported.review + ' review items',
+        ],
+        columns,
+        ...exported.series.map((row) => [
+          row.period,
+          row.revenue / 100,
+          row.vendor / 100,
+          row.team / 100,
+          row.overhead / 100,
+          row.profit / 100,
+          row.collections / 100,
+          row.cash / 100,
+        ]),
+        [
+          'Project',
+          'Client',
+          'Recognition',
+          'Agreed',
+          'Billed',
+          'Received',
+          'Due',
+          'Extras',
+          'Discount',
+          'Committed',
+          'Incurred',
+          'Team due',
+          'Projected',
+          'Profit',
+          'Margin',
+          'Lifetime cash',
+          'Status',
+        ],
+        ...reportProjects.map((p) => [
+          p.name,
+          p.client,
+          p.date,
+          ...[
+            p.value,
+            p.billed,
+            p.paid,
+            p.due,
+            p.extra,
+            p.discount,
+            p.committed,
+            p.incurred,
+            p.teamDue,
+            p.projected,
+            p.profit,
+          ].map((v) => (v === null ? '' : v / 100)),
+          margin(p),
+          p.cash / 100,
+          details(p),
+        ]),
+        ['Current balances', ...Object.keys(exported.balances)],
+        ['INR', ...Object.values(exported.balances).map((v) => v / 100)],
+        ['Date', 'Project', 'Type', 'Source', 'Cash'],
+        ...exported.cash.map((c) => [
+          c.date,
+          nameOf(c.project),
+          c.type,
+          c.label,
+          c.amount / 100,
+        ]),
+        ['Project', 'Role', 'Earned'],
+        ...exported.earned.map((c) => [
+          nameOf(c.project),
+          c.role,
+          c.earned / 100,
+        ]),
+        ['Project', 'Category', 'Expense'],
+        ...[...exported.direct, ...exported.overhead].map((e) => [
+          nameOf(e.project),
+          e.category,
+          e.total / 100,
+        ]),
+      ]);
+    } catch (cause) {
+      setExportError(
+        cause instanceof Error ? cause.message : 'Could not export the report.',
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
   const t = s.totals;
   const kpis = [
     [
@@ -451,12 +494,19 @@ export function Reports({ legacy }: { legacy: () => void }) {
           >
             Legacy Photography
           </button>
-          <button className="btn primary" onClick={download} disabled={loading}>
-            <WorkspaceIcon name="download" className="size-4" />
-            Export CSV
-          </button>
+          {canExport && (
+            <button
+              className="btn primary"
+              onClick={download}
+              disabled={loading || exporting}
+            >
+              <WorkspaceIcon name="download" className="size-4" />
+              {exporting ? 'Exporting…' : 'Export CSV'}
+            </button>
+          )}
         </div>
       </header>
+      {exportError && <p role="alert">{exportError}</p>}
       <div className="pl-toolbar">
         <div className="pl-tabs" role="group" aria-label="Report scope">
           {['Combined', 'Photography', 'Editing'].map((k) => (

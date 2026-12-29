@@ -1,3 +1,5 @@
+import { useAccount } from '../data/account';
+import { hasNativeAccess } from '../data/accessRoles';
 import { lazy, Suspense, type ComponentProps } from 'react';
 import { useStudio } from '../data/store';
 
@@ -8,7 +10,9 @@ const Paper = lazy(async () => ({
 
 export default function TeamPayments(props: ComponentProps<typeof Ledger>) {
   const { role } = useStudio();
-  return role === 'owner' ? (
+  const { session } = useAccount();
+  return role === 'owner' ||
+    (role === 'custom' && hasNativeAccess(session.access, '/team-payments')) ? (
     <Suspense fallback={<p role="status">Loading team payments…</p>}>
       <Ledger {...props} />
     </Suspense>
@@ -16,7 +20,10 @@ export default function TeamPayments(props: ComponentProps<typeof Ledger>) {
 }
 export function TeamDocument() {
   const { role } = useStudio();
-  return role === 'owner' ? (
+  const { session } = useAccount();
+  return role === 'owner' ||
+    (role === 'custom' &&
+      hasNativeAccess(session.access, '/team-payments/document')) ? (
     <Suspense fallback={<p role="status">Loading document…</p>}>
       <Paper />
     </Suspense>

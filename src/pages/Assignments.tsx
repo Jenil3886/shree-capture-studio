@@ -36,7 +36,13 @@ import {
   type Schedule,
 } from '../data/work';
 import { dateLabel } from '../data/model';
-import { Field, Dialog, DialogActions, Panel, StatusBadge } from '../components/ui';
+import {
+  Field,
+  Dialog,
+  DialogActions,
+  Panel,
+  StatusBadge,
+} from '../components/ui';
 import {
   Checkbox,
   Input,
@@ -218,7 +224,10 @@ function Plan({
     : availability.data?.warning || availability.error;
 
   const editing = mode === 'edit' || mode === 'create';
-  const picking = ['assign', 'replace', 'create'].includes(mode);
+  const { session } = useAccount();
+  const picking =
+    ['assign', 'replace', 'create'].includes(mode) &&
+    (session.role !== 'custom' || !!session.access?.assignments?.allocate);
   const { busy, error, save } = useSave();
   const title = {
     create: 'New assignment',
@@ -619,7 +628,15 @@ export function Crew({
 }
 
 export function AssignmentDetails() {
-  const { data: studio } = useStudio();
+  const { data: studio, role } = useStudio();
+  const scoped = role === 'custom';
+  const { session } = useAccount();
+  const grant = session.access?.assignments;
+  const plan = !scoped || (grant?.scope === 'all' && grant.plan);
+  const allocate = !scoped || (grant?.scope === 'all' && grant.allocate);
+  const approve = !scoped || (grant?.scope === 'all' && grant.approve);
+  const cancel = !scoped || (grant?.scope === 'all' && grant.cancel);
+  const ownWork = !scoped || (grant?.scope === 'own' && grant.edit);
   const { state } = useLocation();
   const { id } = useParams(),
     nav = useNavigate();
@@ -679,21 +696,25 @@ export function AssignmentDetails() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <PageTitle icon="assignment">{a.role}</PageTitle>
-          <Link
-            className="text-accent hover:underline"
-            to={
-              a.scope.kind === 'booking'
-                ? '/bookings/' + a.scope.projectId
-                : '/calendar/' + a.scope.projectId
-            }
-          >
-            {a.project} ·{' '}
-            {a.scope.kind === 'booking' && !a.scope.eventId
-              ? a.previousId
-                ? 'Booking coverage'
-                : 'Whole booking'
-              : a.intervals[0].name}
-          </Link>
+          {scoped ? (
+            <p>{a.project}</p>
+          ) : (
+            <Link
+              className="text-accent hover:underline"
+              to={
+                a.scope.kind === 'booking'
+                  ? '/bookings/' + a.scope.projectId
+                  : '/calendar/' + a.scope.projectId
+              }
+            >
+              {a.project} ·{' '}
+              {a.scope.kind === 'booking' && !a.scope.eventId
+                ? a.previousId
+                  ? 'Booking coverage'
+                  : 'Whole booking'
+                : a.intervals[0].name}
+            </Link>
+          )}
         </div>
         <StatusBadge>{a.status}</StatusBadge>
       </header>
@@ -702,7 +723,9 @@ export function AssignmentDetails() {
       )}
       <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Panel title="Crew & schedule">
-          {a.memberId ? (
+          {scoped ? (
+            <AssignmentMember item={a} />
+          ) : a.memberId ? (
             <Link
               className="font-semibold text-accent"
               to={'/team-members/' + a.memberId}
@@ -731,61 +754,72 @@ export function AssignmentDetails() {
               Internal notes · {a.notes}
             </p>
           )}
-          {!isClosed(a) && (
-            <div className="actions">
-              {a.status === 'Vacant' && (
-                <Button className="btn primary" onClick={() => show('assign')}>
-                  Fill vacancy
-                </Button>
-              )}
-              {a.status === 'Planned' && (
-                <Button className="btn primary" onClick={() => show('confirm')}>
-                  Confirm assignment
-                </Button>
-              )}
-              {next && (
-                <Button
-                  className="btn primary"
-                  disabled={busy}
-                  onClick={() =>
-                    save(
-                      {
-                        type: 'advance',
-                        id,
-                        revision: a.revision,
-                        status: next,
-                      },
-                      done,
-                    )
-                  }
-                >
-                  {next === 'Completed'
-                    ? 'Mark complete'
-                    : next === 'Submitted'
-                      ? 'Submit work'
-                      : 'Start work'}
-                </Button>
-              )}
-              {a.status === 'Submitted' && (
-                <Button onClick={() => show('return')}>
-                  Return for changes
-                </Button>
-              )}
-              {['Vacant', 'Planned'].includes(a.status) && (
-                <Button onClick={() => show('edit')}>Edit plan</Button>
-              )}
-              {a.memberId && (
-                <Button onClick={() => show('replace')}>Reassign</Button>
-              )}
-              <Button onClick={() => show('cancel')}>Cancel assignment</Button>
-            </div>
-          )}
+          {(plan || allocate || approve || cancel || ownWork) &&
+            !isClosed(a) && (
+              <div className="actions">
+                {allocate && a.status === 'Vacant' && (
+                  <Button
+                    className="btn primary"
+                    onClick={() => show('assign')}
+                  >
+                    Fill vacancy
+                  </Button>
+                )}
+                {approve && a.status === 'Planned' && (
+                  <Button
+                    className="btn primary"
+                    onClick={() => show('confirm')}
+                  >
+                    Confirm assignment
+                  </Button>
+                )}
+                {next && (next === 'Completed' ? approve : ownWork) && (
+                  <Button
+                    className="btn primary"
+                    disabled={busy}
+                    onClick={() =>
+                      save(
+                        {
+                          type: 'advance',
+                          id,
+                          revision: a.revision,
+                          status: next,
+                        },
+                        done,
+                      )
+                    }
+                  >
+                    {next === 'Completed'
+                      ? 'Mark complete'
+                      : next === 'Submitted'
+                        ? 'Submit work'
+                        : 'Start work'}
+                  </Button>
+                )}
+                {approve && a.status === 'Submitted' && (
+                  <Button onClick={() => show('return')}>
+                    Return for changes
+                  </Button>
+                )}
+                {plan && ['Vacant', 'Planned'].includes(a.status) && (
+                  <Button onClick={() => show('edit')}>Edit plan</Button>
+                )}
+                {allocate && a.memberId && (
+                  <Button onClick={() => show('replace')}>Reassign</Button>
+                )}
+                {cancel && (
+                  <Button onClick={() => show('cancel')}>
+                    Cancel assignment
+                  </Button>
+                )}
+              </div>
+            )}
           {failure && (
             <p role="alert" className="text-danger">
               {failure}
             </p>
           )}
-          {a.memberId && !isClosed(a) && (
+          {!scoped && a.memberId && !isClosed(a) && (
             <details>
               <summary className="cursor-pointer text-accent">
                 Share via WhatsApp
@@ -794,46 +828,50 @@ export function AssignmentDetails() {
             </details>
           )}
         </Panel>
-        <Panel title="Assignment history">
-          {a.previousId && (
-            <Link
-              className="text-accent underline"
-              to={'/assignments/' + a.previousId}
-            >
-              Previous assignment
-            </Link>
-          )}
-          {a.nextId && (
-            <Link
-              className="text-accent underline"
-              to={'/assignments/' + a.nextId}
-            >
-              Replacement assignment
-            </Link>
-          )}
-          {[...a.history].reverse().map((h, i) => (
-            <div key={i} className="border-l-2 border-line pl-3 text-sm">
-              <strong>{h.status}</strong>
-              {h.message !== h.status && <p>{h.message}</p>}
-              <p className="text-xs text-muted">
-                {h.actor} ·{' '}
-                {new Date(h.at).toLocaleString('en-IN', {
-                  timeZone: 'Asia/Kolkata',
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}{' '}
-                IST
-              </p>
-              {h.before?.map((s) => (
-                <p className="text-xs text-muted" key={s.eventId}>
-                  Previously {slotLabel(s)} · {s.venue}
+        {!scoped && (
+          <Panel title="Assignment history">
+            {a.previousId && (
+              <Link
+                className="text-accent underline"
+                to={'/assignments/' + a.previousId}
+              >
+                Previous assignment
+              </Link>
+            )}
+            {a.nextId && (
+              <Link
+                className="text-accent underline"
+                to={'/assignments/' + a.nextId}
+              >
+                Replacement assignment
+              </Link>
+            )}
+            {[...a.history].reverse().map((h, i) => (
+              <div key={i} className="border-l-2 border-line pl-3 text-sm">
+                <strong>{h.status}</strong>
+                {h.message !== h.status && <p>{h.message}</p>}
+                <p className="text-xs text-muted">
+                  {h.actor} ·{' '}
+                  {new Date(h.at).toLocaleString('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}{' '}
+                  IST
                 </p>
-              ))}
-            </div>
-          ))}
-        </Panel>
+                {h.before?.map((s) => (
+                  <p className="text-xs text-muted" key={s.eventId}>
+                    Previously {slotLabel(s)} · {s.venue}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </Panel>
+        )}
       </div>
-      {a.memberId && <TeamPayments key={a.revision} assignment={a._id} />}
+      {!scoped && a.memberId && (
+        <TeamPayments key={a.revision} assignment={a._id} />
+      )}
     </div>
   );
 }
@@ -841,7 +879,9 @@ export function AssignmentDetails() {
 export default function Assignments() {
   const [params, set] = useSearchParams(),
     nav = useNavigate();
-  const { data } = useStudio();
+  const { data, role } = useStudio();
+  const scoped = role === 'custom';
+  const { session } = useAccount();
   const projects = [
     ...data.bookings,
     ...data.shoots.map((s) => ({ events: [s] })),
@@ -897,9 +937,11 @@ export default function Assignments() {
             Crew planning and reservations · IST
           </p>
         </div>
-        <Button className="btn primary" onClick={() => show(true)}>
-          New assignment
-        </Button>
+        {(!scoped || session.access?.assignments?.plan) && (
+          <Button className="btn primary" onClick={() => show(true)}>
+            New assignment
+          </Button>
+        )}
       </header>
       {booking && (
         <Staffing
@@ -1050,7 +1092,7 @@ export default function Assignments() {
                     {a.scope.kind === 'shoot'
                       ? 'Standalone shoot'
                       : a.scope.eventId
-                        ? s.name
+                        ? s?.name
                         : (a.previousId
                             ? 'Booking coverage'
                             : 'Whole booking') +
@@ -1068,10 +1110,10 @@ export default function Assignments() {
                   <p>{a.role}</p>
                 </div>
                 <div>
-                  {assignmentSlotLabel(data, a, s)}
+                  {s && assignmentSlotLabel(data, a, s)}
                   <p>
-                    {!s.allDay && 'Report ' + reportTime(s) + ' · '}
-                    {s.venue || 'Venue TBC'}
+                    {s && !s.allDay && 'Report ' + reportTime(s) + ' · '}
+                    {s?.venue || 'Venue TBC'}
                   </p>
                 </div>
                 <StatusBadge>{a.status}</StatusBadge>

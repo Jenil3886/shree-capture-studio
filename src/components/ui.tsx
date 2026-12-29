@@ -300,6 +300,7 @@ const dialogSizes = {
   short: 'studio-dialog-short',
   default: 'studio-dialog-default',
   wide: 'studio-dialog-wide',
+  workspace: 'studio-dialog-workspace',
 } as const;
 
 export function DialogActions({
@@ -334,7 +335,7 @@ export function Dialog({
   subtitle?: string;
   onClose: () => void;
   children: ReactNode;
-  size?: 'short' | 'default' | 'wide';
+  size?: keyof typeof dialogSizes;
   busy?: boolean;
   busyLabel?: string;
   dirty?: boolean;

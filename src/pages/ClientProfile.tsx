@@ -1,3 +1,4 @@
+import { useAccount } from '../data/account';
 import { useState, useRef, useEffect } from 'react';
 import {
   Link,
@@ -58,7 +59,56 @@ async function readProfile(path: string, signal: AbortSignal) {
   }
   return data;
 }
+type Contact = {
+  client: Pick<Client, 'id' | 'name'> &
+    Partial<Pick<Client, 'phone' | 'address'>>;
+};
+const readContact = (path: string, signal: AbortSignal) =>
+  studioRequest<Contact>(path, undefined, signal);
+
+function ContactDetails({ verified }: { verified: boolean }) {
+  const { id } = useParams();
+  const { state } = useLocation();
+  const { data, status, pending } = useClientRead(
+    'clients/' + encodeURIComponent(id ?? ''),
+    verified,
+    readContact,
+  );
+  return (
+    <>
+      <Link
+        to={{ pathname: '/clients', search: state?.search || '' }}
+        state={{ previous: state?.previous }}
+        className="text-accent"
+      >
+        ← Back to Clients
+      </Link>
+      {!pending && data && (
+        <>
+          <Heading title={data.client.name} eyebrow="Client Directory" />
+          {(data.client.phone || data.client.address) && (
+            <Panel title="Contact details">
+              {data.client.phone && <p>{data.client.phone}</p>}
+              {data.client.address && <p>{data.client.address}</p>}
+            </Panel>
+          )}
+        </>
+      )}
+      {status}
+    </>
+  );
+}
+
 export default function ClientProfile({ verified }: { verified: boolean }) {
+  const { session } = useAccount();
+  return session.role === 'custom' ? (
+    <ContactDetails verified={verified} />
+  ) : (
+    <FullClientProfile verified={verified} />
+  );
+}
+
+function FullClientProfile({ verified }: { verified: boolean }) {
   const { id } = useParams();
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();

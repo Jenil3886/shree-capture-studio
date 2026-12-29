@@ -1,3 +1,4 @@
+import { hasNativeAccess } from '../data/accessRoles';
 import { ContextIcon, PageTitle } from '../components/ContextIcon';
 import {
   estimateSteps as stepContext,
@@ -1940,7 +1941,9 @@ function DraftEstimatePreview({
 }
 
 export function EstimateDetails() {
-  const { notify } = useAccount();
+  const { notify, session } = useAccount();
+  const scoped = session.role === 'custom';
+  const grant = session.access?.estimates;
   const { id } = useParams();
   const { data, run, saving, error, clearError, role } = useStudio();
   const navigate = useNavigate();
@@ -1953,7 +1956,13 @@ export function EstimateDetails() {
     setParams(next);
   };
   const [draftPreview, setDraftPreview] = useState(false);
-  const defaults = useEstimateDefaults(undefined, q?.format !== 'structured');
+  const canUseDefaults =
+    !scoped ||
+    (grant?.scope === 'all' && !!(grant.create || grant.revise || grant.issue));
+  const defaults = useEstimateDefaults(
+    undefined,
+    canUseDefaults && q?.format !== 'structured',
+  );
   const [confirm, setConfirm] = useState(false);
   const [acceptanceConfirmed, setAcceptanceConfirmed] = useState(false);
   const [advancePayments, setAdvancePayments] = useState<string[]>([]);
@@ -1973,7 +1982,7 @@ export function EstimateDetails() {
       available: number;
     }[];
   }>(
-    confirm && confirmingBooking && c
+    !scoped && confirm && confirmingBooking && c
       ? 'clients/' + encodeURIComponent(c.id) + '?credits=1'
       : '',
   );
@@ -2014,7 +2023,7 @@ export function EstimateDetails() {
       id: q.id,
       version: v.number,
     });
-    if (result?.id) navigate('/documents/' + result.id);
+    if (result?.id && !scoped) navigate('/documents/' + result.id);
   }
   return (
     <>
@@ -2043,17 +2052,19 @@ export function EstimateDetails() {
         }
         actions={
           <>
-            <Button
-              className="btn"
-              onClick={() =>
-                issued
-                  ? navigate('/documents/' + issued.id)
-                  : setDraftPreview(true)
-              }
-            >
-              {issued ? 'View Issued Estimate' : 'Preview Estimate'}
-            </Button>
-            {!issued && (
+            {(!scoped || !issued) && (
+              <Button
+                className="btn"
+                onClick={() =>
+                  issued
+                    ? navigate('/documents/' + issued.id)
+                    : setDraftPreview(true)
+                }
+              >
+                {issued ? 'View Issued Estimate' : 'Preview Estimate'}
+              </Button>
+            )}
+            {!issued && (!scoped || grant?.issue) && (
               <Button
                 className="btn"
                 disabled={
@@ -2065,36 +2076,54 @@ export function EstimateDetails() {
               </Button>
             )}
             {q.bookingId ? (
-              <Action to={'/bookings/' + q.bookingId} primary>
-                Open Booking
-              </Action>
+              (!scoped ||
+                hasNativeAccess(
+                  session.access,
+                  '/bookings/' + q.bookingId,
+                )) && (
+                <Action to={'/bookings/' + q.bookingId} primary>
+                  Open Booking
+                </Action>
+              )
             ) : (
               <>
-                <Action to={'/estimates/' + q.id + '/edit'}>
-                  Create Revision
-                </Action>
-                {issued && (
-                  <Button
-                    className="btn primary"
-                    onClick={() => {
-                      clearError();
-                      setAcceptanceConfirmed(false);
-                      setAdvancePayments([]);
-                      setAdvanceException('');
-                      setConfirm(true);
-                    }}
-                  >
-                    {confirmingBooking
-                      ? 'Confirm Booking'
-                      : 'Record Client Acceptance'}
-                  </Button>
+                {(!scoped ||
+                  hasNativeAccess(
+                    session.access,
+                    '/estimates/' + q.id + '/edit',
+                  )) && (
+                  <Action to={'/estimates/' + q.id + '/edit'}>
+                    Create Revision
+                  </Action>
                 )}
+                {issued &&
+                  (!scoped ||
+                    (confirmingBooking
+                      ? session.access?.bookings?.convert
+                      : grant?.accept)) && (
+                    <Button
+                      className="btn primary"
+                      onClick={() => {
+                        clearError();
+                        setAcceptanceConfirmed(false);
+                        setAdvancePayments([]);
+                        setAdvanceException('');
+                        setConfirm(true);
+                      }}
+                    >
+                      {confirmingBooking
+                        ? 'Confirm Booking'
+                        : 'Record Client Acceptance'}
+                    </Button>
+                  )}
               </>
             )}
           </>
         }
       />
-      {!issued && <DefaultsSummary initial={defaults.data} status={defaults} />}
+      {!issued && canUseDefaults && (
+        <DefaultsSummary initial={defaults.data} status={defaults} />
+      )}
       {draftPreview && (
         <DraftEstimatePreview
           client={c}
@@ -2104,7 +2133,7 @@ export function EstimateDetails() {
       )}
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="stack">
-          <Panel title={c.name}>
+          <Panel title={c.name || 'Estimate scope'}>
             {(c.phone || c.couple || c.address) && (
               <p>
                 {[c.phone, c.couple, c.address].filter(Boolean).join(' · ')}
@@ -2299,9 +2328,9 @@ export function EstimateDetails() {
               <strong>
                 Expected by confirmation · {money(advanceDue / 100)}
               </strong>
-              {credit.loading ? (
+              {!scoped && credit.loading ? (
                 <p role="status">Loading client credit…</p>
-              ) : credit.error ? (
+              ) : !scoped && credit.error ? (
                 <p role="alert">
                   {credit.error} <Button onClick={credit.reload}>Retry</Button>
                 </p>
@@ -2322,11 +2351,14 @@ export function EstimateDetails() {
                   </label>
                 ))
               )}
-              {!credit.loading && !credit.error && !receipts.length && (
-                <Action to={'/payments?new=1&client=' + q.clientId}>
-                  Record payment
-                </Action>
-              )}
+              {!scoped &&
+                !credit.loading &&
+                !credit.error &&
+                !receipts.length && (
+                  <Action to={'/payments?new=1&client=' + q.clientId}>
+                    Record payment
+                  </Action>
+                )}
               {selectedCredit < advanceDue &&
                 (role === 'owner' ? (
                   <Field label="Owner exception for advance shortfall">
@@ -2359,8 +2391,7 @@ export function EstimateDetails() {
               className="btn primary"
               disabled={
                 (confirmingBooking
-                  ? credit.loading ||
-                    !!credit.error ||
+                  ? (!scoped && (credit.loading || !!credit.error)) ||
                     (selectedCredit < advanceDue &&
                       (role !== 'owner' || !advanceException.trim()))
                   : !acceptanceConfirmed) ||
@@ -2375,7 +2406,9 @@ export function EstimateDetails() {
                   version: v.number,
                   clientAccepted: true,
                   ...(confirmingBooking
-                    ? { advancePayments, advanceException }
+                    ? scoped
+                      ? {}
+                      : { advancePayments, advanceException }
                     : { recordOnly: true }),
                 });
                 if (result?.id) {

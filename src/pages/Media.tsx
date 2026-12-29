@@ -2,6 +2,7 @@ import { portfolioReturn } from '../data/portfolioReturn';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Input } from '../components/controls/Fields';
 import { Dialog, DialogActions, Field, Heading } from '../components/ui';
+import { useAccount } from '../data/account';
 import { photoRequest } from '../data/api';
 import { portfolioUrl } from './SignIn';
 
@@ -88,8 +89,10 @@ function PhotoDetails({
   photo,
   onClose,
   onSave,
+  canReplace,
 }: {
   photo: Placement;
+  canReplace: boolean;
   onClose: () => void;
   onSave: (photo: Placement) => void;
 }) {
@@ -111,7 +114,7 @@ function PhotoDetails({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file || busy || previewFailed) return;
+    if (!canReplace || !file || busy || previewFailed) return;
     setBusy(true);
     setError('');
     const data = new FormData();
@@ -166,80 +169,98 @@ function PhotoDetails({
             </figure>
             <code className="media-id">{photo.id}</code>
           </div>
-          <div className="stack">
-            <Field
-              label="Replace image"
-              description="JPEG, PNG, or WebP. Up to 8 MB and 40 megapixels."
-            >
-              <Input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(event) => {
-                  const next = event.currentTarget.files?.[0];
-                  setError('');
-                  setPreviewFailed(false);
-                  setFile(undefined);
-                  setPreview('');
-                  if (!next) return;
-                  if (next.size > 8 * 1024 * 1024) {
-                    event.currentTarget.value = '';
-                    setError('Choose an image that is 8 MB or smaller.');
-                    return;
-                  }
-                  setFile(next);
-                  setPreview(URL.createObjectURL(next));
-                }}
-              />
-            </Field>
-            <Field label="Alternative text">
-              <Input
-                value={alt}
-                onChange={(event) => setAlt(event.target.value)}
-                maxLength={500}
-              />
-            </Field>
-            <Field label="Focal position">
-              <select
-                value={crop}
-                onChange={(event) =>
-                  setCrop(event.target.value as Placement['crop'])
-                }
+          {canReplace && (
+            <div className="stack">
+              <Field
+                label="Replace image"
+                description="JPEG, PNG, or WebP. Up to 8 MB and 40 megapixels."
               >
-                {positions.map((position) => (
-                  <option key={position} value={position}>
-                    {position}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <p className="quiet text-xs">
-              Saving a replacement publishes it to every use of this placement.
-            </p>
-            {busy && (
-              <progress className="w-full" aria-label="Uploading replacement" />
-            )}
-            {error && (
-              <p role="alert" className="text-danger">
-                {error}
+                <Input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => {
+                    const next = event.currentTarget.files?.[0];
+                    setError('');
+                    setPreviewFailed(false);
+                    setFile(undefined);
+                    setPreview('');
+                    if (!next) return;
+                    if (next.size > 8 * 1024 * 1024) {
+                      event.currentTarget.value = '';
+                      setError('Choose an image that is 8 MB or smaller.');
+                      return;
+                    }
+                    setFile(next);
+                    setPreview(URL.createObjectURL(next));
+                  }}
+                />
+              </Field>
+              <Field label="Alternative text">
+                <Input
+                  value={alt}
+                  onChange={(event) => setAlt(event.target.value)}
+                  maxLength={500}
+                />
+              </Field>
+              <Field label="Focal position">
+                <select
+                  value={crop}
+                  onChange={(event) =>
+                    setCrop(event.target.value as Placement['crop'])
+                  }
+                >
+                  {positions.map((position) => (
+                    <option key={position} value={position}>
+                      {position}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <p className="quiet text-xs">
+                Saving a replacement publishes it to every use of this
+                placement.
               </p>
-            )}
-          </div>
+              {busy && (
+                <progress
+                  className="w-full"
+                  aria-label="Uploading replacement"
+                />
+              )}
+              {error && (
+                <p role="alert" className="text-danger">
+                  {error}
+                </p>
+              )}
+            </div>
+          )}
         </div>
-        <DialogActions>
-          <Button
-            type="submit"
-            className="btn primary"
-            disabled={!file || busy || previewFailed}
-          >
-            Replace photo
-          </Button>
-        </DialogActions>
+        {canReplace && (
+          <DialogActions>
+            <Button
+              type="submit"
+              className="btn primary"
+              disabled={!file || busy || previewFailed}
+            >
+              Replace photo
+            </Button>
+          </DialogActions>
+        )}
       </form>
     </Dialog>
   );
 }
 
 export default function Media() {
+  const { session } = useAccount();
+  const media = session.access?.media;
+  const builtinEditor =
+    session.role === 'owner' || session.role === 'portfolio-editor';
+  const canReplace =
+    builtinEditor ||
+    (session.role === 'custom' &&
+      media?.scope === 'all' &&
+      media.edit === true);
+  const canOpenEditor = builtinEditor || (canReplace && media?.manage === true);
   const editor = portfolioReturn('?returnTo=portfolio', 'editor');
   const [photos, setPhotos] = useState<Placement[]>();
   const [error, setError] = useState('');
@@ -288,7 +309,7 @@ export default function Media() {
         title="Website photos"
         actions={
           <>
-            {editor && (
+            {canOpenEditor && editor && (
               <a className="btn primary" href={editor}>
                 Open portfolio editor ↗
               </a>
@@ -300,8 +321,9 @@ export default function Media() {
         }
       />
       <p className="quiet">
-        Find a photo by its placement, preview the crop, and replace it in
-        place.
+        {canReplace
+          ? 'Find a photo by its placement, preview the crop, and replace it in place.'
+          : 'Find a website photo and preview how it is cropped.'}
       </p>
       <section className="media-toolbar" aria-label="Filter website photos">
         <Field label="Search photos">
@@ -395,6 +417,7 @@ export default function Media() {
         <PhotoDetails
           key={selected.id}
           photo={selected}
+          canReplace={canReplace}
           onClose={() => setSelected(undefined)}
           onSave={(updated) => {
             setPhotos((current) =>

@@ -1,3 +1,4 @@
+import { useAccount } from '../data/account';
 import { ContextIcon } from '../components/ContextIcon';
 import { Operations, BusinessActivity, useOperations } from './Operations';
 import { DashboardFinance } from './Reports';
@@ -11,6 +12,70 @@ import { useStudio } from '../data/store';
 import { dateLabel, money } from '../data/model';
 
 export function Dashboard() {
+  const { role } = useStudio();
+  return role === 'custom' ? <ScopedDashboard /> : <FullDashboard />;
+}
+
+function ScopedDashboard() {
+  const { data } = useStudio();
+  const { session } = useAccount();
+  const scope = session.access?.dashboard?.scope;
+  const calendar = session.access?.calendar?.scope;
+  const canOpenCalendar =
+    calendar === 'all' || (calendar === 'assigned' && scope === 'assigned');
+  return (
+    <div className="crm-dashboard">
+      <Heading eyebrow={dateLabel(today())} title="Studio overview" />
+      <section className="crm-metrics" aria-label="Operational metrics">
+        <div className="crm-metric" data-tone="blue">
+          <ContextIcon icon="calendar" />
+          <span className="crm-metric-label">Upcoming shoots</span>
+          <strong>{data.metrics?.shoots ?? data.shoots.length}</strong>
+        </div>
+        {data.metrics?.due !== undefined && (
+          <Link to="/enquiries" className="crm-metric" data-tone="sky">
+            <ContextIcon icon="inbox" />
+            <span className="crm-metric-label">Follow-ups due</span>
+            <strong>{data.metrics.due}</strong>
+          </Link>
+        )}
+      </section>
+      {scope === 'all' && session.access?.['profit-loss']?.details && (
+        <DashboardFinance />
+      )}
+      <section className="crm-activity" aria-label="Upcoming shoots">
+        <div className="crm-operation">
+          <header>
+            <ContextIcon icon="calendar" tone="blue" />
+            <h3>Upcoming shoots</h3>
+            {canOpenCalendar && <Link to="/calendar">Calendar ↗</Link>}
+          </header>
+          {data.shoots.length ? (
+            data.shoots.map((shoot) => (
+              <div className="queue-link" key={shoot.id}>
+                {canOpenCalendar ? (
+                  <Link className="font-semibold" to={'/calendar/' + shoot.id}>
+                    {shoot.name}
+                  </Link>
+                ) : (
+                  <strong>{shoot.name}</strong>
+                )}
+                <span>
+                  {dateLabel(shoot.date)}
+                  {shoot.start && ' · ' + shoot.start}
+                </span>
+              </div>
+            ))
+          ) : (
+            <p className="crm-empty">No upcoming shoots.</p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function FullDashboard() {
   const { data, role } = useStudio();
   const { shoots, leads: due, bookings: balanceBookings } = data;
   const queue = useOperations();

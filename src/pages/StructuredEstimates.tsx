@@ -1,3 +1,4 @@
+import { useAccount } from '../data/account';
 import { ClientPicker } from '../data/sales';
 import { discardConfirmation, useConfirmation } from '../data/confirmation';
 import { sampleRequest } from '../data/samplePackages';
@@ -1017,6 +1018,8 @@ function StaffPreview({
   editable: boolean;
   currentVersion?: number;
 }) {
+  const { session } = useAccount();
+  const scoped = session.role === 'custom';
   const [params, setParams] = useSearchParams();
   const [accepted, setAccepted] = useState(false);
   const scope = saved.estimate;
@@ -1032,19 +1035,21 @@ function StaffPreview({
         actions={
           <div className="structured-actions">
             <Action to="/estimates">All estimates</Action>
-            {editable && !accepted && (
-              <Action
-                to={
-                  '/estimates/structured/' +
-                  saved.quoteId +
-                  '?edit=1&source=' +
-                  saved.version
-                }
-                primary
-              >
-                Create structured revision
-              </Action>
-            )}
+            {editable &&
+              !accepted &&
+              (!scoped || session.access?.estimates?.revise) && (
+                <Action
+                  to={
+                    '/estimates/structured/' +
+                    saved.quoteId +
+                    '?edit=1&source=' +
+                    saved.version
+                  }
+                  primary
+                >
+                  Create structured revision
+                </Action>
+              )}
           </div>
         }
       />
@@ -1112,7 +1117,9 @@ function StaffPreview({
         currentVersion={currentVersion}
         onAccepted={setAccepted}
       />
-      <CostPlan key={saved.version} version={saved} editable={editable} />
+      {!scoped && (
+        <CostPlan key={saved.version} version={saved} editable={editable} />
+      )}
     </>
   );
 }

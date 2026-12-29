@@ -1,3 +1,4 @@
+import { useAccount } from '../data/account';
 import { printNamedDocument } from '../data/documentPrint';
 import { MonthPicker } from '../components/controls';
 import { PageTitle } from '../components/ContextIcon';
@@ -917,6 +918,7 @@ export default function LedgerView({
   assignment,
   children,
 }: Context) {
+  const { session } = useAccount();
   const [modal, open] = useState<Action>();
   const [search, navigate] = useSearchParams();
   // Embedded ledgers must never overwrite their parent screen's filters.
@@ -993,20 +995,39 @@ export default function LedgerView({
   const who = member || filters.member,
     where = project || filters.project;
   const main = !member && !project && !assignment;
+  const grant = session.access?.['team-payments'];
+  const canPerform = (type: Kind) => {
+    if (session.role !== 'custom') return true;
+    if (grant?.scope !== 'all' || !grant.details) return false;
+    switch (type) {
+      case 'terms':
+      case 'exclude':
+        return grant.edit === true;
+      case 'approve':
+        return grant.approve === true;
+      case 'pay':
+        return grant.pay === true;
+      case 'apply':
+        return grant.allocate === true;
+      default:
+        return false;
+    }
+  };
   const button = (
     action: Action,
     title = actions[action.type],
     primary = false,
-  ) => (
-    <Button
-      className={primary ? 'btn primary' : 'btn'}
-      disabled={loading}
-      onClick={() => open(action)}
-    >
-      {title}
-    </Button>
-  );
-  const dialog = modal && (
+  ) =>
+    canPerform(action.type) ? (
+      <Button
+        className={primary ? 'btn primary' : 'btn'}
+        disabled={loading}
+        onClick={() => open(action)}
+      >
+        {title}
+      </Button>
+    ) : null;
+  const dialog = modal && canPerform(modal.type) && (
     <Modal
       ledger={l}
       action={modal}
@@ -1014,7 +1035,8 @@ export default function LedgerView({
       done={(doc) => {
         open(undefined);
         reload();
-        if (doc) nav(path + doc);
+        if (doc && (session.role !== 'custom' || grant?.download))
+          nav(path + doc);
       }}
     />
   );
@@ -1139,11 +1161,14 @@ export default function LedgerView({
       </div>
     );
   };
-  const documentLink = (id: string, number: string) => (
-    <Link className="font-semibold text-accent underline" to={path + id}>
-      {number}
-    </Link>
-  );
+  const documentLink = (id: string, number: string) =>
+    session.role === 'custom' && !grant?.download ? (
+      <span>{number}</span>
+    ) : (
+      <Link className="font-semibold text-accent underline" to={path + id}>
+        {number}
+      </Link>
+    );
   return (
     <div className="team-account stack min-w-0 [overflow-wrap:anywhere]">
       {/* Re-read project economics after the same ledger revision changes. */}

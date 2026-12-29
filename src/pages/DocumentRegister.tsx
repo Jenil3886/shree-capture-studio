@@ -1,3 +1,5 @@
+import { apiUrl } from '../data/request';
+import { useAccount } from '../data/account';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button, Input } from '../components/controls/Fields';
 import { Heading, Panel, Rows } from '../components/ui';
@@ -23,6 +25,9 @@ function recordPath(row: Row) {
 }
 
 export default function DocumentRegister() {
+  const { session } = useAccount();
+  const scoped = session.role === 'custom';
+  const grant = session.access?.documents;
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const page = Math.max(1, Number(params.get('page')) || 1);
@@ -68,13 +73,44 @@ export default function DocumentRegister() {
               filtered={!!q}
               rows={data.items.map((row) => [
                 <div>
-                  <Link
-                    className="font-semibold text-accent underline"
-                    to={recordPath(row)}
-                  >
-                    {row.number || 'Number unavailable'}
-                    {row.revision ? ' · V' + row.revision : ''}
-                  </Link>
+                  {scoped &&
+                  row.source === 'quotation' &&
+                  grant?.download &&
+                  row.revision ? (
+                    <a
+                      className="font-semibold text-accent underline"
+                      href={apiUrl(
+                        '/workspace/quotations/' +
+                          row.id +
+                          '/' +
+                          row.revision +
+                          '/pdf',
+                      )}
+                    >
+                      {row.number || 'Download PDF'} · V{row.revision}
+                    </a>
+                  ) : scoped &&
+                    !(
+                      row.source === 'workspace' &&
+                      (grant?.details || grant?.download)
+                    ) &&
+                    !(
+                      row.source === 'team' &&
+                      session.access?.['team-payments']?.download
+                    ) ? (
+                    <strong>
+                      {row.number || 'Number unavailable'}
+                      {row.revision ? ' · V' + row.revision : ''}
+                    </strong>
+                  ) : (
+                    <Link
+                      className="font-semibold text-accent underline"
+                      to={recordPath(row)}
+                    >
+                      {row.number || 'Number unavailable'}
+                      {row.revision ? ' · V' + row.revision : ''}
+                    </Link>
+                  )}
                   <p className="text-xs text-muted">
                     {row.kind}
                     {row.status ? ' · ' + row.status : ''}

@@ -86,7 +86,7 @@ export default function SignIn({
       });
       if (
         !session.authenticated ||
-        !['owner', 'manager', 'editor', 'portfolio-editor'].includes(
+        !['owner', 'manager', 'editor', 'portfolio-editor', 'custom'].includes(
           session.role,
         )
       ) {

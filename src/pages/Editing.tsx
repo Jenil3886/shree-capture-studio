@@ -1,3 +1,4 @@
+import { hasNativeAccess } from '../data/accessRoles';
 import { PageTitle } from '../components/ContextIcon';
 import {
   FilterBar,
@@ -18,12 +19,19 @@ import {
   useSearchParams,
   useParams,
 } from 'react-router-dom';
+import { useAccount } from '../data/account';
 import { studioRequest } from '../data/api';
 import { businessDay, useQuery } from '../data/directory';
 import { useStudio } from '../data/store';
 import { money, dateLabel } from '../data/model';
 import type { Assignment, Schedule } from '../data/work';
-import { Field, Dialog, DialogActions, Panel, StatusBadge } from '../components/ui';
+import {
+  Field,
+  Dialog,
+  DialogActions,
+  Panel,
+  StatusBadge,
+} from '../components/ui';
 import {
   Input,
   Textarea,
@@ -254,7 +262,14 @@ export default function Editing() {
     nav = useNavigate();
   const [p, set] = useSearchParams();
   const get = (k: string) => p.get(k) || '';
-  const editor = role === 'editor';
+  const { session } = useAccount();
+  const grant = session.access?.delivery;
+  const editor =
+    role === 'editor' || (role === 'custom' && grant?.scope !== 'all');
+  const canCreate =
+    !editor &&
+    (role !== 'custom' ||
+      (grant?.create && session.access?.clients?.scope === 'all'));
   const search = new URLSearchParams(p);
   search.delete('new');
   const {
@@ -285,13 +300,13 @@ export default function Editing() {
                 businessDay().split('-').reverse().join(' / ')}
           </p>
         </div>
-        {!editor && (
+        {canCreate && (
           <Button className="btn primary" onClick={() => change('new', '1')}>
             New Editing Job
           </Button>
         )}
       </header>
-      {get('new') && !editor && (
+      {get('new') && canCreate && (
         <EditDialog
           mode="create"
           client={get('clientId')}
@@ -678,12 +693,20 @@ function EditDialog({
   done: (id: string) => void;
 }) {
   const { data, refresh, role } = useStudio();
+  const { session } = useAccount();
+  const custom = role === 'custom';
+  const grant = session.access?.delivery;
+  const canCreateClient = !custom || session.access?.clients?.create === true;
+  const canCancel = !custom || grant?.cancel === true;
+  const canPlan = !custom || grant?.plan === true;
   const [busy, save] = useState(false),
     [error, fail] = useState('');
   const [who, setWho] = useState(
     client ||
       job?.clientId ||
-      (!(data.hasClients ?? data.clients.length) ? 'new' : ''),
+      (canCreateClient && !(data.hasClients ?? data.clients.length)
+        ? 'new'
+        : ''),
   );
   const [member, pick] = useState(''),
     [due, setDue] = useState(a?.editing.due || o?.due || job?.due || '');
@@ -693,7 +716,7 @@ function EditDialog({
   const token = useRef({ body: '', key: '' });
   const assigning = ['assign', 'replace', 'revise'].includes(mode);
   const schedule = useQuery<Schedule>(
-    assigning
+    assigning && (!custom || session.access?.assignments?.scope === 'all')
       ? 'assignments/schedule?month=' + (due || businessDay()).slice(0, 7)
       : '',
   );
@@ -891,7 +914,7 @@ function EditDialog({
                   value={who}
                   label="Client or external studio"
                   empty="Select client"
-                  create={() => setWho('new')}
+                  create={canCreateClient ? () => setWho('new') : undefined}
                   onChange={(c) => setWho(c?.id || '')}
                 />
               </Field>
@@ -942,13 +965,15 @@ function EditDialog({
               )}
             </div>
             <div className="ed-fields">
-              <Field label="Agreed client amount (₹)">
-                <NumberInput
-                  decimals={2}
-                  name="amount"
-                  placeholder="Price pending"
-                />
-              </Field>
+              {!custom && (
+                <Field label="Agreed client amount (₹)">
+                  <NumberInput
+                    decimals={2}
+                    name="amount"
+                    placeholder="Price pending"
+                  />
+                </Field>
+              )}
               <Field label="Delivery deadline">
                 <DatePicker name="due" />
               </Field>
@@ -1030,10 +1055,20 @@ function EditDialog({
           <Field label="Job status">
             <Select
               name="state"
-              defaultValue={job?.state === 'Active' ? 'On hold' : 'Active'}
+              defaultValue={
+                canPlan
+                  ? job?.state === 'Active'
+                    ? 'On hold'
+                    : 'Active'
+                  : 'Cancelled'
+              }
             >
-              <Option>{job?.state === 'Active' ? 'On hold' : 'Active'}</Option>
-              {!job?.bookingId && <Option>Cancelled</Option>}
+              {canPlan && (
+                <Option>
+                  {job?.state === 'Active' ? 'On hold' : 'Active'}
+                </Option>
+              )}
+              {canCancel && !job?.bookingId && <Option>Cancelled</Option>}
             </Select>
           </Field>
         )}
@@ -1104,7 +1139,7 @@ function EditDialog({
                     )}
               </div>
             )}
-            {mode === 'revise' && (
+            {mode === 'revise' && !custom && (
               <div className="ed-fields">
                 <Field label="Revision charge (₹)">
                   <NumberInput
@@ -1313,10 +1348,23 @@ export function EditingDetail() {
   const { data: j, error, reload, loading } = useQuery<Job>('editing/' + id);
   const [params, set] = useSearchParams();
   const [modal, open] = useState<Context>();
-  const editor = role === 'editor';
-  const tab = params.get('tab') || tabs[0];
+  const { session } = useAccount();
+  const custom = role === 'custom';
+  const grant = session.access?.delivery;
+  const editor = role === 'editor' || (custom && grant?.scope !== 'all');
+  const canEdit = !custom || grant?.edit === true;
+  const canCreate =
+    !custom || (grant?.create && session.access?.clients?.scope === 'all');
+  const requestedTab = params.get('tab') || tabs[0];
+  const tab =
+    (editor && !tabs.slice(0, 4).some((value) => value === requestedTab)) ||
+    (custom && ['Billing', 'Team costs'].includes(requestedTab))
+      ? tabs[0]
+      : requestedTab;
   if (!j || j._id !== id || error)
     return <Loading error={error} reload={reload} />;
+  const canOpen = (path: string) =>
+    !custom || hasNativeAccess(session.access, path);
   const agreement =
     j.booking?.estimateId && j.booking.version
       ? { estimateId: j.booking.estimateId, version: j.booking.version }
@@ -1329,15 +1377,40 @@ export function EditingDetail() {
     a?: Task,
     b?: Batch,
     primary = false,
-  ) => (
-    <Button
-      disabled={loading}
-      className={primary ? 'btn primary' : 'btn'}
-      onClick={() => open({ mode, o, a, b })}
-    >
-      {titles[mode]}
-    </Button>
-  );
+  ) => {
+    if (custom) {
+      const allowed = {
+        create: canCreate,
+        details: grant?.plan,
+        add: grant?.plan,
+        update: grant?.plan,
+        file: grant?.plan,
+        assign: grant?.allocate,
+        replace: grant?.allocate,
+        release: grant?.allocate,
+        start: canEdit,
+        submit: canEdit,
+        accept: grant?.approve,
+        return: grant?.approve,
+        review: grant?.approve,
+        approve: grant?.approve,
+        revise: grant?.approve && grant.allocate,
+        deliver: grant?.deliver && (!!b?.approval || grant.approve),
+        terms: false,
+        state: grant?.plan || (grant?.cancel && !j.bookingId),
+      };
+      if (!allowed[mode]) return null;
+    }
+    return (
+      <Button
+        disabled={loading}
+        className={primary ? 'btn primary' : 'btn'}
+        onClick={() => open({ mode, o, a, b })}
+      >
+        {titles[mode]}
+      </Button>
+    );
+  };
   const go = (tab: string) => set({ tab });
   const history = (batch?: string) =>
     [...j.history]
@@ -1378,7 +1451,7 @@ export function EditingDetail() {
           }}
         />
       )}
-      {state?.assignmentQuery !== undefined ? (
+      {state?.assignmentQuery !== undefined && canOpen('/assignments') ? (
         <Link
           className="text-accent"
           to={{ pathname: '/assignments', search: state.assignmentQuery }}
@@ -1416,9 +1489,11 @@ export function EditingDetail() {
         </div>
         {!editor && (
           <div className="actions">
-            <Button onClick={() => open({ mode: 'create' })}>
-              Duplicate scope
-            </Button>
+            {canCreate && (
+              <Button onClick={() => open({ mode: 'create' })}>
+                Duplicate scope
+              </Button>
+            )}
             {j.stage !== 'Delivered' &&
               j.state !== 'Cancelled' &&
               action('state')}
@@ -1434,7 +1509,8 @@ export function EditingDetail() {
             (_, i) =>
               (!editor || i < 4) &&
               (!j.bookingId || i !== 7) &&
-              (i !== 8 || role === 'owner'),
+              (i !== 8 || role === 'owner') &&
+              (!custom || i !== 7),
           )
           .map((t) => (
             <button key={t} aria-pressed={tab === t} onClick={() => go(t)}>
@@ -1478,14 +1554,17 @@ export function EditingDetail() {
             title="Job details"
             action={!editor && active && action('details')}
           >
-            {!editor && (
-              <Link
-                className="font-medium text-accent"
-                to={'/clients/' + j.clientId}
-              >
-                {j.client} ↗
-              </Link>
-            )}
+            {!editor &&
+              (canOpen('/clients/' + j.clientId) ? (
+                <Link
+                  className="font-medium text-accent"
+                  to={'/clients/' + j.clientId}
+                >
+                  {j.client} ↗
+                </Link>
+              ) : (
+                <strong>{j.client}</strong>
+              ))}
             <p className={j.overdue ? 'text-danger' : ''}>
               Next due · {dates(j.nextDue)} {j.overdue && '· Overdue'}
             </p>
@@ -1496,18 +1575,24 @@ export function EditingDetail() {
             {j.brief && <p className="whitespace-pre-wrap">{j.brief}</p>}
             {!editor &&
               (j.bookingId ? (
-                <Link className="text-accent" to={'/bookings/' + j.bookingId}>
-                  Included in booking · View contract ↗
-                </Link>
+                canOpen('/bookings/' + j.bookingId) ? (
+                  <Link className="text-accent" to={'/bookings/' + j.bookingId}>
+                    Included in booking · View contract ↗
+                  </Link>
+                ) : (
+                  <p>Included in booking</p>
+                )
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                  <strong>
-                    {j.amount == null ? 'Price pending' : money(j.amount)}
-                  </strong>
-                  <Button onClick={() => go('Billing')}>
-                    Billing &amp; payments
-                  </Button>
-                </div>
+                !custom && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                    <strong>
+                      {j.amount == null ? 'Price pending' : money(j.amount)}
+                    </strong>
+                    <Button onClick={() => go('Billing')}>
+                      Billing &amp; payments
+                    </Button>
+                  </div>
+                )
               ))}
           </Panel>
         </div>
@@ -1542,7 +1627,11 @@ export function EditingDetail() {
           const tasks = j.tasks.filter((a) => a.scope.eventId === o.id);
           const can = active && o.stage !== 'Delivered';
           return (
-            <Panel key={o.id} title={o.name} action={<StatusBadge>{o.stage}</StatusBadge>}>
+            <Panel
+              key={o.id}
+              title={o.name}
+              action={<StatusBadge>{o.stage}</StatusBadge>}
+            >
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
                 <span>{o.service}</span>
                 <span>
@@ -1616,13 +1705,15 @@ export function EditingDetail() {
                             <strong>
                               {editor ? (
                                 'My work'
-                              ) : (
+                              ) : canOpen('/team-members/' + a.memberId) ? (
                                 <Link
                                   className="text-accent"
                                   to={'/team-members/' + a.memberId}
                                 >
                                   {a.memberName} ↗
                                 </Link>
+                              ) : (
+                                a.memberName
                               )}{' '}
                               · {a.editing.batch ? 'Revision' : 'Editing'} ·{' '}
                               {a.editing.accepted} / {a.editing.quantity}{' '}

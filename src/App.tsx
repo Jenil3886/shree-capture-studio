@@ -53,6 +53,7 @@ import {
   type WorkspaceRecords,
 } from './data/store';
 import { useOwnerSession } from './data/useOwnerSession';
+import { customHome, hasNativeAccess } from './data/accessRoles';
 import type { SessionStatus } from './data/useSession';
 import SignIn from './pages/SignIn';
 import { RequestAccessLink, SetAccessPassword } from './pages/PasswordAccess';
@@ -342,26 +343,50 @@ function Workspace({
   verified,
 }: {
   verified: boolean;
-  role: 'owner' | 'manager' | 'editor';
+  role: 'owner' | 'manager' | 'editor' | 'custom';
   accountEmail: string;
   draftOwner?: string;
 }) {
+  const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const route = pathname.replace(/\/$/, '');
+  const { session: accountSession } = useAccount();
+  const customEditBlocked =
+    role === 'custom' &&
+    /^\/estimates\/structured\/[^/]+$/i.test(route) &&
+    new URLSearchParams(search).get('edit') === '1' &&
+    !accountSession.access?.estimates?.revise;
   const source =
-    role === 'editor' || (role !== 'owner' && route.startsWith('/settings'))
-      ? 'independent'
-      : operationsPath(route, search) ||
-        salesPath(route, search) ||
-        'independent';
+    role === 'custom'
+      ? !customEditBlocked && hasNativeAccess(accountSession.access, route)
+        ? (/^\/(?:enquiries|estimates|bookings)(?:\/|$)/i.test(route) ||
+          /^\/documents\/[^/]+$/i.test(route)
+            ? salesPath(route, search)
+            : /^\/(?:calendar|expenses|dashboard)(?:\/|$)/i.test(route) ||
+                (/^\/assignments(?:\/|$)/i.test(route) &&
+                  accountSession.access?.assignments?.scope === 'all') ||
+                (/^\/delivery(?:\/|$)/i.test(route) &&
+                  accountSession.access?.delivery?.scope === 'all')
+              ? operationsPath(route, search)
+              : '') || 'independent'
+        : 'independent'
+      : role === 'editor' || (role !== 'owner' && route.startsWith('/settings'))
+        ? 'independent'
+        : operationsPath(route, search) ||
+          salesPath(route, search) ||
+          'independent';
   const scope =
     source.startsWith('sales/estimate?') || source.startsWith('sales/bookings/')
       ? source
       : pathname;
   const packagesRoute =
-    role !== 'editor' && /^\/estimates\/packages\/?$/i.test(pathname);
+    role !== 'editor' &&
+    role !== 'custom' &&
+    /^\/estimates\/packages\/?$/i.test(pathname);
   const clientsRoute =
-    role !== 'editor' && /^\/clients(?:\/[^/]+)?\/?$/i.test(pathname);
+    role !== 'editor' &&
+    (role !== 'custom' || hasNativeAccess(accountSession.access, route)) &&
+    /^\/clients(?:\/[^/]+)?\/?$/i.test(pathname);
   const recordRoute =
     pathname.startsWith('/settings') || pathname === '/profile'
       ? '/settings'
@@ -392,7 +417,6 @@ function Workspace({
     () => new Map<string, LegacyEstimateDraft>(),
   );
   const [estimateDrafts] = useState(() => new Map<string, EstimateDraft>());
-  const { session: accountSession } = useAccount();
   const verifiedSession = useRef(false);
   useLayoutEffect(() => {
     verifiedSession.current = verified;
@@ -484,6 +508,21 @@ function Workspace({
 
   async function run(command: Command) {
     if (
+      (role === 'custom' &&
+        command.type !== 'lead.create' &&
+        command.type !== 'lead.followup' &&
+        ![
+          'quote.save',
+          'quote.issue',
+          'quote.accept',
+          'booking.change',
+          'booking.complete',
+          'shoot.create',
+          'shoot.reschedule',
+          'shoot.crew',
+          'expense.create',
+          'expense.pay',
+        ].includes(command.type)) ||
       source === 'independent' ||
       !verified ||
       active.current ||
@@ -531,7 +570,7 @@ function Workspace({
       if (
         currentSource.current === source &&
         command.type !== 'quote.save' &&
-        command.type !== 'quote.issue' &&
+        (command.type !== 'quote.issue' || role === 'custom') &&
         command.type !== 'bill.issue' &&
         !(command.type === 'quote.accept' && !command.recordOnly)
       )
@@ -670,7 +709,13 @@ function Workspace({
             index
             element={
               <Navigate
-                to={role === 'editor' ? '/delivery' : '/dashboard'}
+                to={
+                  role === 'custom'
+                    ? customHome(accountSession.access)
+                    : role === 'editor'
+                      ? '/delivery'
+                      : '/dashboard'
+                }
                 replace
               />
             }
@@ -680,7 +725,45 @@ function Workspace({
             path="/settings/:category?"
             element={<ApplicationSettings />}
           />
-          {role === 'editor' ? (
+          {role === 'custom' ? (
+            <>
+              {screens
+                .filter(
+                  ({ path }) =>
+                    !customEditBlocked &&
+                    hasNativeAccess(accountSession.access, route) &&
+                    hasNativeAccess(accountSession.access, path),
+                )
+                .map(({ path, Page }) => (
+                  <Route key={path} path={path} element={<Page />} />
+                ))}
+              {hasNativeAccess(accountSession.access, '/media') && (
+                <Route path="/media" element={<Media />} />
+              )}
+              <Route
+                path="/access/*"
+                element={
+                  <Navigate to={customHome(accountSession.access)} replace />
+                }
+              />
+              <Route
+                path="*"
+                element={
+                  <Panel title="This page is unavailable to your access role">
+                    <Button
+                      onClick={() =>
+                        navigate(customHome(accountSession.access), {
+                          replace: true,
+                        })
+                      }
+                    >
+                      Back to workspace
+                    </Button>
+                  </Panel>
+                }
+              />
+            </>
+          ) : role === 'editor' ? (
             <>
               <Route path="/my-shoots" element={<MyShoots />} />
               {accountSession.memberId ? (
@@ -1000,7 +1083,13 @@ export default function App() {
             setRevoked(false);
             setError('');
             update(account);
-            navigate(returnPath(location.search), { replace: true });
+            const next = returnPath(location.search);
+            navigate(
+              account.role === 'custom' && next === '/dashboard'
+                ? customHome(account.access)
+                : next,
+              { replace: true },
+            );
           }}
         />
       </>
@@ -1011,7 +1100,19 @@ export default function App() {
     });
     return <Navigate replace to={'/studio/login?' + next.toString()} />;
   }
-  if (login) return <Navigate replace to={returnPath(location.search)} />;
+  if (login) {
+    const next = returnPath(location.search);
+    return (
+      <Navigate
+        replace
+        to={
+          session.role === 'custom' && next === '/dashboard'
+            ? customHome(session.access)
+            : next
+        }
+      />
+    );
+  }
   const protectedContent =
     session.role === 'portfolio-editor' ? (
       <Layout

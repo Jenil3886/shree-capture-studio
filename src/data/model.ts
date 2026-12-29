@@ -76,6 +76,7 @@ export type Lead = {
   city?: string;
   followup: string;
   followupNote?: string;
+  viewStatus?: 'New' | 'Follow-up Due' | 'Quoted' | 'Converted';
   estimateId?: string;
   shoot?: {
     category: string;
@@ -354,19 +355,19 @@ export type StudioData = {
   structuredEnabled?: boolean;
   bookingRows?: {
     id: string;
-    name: string;
+    name?: string;
     number?: string;
     date?: string;
     status: string;
-    duePaise: number;
+    duePaise?: number;
   }[];
   estimateRows?: {
     id: string;
     number: string;
-    structured: boolean;
-    name: string;
+    structured?: boolean;
+    name?: string;
     date: string;
-    totalPaise: number;
+    totalPaise?: number;
     bookingId?: string;
     status: string;
   }[];

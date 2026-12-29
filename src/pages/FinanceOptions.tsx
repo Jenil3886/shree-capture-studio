@@ -1,3 +1,4 @@
+import { useAccount } from '../data/account';
 import { useEffect, useRef, useState } from 'react';
 import { studioRequest } from '../data/api';
 import { useQuery } from '../data/directory';
@@ -16,6 +17,7 @@ export function FinanceOptions({
   who?: string;
   expense?: boolean;
 }) {
+  const { session } = useAccount();
   const [query, setQuery] = useState(''),
     [term, commit] = useState(''),
     [page, turn] = useState(1);
@@ -34,7 +36,8 @@ export function FinanceOptions({
   }>(
     'billing?' +
       new URLSearchParams({
-        view: 'options',
+        view:
+          expense && session.role === 'custom' ? 'expense-options' : 'options',
         who,
         q: term,
         page: String(page),

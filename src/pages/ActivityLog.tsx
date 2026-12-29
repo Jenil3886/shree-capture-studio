@@ -1,3 +1,4 @@
+import { useAccount } from '../data/account';
 import { PageTitle } from '../components/ContextIcon';
 import { FilterBar, range } from '../components/FilterBar';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -188,7 +189,9 @@ function Details({ event, close }: { event: Activity; close: () => void }) {
 }
 export default function ActivityLog() {
   const [params] = useSearchParams();
-  return params.has('business') ? (
+  const { session } = useAccount();
+  const own = session.role === 'custom';
+  return !own && params.has('business') ? (
     <div className="stack">
       <PageTitle icon="history">Activity Log</PageTitle>
       <Link className="btn" to="/activity-log">
@@ -197,10 +200,10 @@ export default function ActivityLog() {
       <BusinessActivity />
     </div>
   ) : (
-    <SecurityLog />
+    <SecurityLog own={own} />
   );
 }
-function SecurityLog() {
+function SecurityLog({ own }: { own: boolean }) {
   const [filters, setFilters] = useState(defaults);
 
   const [selected, select] = useState<Activity>();
@@ -239,11 +242,18 @@ function SecurityLog() {
       <header className="flex items-start justify-between gap-2">
         <div>
           <PageTitle icon="history">Activity Log</PageTitle>
-          <Link className="text-accent underline" to="/activity-log?business=1">
-            Business history
-          </Link>
+          {!own && (
+            <Link
+              className="text-accent underline"
+              to="/activity-log?business=1"
+            >
+              Business history
+            </Link>
+          )}
           <p className="mt-1 text-sm text-muted">
-            Monitor account activity, security events and team access.
+            {own
+              ? 'Review security activity for your account.'
+              : 'Monitor account activity, security events and team access.'}
           </p>
         </div>
         <Button

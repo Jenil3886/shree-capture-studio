@@ -62,14 +62,15 @@ function ChangeDialog({
   change: Change;
   onClose: () => void;
 }) {
-  const { run, saving } = useStudio();
+  const { run, saving, role } = useStudio();
+  const scoped = role === 'custom';
   const { notify } = useAccount();
   const [eventId, setEventId] = useState(booking.events[0]?.id ?? '');
   const original = booking.events.find((e) => e.id === eventId);
   const [draft, setDraft] = useState<Partial<Shoot>>({});
   const [reason, setReason] = useState('');
   const preview = useQuery<{ items: Assignment[] }>(
-    'assignments/project/' + booking.id,
+    scoped ? '' : 'assignments/project/' + booking.id,
   );
   const updated = original && { ...original, ...draft };
   const timingError =
@@ -257,7 +258,7 @@ function ChangeDialog({
         )}
         <DialogActions>
           <div className="text-sm text-muted">
-            {change !== 'Revise Coverage' && (
+            {!scoped && change !== 'Revise Coverage' && (
               <p>
                 Affected crew ·{' '}
                 {preview.error ||
@@ -285,7 +286,8 @@ function ChangeDialog({
           <Button
             disabled={
               !!timingError ||
-              (change !== 'Revise Coverage' &&
+              (!scoped &&
+                change !== 'Revise Coverage' &&
                 (preview.loading || !!preview.error))
             }
             className={change === 'Cancel Booking' ? 'btn' : 'btn primary'}
@@ -302,7 +304,97 @@ function ChangeDialog({
     </Dialog>
   );
 }
+function ScopedBookingDetails() {
+  const { data, run, saving, refresh } = useStudio();
+  const { session } = useAccount();
+  const { id } = useParams();
+  const [change, setChange] = useState<Change>();
+  const confirm = useConfirmation();
+  const booking = data.bookings.find((row) => row.id === id);
+  const access = session.access?.bookings;
+  if (!booking) return <Missing label="Booking not found" />;
+  const enabled = access?.scope === 'all' && booking.status === 'Confirmed';
+  const legacy = enabled && !booking.acceptedOn;
+  return (
+    <>
+      <Link to="/bookings" className="text-accent">
+        Back to Bookings
+      </Link>
+      <Heading
+        title={booking.events[0]?.name || 'Booking'}
+        eyebrow="Booking schedule"
+        actions={<StatusBadge>{booking.status}</StatusBadge>}
+      />
+      <Panel title="Scheduled events">
+        <Rows
+          head={['Event', 'Schedule', 'Venue', 'Coverage']}
+          rows={booking.events.map((event) => [
+            event.name,
+            scheduleLabel(event),
+            event.venue || 'TBC',
+            event.coverage.join(', '),
+          ])}
+          emptyLabel="No scheduled events."
+        />
+        <div className="actions">
+          {legacy && access.schedule && (
+            <Button onClick={() => setChange('Reschedule')}>Reschedule</Button>
+          )}
+          {legacy && access.coverage && (
+            <Button onClick={() => setChange('Revise Coverage')}>
+              Revise Coverage
+            </Button>
+          )}
+          {legacy && access.cancel && (
+            <Button onClick={() => setChange('Cancel Booking')}>
+              Cancel Booking
+            </Button>
+          )}
+          {enabled && access.complete && (
+            <Button
+              disabled={saving}
+              onClick={async () => {
+                await confirm({
+                  title: 'Complete booking?',
+                  description:
+                    'All deliverables must be delivered before the booking can be completed.',
+                  confirmLabel: 'Complete booking',
+                  onConfirm: async () => {
+                    await run({ type: 'booking.complete', id: booking.id });
+                  },
+                });
+              }}
+            >
+              Complete Booking
+            </Button>
+          )}
+        </div>
+      </Panel>
+      {booking.acceptedOn && booking.estimateId && booking.version && (
+        <BookingOperations
+          quoteId={booking.estimateId}
+          version={booking.version}
+          changed={refresh}
+        />
+      )}
+      {change && (
+        <ChangeDialog
+          booking={booking}
+          clientName="Booking schedule"
+          change={change}
+          onClose={() => setChange(undefined)}
+        />
+      )}
+    </>
+  );
+}
+
 export default function BookingDetails() {
+  const { role } = useStudio();
+  return role === 'custom' ? <ScopedBookingDetails /> : <FullBookingDetails />;
+}
+
+function FullBookingDetails() {
   const confirm = useConfirmation();
   const { notify } = useAccount();
   const { id } = useParams();

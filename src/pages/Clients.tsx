@@ -5,7 +5,7 @@ import {
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
-import { useAccountGuard } from '../data/account';
+import { useAccount, useAccountGuard } from '../data/account';
 import { studioRequest, StudioRequestError } from '../data/api';
 import { money, type Client } from '../data/model';
 import { SearchBox } from '../components/FilterBar';
@@ -81,6 +81,12 @@ export function useClientRead<T>(
 }
 
 export function Clients({ verified }: { verified: boolean }) {
+  const { session } = useAccount();
+  const scoped = session.role === 'custom';
+  const canCreate =
+    !scoped ||
+    (session.access?.clients?.scope === 'all' &&
+      session.access.clients.create === true);
   const [params, setParams] = useSearchParams();
   const { state, search } = useLocation();
   const navigate = useNavigate();
@@ -125,22 +131,28 @@ export function Clients({ verified }: { verified: boolean }) {
         title="Clients"
         eyebrow="Client Directory"
         actions={
-          <Button
-            className="btn primary"
-            disabled={!data || pending}
-            onClick={() => {
-              fail('');
-              setAdd(true);
-            }}
-          >
-            New Client
-          </Button>
+          canCreate && (
+            <Button
+              className="btn primary"
+              disabled={!data || pending}
+              onClick={() => {
+                fail('');
+                setAdd(true);
+              }}
+            >
+              New Client
+            </Button>
+          )
         }
       />
       <Panel>
         <SearchBox
           label="Search clients"
-          placeholder="Name, mobile or city"
+          placeholder={
+            scoped && session.access?.clients?.scope === 'assigned'
+              ? 'Name'
+              : 'Name, mobile or city'
+          }
           value={q}
           maxLength={300}
           onChange={(value) => move(value, '', [], true)}
@@ -150,9 +162,9 @@ export function Clients({ verified }: { verified: boolean }) {
           <Rows
             head={[
               'Client & Contact',
-              'Linked Bookings',
-              'Booking payments',
-              'Booking balance',
+              ...(!scoped
+                ? ['Linked Bookings', 'Booking payments', 'Booking balance']
+                : []),
             ]}
             filtered={!!q}
             emptyLabel="No clients yet."
@@ -163,13 +175,19 @@ export function Clients({ verified }: { verified: boolean }) {
                 state={{ search, previous }}
               >
                 {c.name}
-                <small className="quiet block">
-                  {c.phone} · {c.address}
-                </small>
+                {(c.phone || c.address) && (
+                  <small className="quiet block">
+                    {[c.phone, c.address].filter(Boolean).join(' · ')}
+                  </small>
+                )}
               </Link>,
-              c.bookingCount,
-              money(c.receivedPaise / 100),
-              money(c.outstandingPaise / 100),
+              ...(!scoped
+                ? [
+                    c.bookingCount,
+                    money(c.receivedPaise / 100),
+                    money(c.outstandingPaise / 100),
+                  ]
+                : []),
             ])}
           />
         )}
@@ -192,7 +210,7 @@ export function Clients({ verified }: { verified: boolean }) {
           </div>
         )}
       </Panel>
-      {add && (
+      {canCreate && add && (
         <Dialog title="New Client" busy={busy} onClose={() => setAdd(false)}>
           <form
             className="stack"

@@ -89,6 +89,7 @@ export function ClientPicker({
   create,
   required,
   name,
+  purpose,
   onChange,
 }: {
   value: string;
@@ -97,6 +98,7 @@ export function ClientPicker({
   create?: () => void;
   required?: boolean;
   name?: string;
+  purpose?: 'payments';
   onChange: (item?: Client) => void;
 }) {
   const [term, search] = useState(''),
@@ -116,6 +118,7 @@ export function ClientPicker({
     const timer = setTimeout(
       () => {
         const p = new URLSearchParams({ q: term });
+        if (purpose) p.set('purpose', purpose);
         if (cursor) p.set('after', cursor);
         if (selected()) p.set('selected', selected());
         loading(true);
@@ -153,7 +156,7 @@ export function ClientPicker({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [term, cursor, attempt, opened]);
+  }, [term, cursor, attempt, opened, purpose]);
   return (
     <>
       <Combobox

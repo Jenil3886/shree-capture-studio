@@ -23,6 +23,11 @@ import ProfileMenu from './ProfileMenu';
 import { portfolioUrl } from '../pages/SignIn';
 import WorkspaceIcon from './WorkspaceIcon';
 import { studioModule } from './studioContext';
+import {
+  customHome,
+  hasNativeAccess,
+  type AccessGrants,
+} from '../data/accessRoles';
 
 function NavIcon({ path }: { path: string }) {
   const module = studioModule(path);
@@ -80,12 +85,14 @@ function Navigation({
   editor,
   owner,
   portfolioEditor,
+  access,
   onNavigate,
 }: {
   linked: boolean;
   editor: boolean;
   owner: boolean;
   portfolioEditor: boolean;
+  access?: AccessGrants;
   onNavigate?: () => void;
 }) {
   const availableGroups = owner
@@ -100,19 +107,28 @@ function Navigation({
               }
             : group,
         );
-  const sections = editor
-    ? [
-        {
-          label: 'Shoot work',
-          links: [
-            ...(linked ? [['My shoots', '/my-shoots']] : []),
-            ['Editing & Delivery', '/delivery'],
-          ],
-        },
-      ]
-    : portfolioEditor
-      ? groups.filter((group) => group.label === 'Website')
-      : availableGroups;
+  const sections = access
+    ? groups
+        .map((group) => ({
+          ...group,
+          links: group.links.filter(([, path]) =>
+            hasNativeAccess(access, path),
+          ),
+        }))
+        .filter((group) => group.links.length)
+    : editor
+      ? [
+          {
+            label: 'Shoot work',
+            links: [
+              ...(linked ? [['My shoots', '/my-shoots']] : []),
+              ['Editing & Delivery', '/delivery'],
+            ],
+          },
+        ]
+      : portfolioEditor
+        ? groups.filter((group) => group.label === 'Website')
+        : availableGroups;
   return (
     <nav aria-label="Studio navigation" className="grid gap-4">
       {sections.map(({ label, links }) => (
@@ -122,7 +138,12 @@ function Navigation({
           )}
           <ul className="space-y-0.5">
             {links
-              .filter(([, to]) => owner || to !== '/team-payments')
+              .filter(
+                ([, to]) =>
+                  owner ||
+                  to !== '/team-payments' ||
+                  hasNativeAccess(access, to),
+              )
               .map(([title, to]) => (
                 <li key={to}>
                   <NavLink
@@ -220,9 +241,16 @@ export default function Layout({
     return () => window.removeEventListener('storage', sync);
   }, []);
   const portfolioEditor = session.role === 'portfolio-editor';
-  const home = portfolioEditor ? '/media' : editor ? '/delivery' : '/dashboard';
+  const custom = session.role === 'custom';
+  const home = custom
+    ? customHome(session.access)
+    : portfolioEditor
+      ? '/media'
+      : editor
+        ? '/delivery'
+        : '/dashboard';
   const shortcuts =
-    editor || portfolioEditor
+    editor || portfolioEditor || custom
       ? [['Home', home]]
       : [
           ['Home', home],
@@ -285,7 +313,9 @@ export default function Layout({
   const section = groups.find((group) =>
     group.links.some(
       ([, path]) =>
-        (owner || path !== '/team-payments') &&
+        (owner ||
+          path !== '/team-payments' ||
+          hasNativeAccess(session.access, path)) &&
         (location.pathname === path ||
           location.pathname.startsWith(path + '/')),
     ),
@@ -385,6 +415,7 @@ export default function Layout({
             editor={editor}
             owner={owner}
             portfolioEditor={portfolioEditor}
+            access={custom ? (session.access ?? {}) : undefined}
           />
         </aside>
         <div className="studio-stage">
@@ -483,6 +514,7 @@ export default function Layout({
               editor={editor}
               owner={owner}
               portfolioEditor={portfolioEditor}
+              access={custom ? (session.access ?? {}) : undefined}
               onNavigate={() => drawer.current?.close()}
             />
             <a className="btn mt-4" href={portfolioUrl}>

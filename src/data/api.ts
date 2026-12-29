@@ -1,4 +1,5 @@
 import { postJson, requestJson } from './request';
+import type { AccessGrants } from './accessRoles';
 
 export {
   announceSessionChange,
@@ -59,7 +60,8 @@ export interface OwnerSession {
   draftOwner?: string;
   name?: string;
   photo?: string;
-  role: 'owner' | 'manager' | 'editor' | 'portfolio-editor';
+  role: 'owner' | 'manager' | 'editor' | 'portfolio-editor' | 'custom';
+  access?: AccessGrants;
   permissions?: string[];
   expiresAt: string;
 }

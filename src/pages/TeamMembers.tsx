@@ -27,6 +27,8 @@ import { Select, Option, DatePicker } from '../components/controls';
 import { Dialog, DialogActions, Field, Panel } from '../components/ui';
 import PasswordConfirmation from '../components/PasswordConfirmation';
 import WorkspaceIcon from '../components/WorkspaceIcon';
+import { useAccessDirectory } from '../data/accessRoles';
+import { AssignAccessRole } from './AccessRoleManager';
 import './members.css';
 
 const types = ['Internal', 'Freelancer', 'External collaborator'];
@@ -47,7 +49,60 @@ type Person = {
 function memberSkills(m: Person) {
   return m.skillLabels ?? [...new Set([...m.roles, ...m.skills])];
 }
-type Account = { email: string; role: string; memberId?: string };
+type Account = {
+  email: string;
+  role: string;
+  memberId?: string;
+  accessRoleId?: string;
+  status?: string;
+};
+type MemberInvitation = {
+  id: string;
+  email: string;
+  role: string;
+  status: string;
+  delivery?: string;
+  expiresAt: string;
+};
+const accessRoles = [
+  { value: 'editor', label: 'Team Member · Assigned editing and delivery' },
+  {
+    value: 'portfolio-editor',
+    label: 'Portfolio Editor · Website photos and portfolio',
+  },
+  { value: 'manager', label: 'Admin · Studio operations and finance' },
+] as const;
+
+function useMemberRoleOptions() {
+  const { data } = useAccessDirectory(true);
+  return [
+    ...accessRoles,
+    ...(data?.roles ?? [])
+      .filter((role) => role.kind === 'role' && !role.archived)
+      .map((role) => ({ value: 'custom/' + role._id, label: role.name })),
+  ];
+}
+
+function accessRoleInput(value: string) {
+  return value.startsWith('custom/')
+    ? { role: 'custom', accessRoleId: value.slice(7) }
+    : { role: value };
+}
+
+function AccessRoleField() {
+  const options = useMemberRoleOptions();
+  return (
+    <Field label="Studio access role">
+      <Select name="accessRole" defaultValue="editor">
+        {options.map(({ value, label }) => (
+          <Option key={value} value={value}>
+            {label}
+          </Option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
 type Profile = Person & {
   unavailable: Period[];
   joined: string;
@@ -56,6 +111,7 @@ type Profile = Person & {
   editorSlot?: boolean;
   canEnableEditor?: boolean;
   account?: Account;
+  invitation?: MemberInvitation;
   day: string;
   rosterName: string;
   ambiguous: boolean;
@@ -182,6 +238,12 @@ function useCurrentMember() {
 export default function TeamMembers() {
   const current = useCurrentMember();
   const { role } = useStudio();
+  const { session } = useAccount();
+  const canCreate =
+    role === 'owner' ||
+    (role === 'custom' &&
+      session.access?.members?.scope === 'all' &&
+      session.access.members.create);
   const [adding, add] = useState(false);
   const [params, setParams] = useSearchParams();
   const get = (name: string) => params.get(name) || '';
@@ -218,7 +280,7 @@ export default function TeamMembers() {
             People, skills and availability
           </p>
         </div>
-        {role === 'owner' && (
+        {canCreate && (
           <Button className="btn primary gap-2" onClick={() => add(true)}>
             <span aria-hidden>＋</span>Add Team Member
           </Button>
@@ -421,15 +483,147 @@ export default function TeamMembers() {
   );
 }
 
+function MemberInvitationControls({
+  member,
+  done,
+}: {
+  member: Profile;
+  done: () => void;
+}) {
+  const { notify } = useAccount();
+  const [role, choose] = useState('editor');
+  const options = useMemberRoleOptions();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const invitation = member.invitation;
+  if (!member.active || !member.email)
+    return (
+      <p className="text-sm text-muted">
+        Studio access requires an active profile with an email address.
+      </p>
+    );
+  if (invitation) {
+    const delivery =
+      invitation.delivery === 'sent'
+        ? 'Accepted by the email provider'
+        : invitation.delivery === 'failed'
+          ? 'Delivery failed'
+          : 'Provider acceptance pending';
+    return (
+      <div className="grid gap-2 text-sm">
+        <p>
+          {invitation.email} · {invitation.role} · {invitation.status}
+        </p>
+        <p>
+          {delivery} · Expires {new Date(invitation.expiresAt).toLocaleString()}
+        </p>
+        <Button
+          type="button"
+          disabled={
+            busy ||
+            invitation.email.toLowerCase() !== member.email.trim().toLowerCase()
+          }
+          onClick={async () => {
+            setBusy(true);
+            setError('');
+            try {
+              await studioRequest(
+                'team/invitations/' +
+                  encodeURIComponent(invitation.id) +
+                  '/resend',
+                {},
+              );
+              notify({
+                kind: 'success',
+                text: 'The email provider accepted the invitation.',
+              });
+            } catch (cause) {
+              setError(
+                cause instanceof Error
+                  ? cause.message
+                  : 'Could not resend the invitation.',
+              );
+            } finally {
+              setBusy(false);
+              done();
+            }
+          }}
+        >
+          Resend invitation
+        </Button>
+        {error && (
+          <p role="alert" className="text-danger">
+            {error}
+          </p>
+        )}
+        <Link className="underline" to="/team">
+          Manage invitation
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="grid gap-2">
+      <Select
+        aria-label="Studio access role"
+        value={role}
+        onValueChange={choose}
+      >
+        {options.map(({ value, label }) => (
+          <Option key={value} value={value}>
+            {label}
+          </Option>
+        ))}
+      </Select>
+      <Button
+        type="button"
+        className="btn primary justify-self-start"
+        onClick={() => setConfirm(true)}
+      >
+        Enable Studio access
+      </Button>
+      {confirm && (
+        <PasswordConfirmation
+          title="Enable Studio access"
+          onClose={() => {
+            setConfirm(false);
+            done();
+          }}
+          onConfirm={async (currentPassword) => {
+            const result = await studioRequest<{ status: string }>(
+              'members/' + member.id + '/access',
+              { ...accessRoleInput(role), currentPassword },
+            );
+            notify({
+              kind: 'success',
+              text:
+                result.status === 'linked'
+                  ? 'Existing account linked.'
+                  : 'The email provider accepted the invitation.',
+            });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 function AccountLink({ member, done }: { member: Profile; done: () => void }) {
   const { data, error, reload } = useQuery<Account[]>('team/members');
   const [email, setEmail] = useState('');
   const [confirm, ask] = useState(false);
   const current = member.account;
+  if (current?.role === 'custom')
+    return (
+      <p>
+        {current.email} · Custom access role · {current.status ?? 'active'}
+      </p>
+    );
   if (current?.role === 'editor')
     return (
       <p>
-        {current.email} · Editor ·{' '}
+        {current.email} · Editor · {current.status ?? 'active'} ·{' '}
         <Link className="underline" to="/team">
           Manage access
         </Link>
@@ -439,7 +633,7 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
     <div className="grid gap-2">
       {current ? (
         <p>
-          {current.email} · {current.role}
+          {current.email} · {current.role} · {current.status ?? 'active'}
         </p>
       ) : error ? (
         <State error={error} reload={reload} />
@@ -451,7 +645,9 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
         >
           <Option value="">Choose an existing account</Option>
           {data
-            ?.filter((a) => !a.memberId && a.role !== 'editor')
+            ?.filter(
+              (a) => !a.memberId && a.role !== 'editor' && a.role !== 'custom',
+            )
             .map((a) => (
               <Option key={a.email} value={a.email}>
                 {a.email}
@@ -503,6 +699,12 @@ export function MemberProfile() {
     reload,
   } = useQuery<Profile>('members/' + id);
   const { role } = useStudio();
+  const { session } = useAccount();
+  const canEdit =
+    role === 'owner' ||
+    (role === 'custom' &&
+      session.access?.members?.edit &&
+      m?.revision !== undefined);
   const [tab, setTab] = useState('Overview');
   const [editing, edit] = useState(false);
   if (!m || m.id !== id) return <State error={error} reload={reload} />;
@@ -535,7 +737,7 @@ export function MemberProfile() {
             {m.type} · {m.active ? 'Active' : 'Inactive'}
           </p>
         </div>
-        {role === 'owner' && (
+        {canEdit && (
           <Button className="btn primary" onClick={() => edit(true)}>
             Edit Profile
           </Button>
@@ -559,8 +761,9 @@ export function MemberProfile() {
         values={[
           'Overview',
           'Availability',
-          'Work History',
-          'Upcoming Assignments',
+          ...(role === 'custom'
+            ? []
+            : ['Work History', 'Upcoming Assignments']),
           ...(role === 'owner' ? ['Rates', 'Payments'] : []),
         ]}
       />
@@ -605,12 +808,26 @@ export function MemberProfile() {
           {role === 'owner' && (
             <Panel title="Studio account">
               {m.account ? (
-                <AccountLink member={m} done={reload} />
+                <div className="stack">
+                  <AccountLink member={m} done={reload} />
+                  {m.account.role !== 'owner' && (
+                    <details>
+                      <summary>Assign custom role</summary>
+                      <AssignAccessRole
+                        key={m.account.accessRoleId}
+                        email={m.account.email}
+                        current={m.account.accessRoleId}
+                        done={reload}
+                      />
+                    </details>
+                  )}
+                </div>
               ) : (
                 <details>
                   <summary className="cursor-pointer">
                     No linked account · Manage access
                   </summary>
+                  <MemberInvitationControls member={m} done={reload} />
                   <AccountLink member={m} done={reload} />
                 </details>
               )}
@@ -727,10 +944,12 @@ function MemberForm({
   close: () => void;
   saved: (id: string) => void;
 }) {
-  const { refresh } = useStudio();
+  const { refresh, role } = useStudio();
+  const [enableAccess, setEnableAccess] = useState(false);
   const [name, setName] = useState(m?.name || '');
   const [photo, setPhoto] = useState<string>();
-  const { notify } = useAccount();
+  const { notify, session } = useAccount();
+  const own = role === 'custom' && session.access?.members?.scope === 'own';
   const [professional, setProfessional] = useState({
     studioRole: m?.studioRole || '',
     roles: m?.roles || [],
@@ -746,6 +965,10 @@ function MemberForm({
     if (processing || busy || updating) return;
     const f = new FormData(e.currentTarget);
     const value = (key: string) => String(f.get(key) || '').trim();
+    if (enableAccess && (!value('email') || value('active') !== 'active')) {
+      fail('Studio access requires an active profile with an email address.');
+      return;
+    }
     if (periods.some((r) => !r.from || (r.to && r.to < r.from))) {
       fail('Choose valid unavailable dates.');
       return;
@@ -759,10 +982,13 @@ function MemberForm({
           name,
           phone: value('phone'),
           email: value('email'),
-          type: value('type'),
-          active: value('active') === 'active',
+          type: value('type') || m?.type || 'Freelancer',
+          active:
+            role === 'owner'
+              ? value('active') === 'active'
+              : (m?.active ?? true),
           ...professional,
-          joined: value('joined'),
+          joined: own ? m?.joined || '' : value('joined'),
           notes: value('notes'),
           photo,
           revision: m?.revision || 0,
@@ -773,6 +999,33 @@ function MemberForm({
         m ? 'PUT' : 'POST',
       );
       refresh();
+      if (enableAccess) {
+        try {
+          const access = await studioRequest<{ status: string }>(
+            'members/' + result.id + '/access',
+            {
+              ...accessRoleInput(value('accessRole')),
+              currentPassword: f.get('accessPassword'),
+            },
+          );
+          notify({
+            kind: 'success',
+            text:
+              access.status === 'linked'
+                ? 'Member added and existing account linked.'
+                : 'Member added. The email provider accepted the invitation.',
+          });
+        } catch (cause) {
+          notify({
+            kind: 'error',
+            text:
+              'Member added. Review Studio access on their profile. ' +
+              (cause instanceof Error ? cause.message : ''),
+          });
+        }
+        saved(result.id);
+        return;
+      }
       notify({
         kind: 'success',
         text: m ? 'Member updated.' : 'Team member added.',
@@ -794,42 +1047,48 @@ function MemberForm({
       onClose={close}
     >
       <form className="grid min-w-0 gap-4" onSubmit={save}>
-        <div className="flex flex-wrap items-center gap-3">
-          <input type="hidden" value={photo === '' ? 'removed' : ''} readOnly />
-          <Avatar large name={name} photo={currentPhoto} />
-          <label className="btn relative cursor-pointer focus-within:ring-2 focus-within:ring-focus">
-            {currentPhoto ? 'Change photo' : 'Add photo'}
+        {!own && (
+          <div className="flex flex-wrap items-center gap-3">
             <input
-              type="file"
-              className="sr-only"
-              aria-label="Profile photo"
-              accept="image/jpeg,image/png,image/webp"
-              disabled={processing}
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                processPhoto(true);
-                fail('');
-                try {
-                  setPhoto(await resize(file));
-                } catch {
-                  fail('Choose a valid JPEG, PNG or WebP image under 8 MB.');
-                } finally {
-                  processPhoto(false);
-                }
-              }}
+              type="hidden"
+              value={photo === '' ? 'removed' : ''}
+              readOnly
             />
-          </label>
-          {currentPhoto && (
-            <Button
-              type="button"
-              className="text-sm text-danger"
-              onClick={() => setPhoto('')}
-            >
-              Remove photo
-            </Button>
-          )}
-        </div>
+            <Avatar large name={name} photo={currentPhoto} />
+            <label className="btn relative cursor-pointer focus-within:ring-2 focus-within:ring-focus">
+              {currentPhoto ? 'Change photo' : 'Add photo'}
+              <input
+                type="file"
+                className="sr-only"
+                aria-label="Profile photo"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={processing}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  processPhoto(true);
+                  fail('');
+                  try {
+                    setPhoto(await resize(file));
+                  } catch {
+                    fail('Choose a valid JPEG, PNG or WebP image under 8 MB.');
+                  } finally {
+                    processPhoto(false);
+                  }
+                }}
+              />
+            </label>
+            {currentPhoto && (
+              <Button
+                type="button"
+                className="text-sm text-danger"
+                onClick={() => setPhoto('')}
+              >
+                Remove photo
+              </Button>
+            )}
+          </div>
+        )}
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold sm:col-span-2">
             <span className="size-4 text-accent">
@@ -837,22 +1096,26 @@ function MemberForm({
             </span>
             Basic information
           </h3>
-          <Field label="Full name">
-            <Input
-              name="name"
-              maxLength={300}
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </Field>
-          <Field label="Member type">
-            <Select name="type" defaultValue={m?.type || 'Freelancer'}>
-              {types.map((t) => (
-                <Option key={t}>{t}</Option>
-              ))}
-            </Select>
-          </Field>
+          {!own && (
+            <>
+              <Field label="Full name">
+                <Input
+                  name="name"
+                  maxLength={300}
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </Field>
+              <Field label="Member type">
+                <Select name="type" defaultValue={m?.type || 'Freelancer'}>
+                  {types.map((t) => (
+                    <Option key={t}>{t}</Option>
+                  ))}
+                </Select>
+              </Field>
+            </>
+          )}
           <Field label="Phone">
             <Input
               name="phone"
@@ -869,39 +1132,45 @@ function MemberForm({
               defaultValue={m?.email}
             />
           </Field>
-          <Field label="Joining date">
-            <DatePicker name="joined" defaultValue={m?.joined} />
-          </Field>
-          <Field label="Status">
-            <Select
-              name="active"
-              defaultValue={m?.active === false ? 'inactive' : 'active'}
-            >
-              <Option value="active">Active</Option>
-              <Option value="inactive">Inactive</Option>
-            </Select>
-          </Field>
+          {!own && (
+            <Field label="Joining date">
+              <DatePicker name="joined" defaultValue={m?.joined} />
+            </Field>
+          )}
+          {role === 'owner' && (
+            <Field label="Status">
+              <Select
+                name="active"
+                defaultValue={m?.active === false ? 'inactive' : 'active'}
+              >
+                <Option value="active">Active</Option>
+                <Option value="inactive">Inactive</Option>
+              </Select>
+            </Field>
+          )}
         </div>
-        {m && (
+        {m && role === 'owner' && (
           <p className="text-xs text-muted">
             Existing work keeps the roster name “{m.rosterName}”. Inactive
             members keep their history and account access.
           </p>
         )}
-        <div className="grid min-w-0 gap-2 border-t border-line pt-3">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <span className="size-4 text-accent">
-              <WorkspaceIcon name="studio" />
-            </span>
-            Professional information
-          </h3>
-          <MemberProfessional
-            value={professional}
-            change={setProfessional}
-            busy={updating || busy}
-            setBusy={setUpdating}
-          />
-        </div>
+        {!own && (
+          <div className="grid min-w-0 gap-2 border-t border-line pt-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              <span className="size-4 text-accent">
+                <WorkspaceIcon name="studio" />
+              </span>
+              Professional information
+            </h3>
+            <MemberProfessional
+              value={professional}
+              change={setProfessional}
+              busy={updating || busy}
+              setBusy={setUpdating}
+            />
+          </div>
+        )}
         <details className="min-w-0 border-t border-line pt-3">
           <summary className="cursor-pointer text-sm font-medium">
             Availability &amp; unavailable dates
@@ -945,32 +1214,63 @@ function MemberForm({
             Add unavailable dates
           </Button>
         </details>
-        <details className="border-t border-line pt-3">
-          <summary className="mb-2 cursor-pointer text-sm font-medium">
-            Private notes &amp; Editor eligibility
-          </summary>
-          <Field label="Owner notes">
-            <Textarea
-              name="notes"
-              defaultValue={m?.notes}
-              rows={2}
-              maxLength={2000}
-            />
-          </Field>
-          {m && !m.canEnableEditor && !m.editorSlot ? null : m?.editorSlot ? (
-            <p className="mt-2 text-sm">
-              Eligible for Editor assignment in Team &amp; Access.
+        {role === 'owner' && (
+          <details className="border-t border-line pt-3">
+            <summary className="mb-2 cursor-pointer text-sm font-medium">
+              Private notes &amp; Editor eligibility
+            </summary>
+            <Field label="Owner notes">
+              <Textarea
+                name="notes"
+                defaultValue={m?.notes}
+                rows={2}
+                maxLength={2000}
+              />
+            </Field>
+            {m && !m.canEnableEditor && !m.editorSlot ? null : m?.editorSlot ? (
+              <p className="mt-2 text-sm">
+                Eligible for Editor assignment in Team &amp; Access.
+              </p>
+            ) : (
+              <label className="mt-3 flex items-center gap-2 text-sm">
+                <Checkbox name="editorSlot" />
+                List for Editor assignment in Team &amp; Access
+              </label>
+            )}
+            <p className="mt-1 text-xs text-muted">
+              Eligibility does not create a login or grant permissions.
             </p>
-          ) : (
-            <label className="mt-3 flex items-center gap-2 text-sm">
-              <Checkbox name="editorSlot" />
-              List for Editor assignment in Team &amp; Access
+          </details>
+        )}
+        {!m && role === 'owner' && (
+          <fieldset className="grid gap-3 border-t border-line pt-3">
+            <label className="flex items-center gap-2">
+              <Checkbox
+                checked={enableAccess}
+                onChange={(event) => setEnableAccess(event.target.checked)}
+              />
+              Enable Studio access
             </label>
-          )}
-          <p className="mt-1 text-xs text-muted">
-            Eligibility does not create a login or grant permissions.
-          </p>
-        </details>
+            {enableAccess && (
+              <>
+                <AccessRoleField />
+                <Field label="Your current password">
+                  <Input
+                    name="accessPassword"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                  />
+                </Field>
+                <p className="text-sm text-muted">
+                  Studio will send a password setup invitation to the member’s
+                  email, or link their existing account if it already has the
+                  selected role.
+                </p>
+              </>
+            )}
+          </fieldset>
+        )}
         {error && (
           <p role="alert" className="text-danger">
             {error}

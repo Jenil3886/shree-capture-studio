@@ -100,7 +100,7 @@ export const StudioContext = createContext<{
   estimateDrafts: Map<string, EstimateDraft>;
   draftOwner?: string;
   verified: boolean;
-  role: 'owner' | 'manager' | 'editor';
+  role: 'owner' | 'manager' | 'editor' | 'custom';
   saving: boolean;
   error: string;
   clearError: () => void;

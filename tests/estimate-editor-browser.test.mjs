@@ -318,6 +318,15 @@ test(
             email: 'owner@example.test',
             expiresAt,
             draftOwner: 'estimate-test-owner',
+            ...(role === 'custom' && {
+              access: {
+                calendar: { scope: 'assigned', export: false },
+                assignments: { scope: 'own', export: false, edit: true },
+                delivery: { scope: 'assigned', export: false },
+                expenses: { scope: 'all', export: false },
+                'profit-loss': { scope: 'all', export: false },
+              },
+            }),
           },
         });
       if (
@@ -344,7 +353,7 @@ test(
         return route.fulfill({
           json: { items: records.data.clients, next: null },
         });
-      if (url.pathname.endsWith('/clients'))
+      if (url.pathname === '/api/workspace/clients')
         return route.fulfill({
           json: {
             revision: 1,
@@ -530,6 +539,43 @@ test(
           events: [],
         },
         'team/directory': { items: [], total: 0, inviteAdmins: true },
+        'team/access-roles': {
+          roles: [],
+          builtIns: [{ id: 'owner', permissions: ['*'] }],
+          inventory: [
+            {
+              key: 'clients',
+              label: 'Clients',
+              scopes: ['assigned', 'all'],
+              detail: 'Authorized booking contacts.',
+              nativeScopes: ['assigned', 'all'],
+            },
+            {
+              key: 'assignments',
+              label: 'Work Assignments',
+              scopes: ['own', 'all'],
+              nativeScopes: ['own'],
+              detail: 'Own shoot work and reporting times.',
+              actions: [
+                { key: 'edit', label: 'Start and submit own shoot work' },
+              ],
+            },
+            {
+              key: 'delivery',
+              label: 'Editing & Delivery',
+              scopes: ['assigned', 'all'],
+              nativeScopes: ['assigned'],
+              detail:
+                'Delivery tasks and source materials for assigned outputs.',
+              actions: [
+                {
+                  key: 'edit',
+                  label: 'Start and submit assigned editing work',
+                },
+              ],
+            },
+          ],
+        },
         'team/members': [],
         'team/invitations': [],
         'team/sessions': [],
@@ -1018,6 +1064,79 @@ test(
           .getByRole('button', { name: 'Discard', exact: true })
           .click();
         await page.getByRole('button', { name: 'Edit Profile' }).waitFor();
+      },
+    );
+    await t.test(
+      'an Owner can invite an existing unlinked member from their profile',
+      async () => {
+        let inviteSent = false;
+        const profileRoute = '**/api/workspace/members/member';
+        const accessRoute = '**/api/workspace/members/member/access';
+        await page.route(profileRoute, (route) =>
+          route.fulfill({
+            json: {
+              ...member,
+              account: null,
+              email: 'member@example.test',
+              invitation: inviteSent
+                ? {
+                    id: 'fixture-invitation',
+                    email: 'member@example.test',
+                    role: 'editor',
+                    status: 'pending',
+                    delivery: 'sent',
+                    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+                  }
+                : undefined,
+            },
+          }),
+        );
+        await page.route(accessRoute, (route) => {
+          assert.equal(route.request().method(), 'POST');
+          assert.deepEqual(route.request().postDataJSON(), {
+            role: 'editor',
+            currentPassword: 'Owner-fixture-password',
+          });
+          inviteSent = true;
+          return route.fulfill({ status: 201, json: { status: 'pending' } });
+        });
+        try {
+          await page.goto(origin + '/team-members/member');
+          await page.getByText('No linked account · Manage access').click();
+          await page
+            .getByRole('button', { name: 'Enable Studio access' })
+            .scrollIntoViewIfNeeded();
+          await capture('iam-member-before-invitation');
+          await page
+            .getByRole('button', { name: 'Enable Studio access' })
+            .click();
+          const confirmation = page.getByRole('dialog', {
+            name: 'Enable Studio access',
+          });
+          await confirmation
+            .getByLabel('Current password', { exact: true })
+            .fill('Owner-fixture-password');
+          await confirmation
+            .getByRole('button', { name: 'Confirm', exact: true })
+            .click();
+          await page.getByText('Accepted by the email provider').waitFor();
+          assert.equal(inviteSent, true);
+          for (const width of [1440, 820, 390]) {
+            await page.setViewportSize({ width, height: 900 });
+            assert.equal(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+              width,
+            );
+            await page
+              .getByText('Accepted by the email provider')
+              .scrollIntoViewIfNeeded();
+            await capture('iam-member-invitation-' + width);
+          }
+        } finally {
+          await page.unroute(accessRoute);
+          await page.unroute(profileRoute);
+          await page.goto(origin + '/team-members/member');
+        }
       },
     );
     await t.test(
@@ -1571,8 +1690,115 @@ test(
         }
       },
     );
+    await t.test(
+      'role controls and custom workspace respect accessible modules',
+      async () => {
+        await page.goto(origin + '/team');
+        await button('Roles').click();
+        await button('New role').click();
+        await button('Select all modules').click();
+        await field('Clients record scope').waitFor();
+        assert.equal(
+          await field('Clients record scope').inputValue(),
+          'assigned',
+        );
+        assert.equal(
+          await field('Start and submit own shoot work').isChecked(),
+          true,
+        );
+        await button('Clear all').click();
+        assert.equal(await field('Clients record scope').inputValue(), 'none');
+        assert.equal(
+          await field('Start and submit own shoot work').isChecked(),
+          false,
+        );
+        await button('Select all modules').click();
+        await button('Reset').click();
+        assert.equal(await field('Clients record scope').inputValue(), 'none');
+        const roleEditor = page.getByRole('dialog', { name: 'New role' });
+        assert.equal(
+          await roleEditor
+            .getByRole('button', { name: 'Cancel', exact: true })
+            .count(),
+          1,
+        );
+        await button('Select all modules').click();
+        for (const width of [1440, 390]) {
+          await page.setViewportSize({ width, height: 900 });
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+            width,
+          );
+          await capture('iam-role-matrix-' + width);
+        }
+        role = 'custom';
+        let status = 'Confirmed';
+        const assignmentDetail = '**/workspace/assignments/assignment';
+        const assignmentCommand = '**/workspace/assignments';
+        await page.route(assignmentDetail, (route) =>
+          route.fulfill({
+            json: {
+              ...assignment,
+              memberId: member.id,
+              memberName: member.name,
+              status,
+            },
+          }),
+        );
+        await page.route(assignmentCommand, async (route) => {
+          const { operation } = route.request().postDataJSON();
+          assert.equal(operation.type, 'advance');
+          assert.equal(operation.id, assignment._id);
+          assert.ok(['In progress', 'Submitted'].includes(operation.status));
+          status = operation.status;
+          await route.fulfill({ json: { id: assignment._id } });
+        });
+        try {
+          await page.goto(origin + '/payments');
+          await page
+            .getByText('This page is unavailable to your access role', {
+              exact: true,
+            })
+            .waitFor();
+          await page.goto(origin + '/calendar/' + shoot.id);
+          await page
+            .getByRole('heading', { name: shoot.name, exact: true })
+            .waitFor();
+          assert.equal(await button('Reschedule').count(), 0);
+          await page.goto(origin + '/assignments/assignment');
+          await button('Start work').click();
+          await button('Submit work').click();
+          await page.getByText('Submitted', { exact: true }).waitFor();
+          assert.equal(await button('Mark complete').count(), 0);
+          assert.equal(await button('Cancel assignment').count(), 0);
+          await page.goto(origin + '/delivery/job');
+          await page
+            .getByRole('heading', { name: editingJob.name, exact: true })
+            .waitFor();
+          assert.equal(await button('Duplicate scope').count(), 0);
+          await page.goto(origin + '/expenses?new=1');
+          await page
+            .getByRole('heading', { name: 'Expenses', exact: true })
+            .waitFor();
+          assert.equal(await button('Add Expense').count(), 0);
+          assert.equal(await page.getByRole('dialog').count(), 0);
+          await page.goto(origin + '/profit-loss');
+          await page
+            .getByRole('heading', { name: 'Profit & Loss', exact: true })
+            .waitFor();
+          assert.equal(await button('Export CSV').count(), 0);
+        } finally {
+          role = 'owner';
+          await page.unroute(assignmentDetail);
+          await page.unroute(assignmentCommand);
+        }
+      },
+    );
     await t.test('workspace routes fit supported viewports', async () => {
-      const widths = [320, 360, 375, 390, 393, 414, 430, 480, 768, 820, 1024];
+      const widths = [
+        320, 360, 375, 390, 393, 414, 430, 480, 768, 820, 1024, 1280, 1440,
+        1920,
+      ];
       await page.evaluate(() =>
         window.localStorage.setItem('studio-appearance', 'dark'),
       );

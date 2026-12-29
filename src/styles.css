@@ -494,6 +494,9 @@
   .studio-dialog-wide {
     @apply w-[min(94vw,680px)];
   }
+  .studio-dialog-workspace {
+    @apply w-[min(94vw,1080px)];
+  }
   .studio-dialog-small {
     @apply w-[min(94vw,420px)];
   }

@@ -1,3 +1,4 @@
+import { useAccount } from '../data/account';
 import { ClientPicker } from '../data/sales';
 import WorkspaceIcon from '../components/WorkspaceIcon';
 import { productionContext } from '../components/studioContext';
@@ -147,7 +148,11 @@ function CrewForm({ shoot, onClose }: { shoot: Shoot; onClose: () => void }) {
 }
 
 export function Calendar() {
-  const { data, run } = useStudio();
+  const { data, run, role } = useStudio();
+  const scoped = role === 'custom';
+  const { session } = useAccount();
+  const canCreate = !scoped || (session.access?.calendar?.scope === 'all' &&
+    session.access.calendar.create && session.access.clients?.scope === 'all');
   const nav = useNavigate();
   const [add, setAdd] = useState(false);
   const [params, set] = useSearchParams();
@@ -176,7 +181,9 @@ export function Calendar() {
     set(next, { replace: true });
   }
   const selectDate = (date: string) => update({ date });
-  const schedule = useQuery<Schedule>('assignments/schedule?month=' + month);
+  const schedule = useQuery<Schedule>(
+    scoped ? '' : 'assignments/schedule?month=' + month,
+  );
   const items = schedule.data?.items || [];
   const selected = data.settings.team.find((m) => m.id === member);
   const scheduled = allShoots(data);
@@ -190,7 +197,7 @@ export function Calendar() {
       memberId?: string;
       name: string;
     }[];
-  }>('editing/calendar?month=' + month);
+  }>(scoped ? '' : 'editing/calendar?month=' + month);
   const due = (editing.data?.deadlines || []).filter(
     (d) =>
       d.due.startsWith(month) &&
@@ -320,7 +327,8 @@ export function Calendar() {
             schedule: [scheduleLabel(e), e.venue].filter(Boolean).join(' · '),
             warning:
               !!schedule.error ||
-              (!schedule.loading &&
+              (!scoped &&
+                !schedule.loading &&
                 ((!e.crew.length && !assignments.length) ||
                   assignments.some((a) => !a.memberName))),
           };
@@ -335,13 +343,15 @@ export function Calendar() {
           <PageTitle icon="calendar">Shoot Calendar</PageTitle>
           <p className="text-sm text-muted">Shoots, crew and deadlines · IST</p>
         </div>
-        <Button
-          type="button"
-          className="btn primary"
-          onClick={() => setAdd(true)}
-        >
-          Add Shoot
-        </Button>
+        {canCreate && (
+          <Button
+            type="button"
+            className="btn primary"
+            onClick={() => setAdd(true)}
+          >
+            Add Shoot
+          </Button>
+        )}
       </header>
       {schedule.error && (
         <p role="alert">
@@ -386,7 +396,7 @@ export function Calendar() {
         </div>
         <ShootMonth date={date} select={selectDate} entriesFor={entriesFor} />
       </section>
-      {add && (
+      {canCreate && add && (
         <Dialog
           size="default"
           title="Add Shoot"
@@ -441,7 +451,12 @@ export function Calendar() {
 }
 export function ShootDetails() {
   const { id } = useParams();
-  const { data } = useStudio();
+  const { data, role } = useStudio();
+  const scoped = role === 'custom';
+  const { session } = useAccount();
+  const grant = session.access?.calendar;
+  const canSchedule = !scoped || (grant?.scope === 'all' && grant.schedule);
+  const canRelease = !scoped || (grant?.scope === 'all' && grant.release);
   const [assign, setAssign] = useState(false);
   const [reschedule, setReschedule] = useState(false);
   const all = allShoots(data);
@@ -462,10 +477,10 @@ export function ShootDetails() {
         eyebrow="Shoot Details"
         actions={
           <>
-            {!booking && (
+            {canSchedule && !booking && (
               <Button onClick={() => setReschedule(true)}>Reschedule</Button>
             )}
-            {shoot.crew.length > 0 && (
+            {canRelease && (!scoped || !booking) && shoot.crew.length > 0 && (
               <Button onClick={() => setAssign(true)}>
                 Release legacy crew
               </Button>
@@ -519,12 +534,12 @@ export function ShootDetails() {
               Call Client
             </a>
           )}
-          {booking && (
+          {!scoped && booking && (
             <Action to={'/bookings/' + booking.id}>Open Booking</Action>
           )}
         </div>
       </Panel>
-      {booking?.acceptedOn && (
+      {!scoped && booking?.acceptedOn && (
         <BookingOperations
           quoteId={booking.estimateId}
           version={booking.version}
@@ -540,10 +555,12 @@ export function ShootDetails() {
           ))}
         </Panel>
       )}
-      <Crew
-        scope={{ projectId: booking?.id || shoot.id, eventId: shoot.id }}
-        allow={!booking || booking.status === 'Confirmed'}
-      />
+      {!scoped && (
+        <Crew
+          scope={{ projectId: booking?.id || shoot.id, eventId: shoot.id }}
+          allow={!booking || booking.status === 'Confirmed'}
+        />
+      )}
       {reschedule && (
         <ShootScheduleDialog
           shoot={shoot}

@@ -4,7 +4,9 @@ import { isSessionIdentity, useSession } from './useSession';
 function isOwnerSession(value: unknown): value is OwnerSession {
   return (
     isSessionIdentity(value) &&
-    ['owner', 'manager', 'editor', 'portfolio-editor'].includes(value.role)
+    ['owner', 'manager', 'editor', 'portfolio-editor', 'custom'].includes(
+      value.role,
+    )
   );
 }
 

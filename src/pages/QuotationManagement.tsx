@@ -503,9 +503,13 @@ export function QuotationManagement({
 }) {
   const enabled = useQuotationsEnabled();
   const confirm = useConfirmation();
-  const { notify } = useAccount();
+  const { notify, session } = useAccount();
+  const scoped = session.role === 'custom';
   const { refresh: refreshWorkspace } = useStudio();
-  const defaults = useEstimateDefaults(undefined, enabled === true);
+  const defaults = useEstimateDefaults(
+    undefined,
+    enabled === true && (!scoped || session.access?.estimates?.issue === true),
+  );
   const [detail, setDetail] = useState<Detail>();
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
@@ -590,6 +594,7 @@ export function QuotationManagement({
   const fingerprint = JSON.stringify(input);
   const canIssue =
     detail?.authorized &&
+    (!scoped || session.access?.estimates?.issue) &&
     detail.approved &&
     defaults.data?.missing.length === 0 &&
     !detail.accepted &&
@@ -657,17 +662,19 @@ export function QuotationManagement({
                   {' · expires ' + time(item.expiry)}
                   {item.viewedAt && ' · viewed ' + time(item.viewedAt)}
                   {item.sentAt && ' · sent ' + time(item.sentAt)}
-                  {item.artifact === 'ready' && detail.authorized && (
-                    <>
-                      {' · '}
-                      <a
-                        className="text-accent"
-                        href={archivedDownload(saved.quoteId, item)}
-                      >
-                        Archived PDF V{item.version}
-                      </a>
-                    </>
-                  )}
+                  {!scoped &&
+                    item.artifact === 'ready' &&
+                    detail.authorized && (
+                      <>
+                        {' · '}
+                        <a
+                          className="text-accent"
+                          href={archivedDownload(saved.quoteId, item)}
+                        >
+                          Archived PDF V{item.version}
+                        </a>
+                      </>
+                    )}
                 </li>
               ))}
             </ul>
@@ -759,11 +766,13 @@ export function QuotationManagement({
                     change={setDisclosure}
                     multiline
                   />
-                  <Text
-                    label="Owner exception reason for warnings (private)"
-                    value={exceptionReason}
-                    change={exception}
-                  />
+                  {session.role === 'owner' && (
+                    <Text
+                      label="Owner exception reason for warnings (private)"
+                      value={exceptionReason}
+                      change={exception}
+                    />
+                  )}
                   <Text
                     label="Client-visible exclusions"
                     value={exclusions}
@@ -845,23 +854,24 @@ export function QuotationManagement({
           )}
           {selected && detail?.authorized && (
             <div className="structured-actions">
-              {['failed', 'pending', 'processing'].includes(
-                selected.artifact ?? '',
-              ) && (
-                <Button
-                  className="btn"
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      await api('action', { ...scope, action: 'retry' });
-                      setNote('PDF recovery requested.');
-                    })
-                  }
-                >
-                  Retry PDF generation
-                </Button>
-              )}
-              {selected.artifact === 'damaged' && (
+              {!scoped &&
+                ['failed', 'pending', 'processing'].includes(
+                  selected.artifact ?? '',
+                ) && (
+                  <Button
+                    className="btn"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        await api('action', { ...scope, action: 'retry' });
+                        setNote('PDF recovery requested.');
+                      })
+                    }
+                  >
+                    Retry PDF generation
+                  </Button>
+                )}
+              {!scoped && selected.artifact === 'damaged' && (
                 <Button
                   className="btn"
                   disabled={busy}
@@ -875,7 +885,8 @@ export function QuotationManagement({
                   Reconcile restored PDF
                 </Button>
               )}
-              {selected.artifact === 'ready' &&
+              {(!scoped || session.access?.estimates?.share) &&
+                selected.artifact === 'ready' &&
                 (selected.state === 'issued' ||
                   selected.state === 'accepted') && (
                   <Button
@@ -899,7 +910,7 @@ export function QuotationManagement({
                       : 'Generate or rotate secure link'}
                   </Button>
                 )}
-              {selected.state === 'issued' && (
+              {!scoped && selected.state === 'issued' && (
                 <Button
                   className="btn"
                   disabled={busy}
@@ -913,48 +924,49 @@ export function QuotationManagement({
                   Mark sent
                 </Button>
               )}
-              {!['revoked', 'expired', 'superseded'].includes(
-                selected.state,
-              ) && (
-                <Button
-                  className="btn"
-                  destructive
-                  disabled={busy}
-                  onClick={() =>
-                    confirm({
-                      title: 'Revoke quotation access?',
-                      description:
-                        'Existing client links for this quotation revision will stop working.',
-                      confirmLabel: 'Revoke access',
-                      busyLabel: 'Revoking access…',
-                      icon: 'lock',
-                      danger: true,
-                      details: [
-                        { label: 'Client', value: saved.client.name },
-                        {
-                          label: 'Quotation',
-                          value:
-                            selected.number ||
-                            saved.number ||
-                            'Revision ' + saved.version,
-                        },
-                        { label: 'Revision', value: saved.version },
-                      ],
-                      onConfirm: () =>
-                        run(async () => {
-                          await api('action', { ...scope, action: 'revoke' });
-                          setLink('');
-                          notify({
-                            kind: 'success',
-                            text: 'Client access revoked.',
-                          });
-                        }, true),
-                    })
-                  }
-                >
-                  Revoke client access
-                </Button>
-              )}
+              {!scoped &&
+                !['revoked', 'expired', 'superseded'].includes(
+                  selected.state,
+                ) && (
+                  <Button
+                    className="btn"
+                    destructive
+                    disabled={busy}
+                    onClick={() =>
+                      confirm({
+                        title: 'Revoke quotation access?',
+                        description:
+                          'Existing client links for this quotation revision will stop working.',
+                        confirmLabel: 'Revoke access',
+                        busyLabel: 'Revoking access…',
+                        icon: 'lock',
+                        danger: true,
+                        details: [
+                          { label: 'Client', value: saved.client.name },
+                          {
+                            label: 'Quotation',
+                            value:
+                              selected.number ||
+                              saved.number ||
+                              'Revision ' + saved.version,
+                          },
+                          { label: 'Revision', value: saved.version },
+                        ],
+                        onConfirm: () =>
+                          run(async () => {
+                            await api('action', { ...scope, action: 'revoke' });
+                            setLink('');
+                            notify({
+                              kind: 'success',
+                              text: 'Client access revoked.',
+                            });
+                          }, true),
+                      })
+                    }
+                  >
+                    Revoke client access
+                  </Button>
+                )}
               {detail.offlineEnabled && selected.state === 'issued' && (
                 <Button className="btn" onClick={() => setOffline(!offline)}>
                   Record offline acceptance

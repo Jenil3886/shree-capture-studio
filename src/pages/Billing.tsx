@@ -1,3 +1,4 @@
+import { hasNativeAccess } from '../data/accessRoles';
 import { FinanceOptions, ExportPages } from './FinanceOptions';
 import { ClientPicker } from '../data/sales';
 import {
@@ -196,6 +197,13 @@ function Totals({ values }: { values: [string, number | null][] }) {
   );
 }
 function DocumentLink({ id, label }: { id: string; label: string }) {
+  const { session } = useAccount();
+  if (
+    !id ||
+    (session.role === 'custom' &&
+      !hasNativeAccess(session.access, '/documents/' + id))
+  )
+    return <span>{label}</span>;
   return (
     <Link className="font-medium text-accent underline" to={'/documents/' + id}>
       {label} ↗
@@ -215,6 +223,7 @@ function Edit({
   close: () => void;
   done: (id?: string) => void;
 }) {
+  const { session } = useAccount();
   const { type, p, r } = action;
   const fullProject = p && 'pricing' in p ? p : undefined;
   const [client, setClient] = useState(
@@ -429,6 +438,7 @@ function Edit({
         {type === 'collect' && !action.client && !p ? (
           <Field label="Client">
             <ClientPicker
+              purpose={session.role === 'custom' ? 'payments' : undefined}
               required
               label="Client"
               value={client}
@@ -922,9 +932,28 @@ export function Billing({
   close?: () => void;
 }) {
   const studio = useStudioFeedback();
-  const {
-    session: { role },
-  } = useAccount();
+  const { session } = useAccount();
+  const { role } = session;
+  const grant = session.access?.payments;
+  const canPerform = (type: Action['type']) => {
+    if (role !== 'custom') return true;
+    if (grant?.scope !== 'all' || !grant.details) return false;
+    switch (type) {
+      case 'collect':
+        return grant.create === true;
+      case 'allocate':
+        return grant.allocate === true;
+      case 'agreement':
+      case 'adjust':
+      case 'draft':
+        return grant.edit === true;
+      case 'issue':
+      case 'statement':
+        return grant.issue === true;
+      default:
+        return false;
+    }
+  };
 
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -1000,7 +1029,8 @@ export function Billing({
     close?.();
   };
   const dialog =
-    action || (booking && p) ? (
+    (action && canPerform(action.type)) ||
+    (booking && p && canPerform(timing ? 'timing' : 'collect')) ? (
       <Edit
         key={action?.type || booking}
         clients={clients}
@@ -1015,7 +1045,12 @@ export function Billing({
             studio!.refresh();
             if (!booking) reload();
           }
-          if (id) nav('/documents/' + id);
+          if (
+            id &&
+            (role !== 'custom' ||
+              hasNativeAccess(session.access, '/documents/' + id))
+          )
+            nav('/documents/' + id);
         }}
       />
     ) : null;
@@ -1102,16 +1137,17 @@ export function Billing({
       ? account.totals[k]
       : sum(projects.map((x) => x[k] || 0));
   const full = l.payments.filter((r) => !chosen || r.client === chosen);
-  const pick = (a: Action, label = titles[a.type], primary = false) => (
-    <Button
-      disabled={loading}
-      className={primary ? 'btn primary' : 'btn'}
-      destructive={a.type === 'void' || a.type === 'reverse'}
-      onClick={() => open(a)}
-    >
-      {label}
-    </Button>
-  );
+  const pick = (a: Action, label = titles[a.type], primary = false) =>
+    canPerform(a.type) ? (
+      <Button
+        disabled={loading}
+        className={primary ? 'btn primary' : 'btn'}
+        destructive={a.type === 'void' || a.type === 'reverse'}
+        onClick={() => open(a)}
+      >
+        {label}
+      </Button>
+    ) : null;
   const listInvoices =
     tab === 'Outstanding invoices' || tab === 'Partial payments';
   const balances = tab === 'Project balances';
@@ -1145,6 +1181,10 @@ export function Billing({
         ? r.available
         : toPaise(r.amount));
   const projectOffset = (Number(scoped?.filters.get('projects') || 1) - 1) * 25;
+  const canOpen = (target: string) =>
+    role !== 'custom' || hasNativeAccess(session.access, target.split('?')[0]);
+  const projectPath = (project: Project) =>
+    role === 'custom' ? path(project).split('?')[0] : path(project);
   const projectRows = (
     <Rows
       head={['Project', 'Agreed', 'Billed', 'Applied', 'Invoice due', 'Action']}
@@ -1152,10 +1192,17 @@ export function Billing({
         ? filteredProjects.slice(projectOffset, projectOffset + 25)
         : slice(filteredProjects)
       ).map((x) => [
-        <Link className="text-accent" to={path(x)}>
-          {x.name}
-          {x.cancelled && ' · Cancelled'}
-        </Link>,
+        canOpen(projectPath(x)) ? (
+          <Link className="text-accent" to={projectPath(x)}>
+            {x.name}
+            {x.cancelled && ' · Cancelled'}
+          </Link>
+        ) : (
+          <span>
+            {x.name}
+            {x.cancelled && ' · Cancelled'}
+          </span>
+        ),
         price(x.agreed),
         price(x.billed),
         price(x.paid),
@@ -1209,9 +1256,13 @@ export function Billing({
           </p>
         </>,
         <>
-          <Link to={'/clients/' + r.client} className="font-medium">
-            {name(r.client)}
-          </Link>
+          {canOpen('/clients/' + r.client) ? (
+            <Link to={'/clients/' + r.client} className="font-medium">
+              {name(r.client)}
+            </Link>
+          ) : (
+            <span className="font-medium">{name(r.client)}</span>
+          )}
           {r.splits.map((s, i) => (
             <p className="text-xs text-muted" key={i}>
               {lookup(s.project)?.name} · {price(s.paise)}
@@ -1254,7 +1305,11 @@ export function Billing({
                 : 'Client account'}
           </h2>
           <p className="text-xs text-muted">
-            Current balances · Invoice due excludes unbilled work
+            {role === 'custom' && grant?.scope === 'own'
+              ? 'Receipts recorded by this account'
+              : role === 'custom' && grant?.scope === 'assigned'
+                ? 'Balances and allocations for assigned projects'
+                : 'Current balances · Invoice due excludes unbilled work'}
           </p>
         </div>
         <div className="actions">
@@ -1301,9 +1356,11 @@ export function Billing({
         <Panel
           title={p.pricing + ' pricing'}
           action={
-            <Link to={'/clients/' + p.client} className="text-accent">
-              Client account ↗
-            </Link>
+            canOpen('/clients/' + p.client) && (
+              <Link to={'/clients/' + p.client} className="text-accent">
+                Client account ↗
+              </Link>
+            )
           }
         >
           <p>
@@ -1412,6 +1469,7 @@ export function Billing({
                   ...namedChoice('who', 'Client', clients),
                   control: (value: string, change: (v: string) => void) => (
                     <ClientPicker
+                      purpose={role === 'custom' ? 'payments' : undefined}
                       value={value}
                       label="Client"
                       empty="All"

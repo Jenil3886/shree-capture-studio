@@ -1,3 +1,4 @@
+import { useAccount } from '../data/account';
 import { FinanceOptions, ExportPages } from './FinanceOptions';
 import { useSalesList } from '../data/sales';
 import { FilterBar, SearchBox, range } from '../components/FilterBar';
@@ -61,7 +62,12 @@ type ExpensesPage = {
 };
 export { Billing as Payments } from './Billing';
 export function Expenses() {
-  const { data, run } = useStudio();
+  const { data, run, role } = useStudio();
+  const scoped = role === 'custom';
+  const { session } = useAccount();
+  const grant = session.access?.expenses;
+  const canAdd = !scoped || (grant?.scope === 'all' && grant.create);
+  const canPay = !scoped || (grant?.scope === 'all' && grant.pay);
   const [params, setParams] = useSearchParams();
   const [add, setAdd] = useState(params.has('booking') || params.has('new'));
   const [pay, setPay] = useState<Expense>();
@@ -156,25 +162,38 @@ export function Expenses() {
                 );
               }}
             />
-            <ExportPages<ExpensesPage>
-              url={url}
-              name="expenses"
-              head={['Vendor', 'Category', 'Date', 'Total', 'Paid', 'Payable']}
-              read={(r) => ({
-                total: r.total,
-                rows: r.data.expenses.map((e) => [
-                  e.vendor,
-                  e.category,
-                  e.date,
-                  e.total,
-                  expensesPaid(e),
-                  e.total - expensesPaid(e),
-                ]),
-              })}
-            />
-            <Button className="btn primary" onClick={() => setAdd(true)}>
-              Add Expense
-            </Button>
+            {(!scoped || grant?.export) && (
+              <>
+                <ExportPages<ExpensesPage>
+                  url={scoped ? url + '&export=1' : url}
+                  name="expenses"
+                  head={[
+                    'Vendor',
+                    'Category',
+                    'Date',
+                    'Total',
+                    'Paid',
+                    'Payable',
+                  ]}
+                  read={(r) => ({
+                    total: r.total,
+                    rows: r.data.expenses.map((e) => [
+                      e.vendor,
+                      e.category,
+                      e.date,
+                      e.total,
+                      expensesPaid(e),
+                      e.total - expensesPaid(e),
+                    ]),
+                  })}
+                />
+              </>
+            )}
+            {canAdd && (
+              <Button className="btn primary" onClick={() => setAdd(true)}>
+                Add Expense
+              </Button>
+            )}
           </>
         }
       />
@@ -229,17 +248,32 @@ export function Expenses() {
                 {[e.vendor, e.category, e.reference]
                   .filter(Boolean)
                   .join(' · ')}
-                {vouchers(e).map((doc) => (
-                  <Link
-                    key={doc.id}
-                    className="block text-xs text-accent underline"
-                    to={'/documents/' + doc.id}
-                  >
-                    {doc.number}
-                  </Link>
-                ))}
+                {vouchers(e).map((doc) =>
+                  scoped ? (
+                    <span key={doc.id} className="block text-xs text-muted">
+                      {doc.number}
+                    </span>
+                  ) : (
+                    <Link
+                      key={doc.id}
+                      className="block text-xs text-accent underline"
+                      to={'/documents/' + doc.id}
+                    >
+                      {doc.number}
+                    </Link>
+                  ),
+                )}
               </>,
-              b ? (
+              scoped ? (
+                b ? (
+                  data.clients.find((c) => c.id === b.clientId)?.name ||
+                  'Booking'
+                ) : e.jobId ? (
+                  jobs.find((j) => j.id === e.jobId)?.name || 'Editing job'
+                ) : (
+                  'General Studio'
+                )
+              ) : b ? (
                 <Link className="underline" to={'/bookings/' + b.id}>
                   {data.clients.find((c) => c.id === b.clientId)?.name}
                 </Link>
@@ -254,9 +288,13 @@ export function Expenses() {
               money(expensesPaid(e)),
               money(e.total - expensesPaid(e)),
               expensesPaid(e) < e.total ? (
-                <Button className="btn" onClick={() => setPay(e)}>
-                  Pay Vendor
-                </Button>
+                !canPay ? (
+                  'Payable'
+                ) : (
+                  <Button className="btn" onClick={() => setPay(e)}>
+                    Pay Vendor
+                  </Button>
+                )
               ) : (
                 'Paid'
               ),
@@ -265,7 +303,7 @@ export function Expenses() {
         />
       </Panel>
       {pager}
-      {add && (
+      {canAdd && add && (
         <Dialog size="default" title="Add Expense" onClose={close}>
           <form
             className="stack"
@@ -349,7 +387,7 @@ export function Expenses() {
           </form>
         </Dialog>
       )}
-      {pay && (
+      {canPay && pay && (
         <Dialog title="Record Vendor Payment" onClose={close}>
           <form
             className="stack"
@@ -404,7 +442,9 @@ export function Expenses() {
 export function ProfitLoss() {
   const { role } = useStudio();
   const [legacy, setLegacy] = useState(false);
-  if (role !== 'owner') return <LegacyProfit />;
+  const { session } = useAccount();
+  if (role !== 'owner' && !session.access?.['profit-loss']?.details)
+    return <LegacyProfit />;
   return legacy ? (
     <>
       <button className="btn" onClick={() => setLegacy(false)}>
@@ -417,6 +457,8 @@ export function ProfitLoss() {
   );
 }
 function LegacyProfit() {
+  const { role } = useStudio();
+  const scoped = role === 'custom';
   const [period, setPeriod] = useState(allDates);
   const [page, turn] = useState(1);
   const url =
@@ -459,40 +501,42 @@ function LegacyProfit() {
               }}
               presets={periods}
             />
-            <ExportPages<Legacy>
-              disabled={loading}
-              name="profit-and-loss"
-              url={url}
-              head={[
-                'Booking',
-                'Package',
-                'Received',
-                'Due',
-                'Direct expenses',
-                'Booking profit',
-              ]}
-              read={(r) => ({
-                total: r.total,
-                rows: r.items.map((b) => [
-                  b.name,
-                  b.total,
-                  b.received,
-                  b.due,
-                  b.cost,
-                  b.profit,
-                ]),
-              })}
-              footer={(r) => [
-                ['Completed booking value', r.completedValue],
-                ['Completed direct expenses', r.direct],
-                ['Studio overhead', r.overhead],
-                [
-                  'Photography result',
-                  r.completedValue - r.direct - r.overhead,
-                ],
-                ['Vendor Payable', r.vendor],
-              ]}
-            />
+            {!scoped && (
+              <ExportPages<Legacy>
+                disabled={loading}
+                name="profit-and-loss"
+                url={url}
+                head={[
+                  'Booking',
+                  'Package',
+                  'Received',
+                  'Due',
+                  'Direct expenses',
+                  'Booking profit',
+                ]}
+                read={(r) => ({
+                  total: r.total,
+                  rows: r.items.map((b) => [
+                    b.name,
+                    b.total,
+                    b.received,
+                    b.due,
+                    b.cost,
+                    b.profit,
+                  ]),
+                })}
+                footer={(r) => [
+                  ['Completed booking value', r.completedValue],
+                  ['Completed direct expenses', r.direct],
+                  ['Studio overhead', r.overhead],
+                  [
+                    'Photography result',
+                    r.completedValue - r.direct - r.overhead,
+                  ],
+                  ['Vendor Payable', r.vendor],
+                ]}
+              />
+            )}
           </>
         }
       />
@@ -507,12 +551,16 @@ function LegacyProfit() {
             'Booking Profit',
           ]}
           rows={bookings.map((b) => [
-            <Link
-              to={'/bookings/' + b.id}
-              className="font-semibold hover:underline"
-            >
-              {b.name} · {b.status}
-            </Link>,
+            scoped ? (
+              b.name + ' · ' + b.status
+            ) : (
+              <Link
+                to={'/bookings/' + b.id}
+                className="font-semibold hover:underline"
+              >
+                {b.name} · {b.status}
+              </Link>
+            ),
             money(b.total),
             money(b.received),
             money(b.due),

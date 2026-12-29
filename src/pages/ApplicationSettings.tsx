@@ -528,7 +528,9 @@ export default function ApplicationSettings() {
             ? '/media'
             : session.role === 'editor'
               ? '/delivery'
-              : '/dashboard'
+              : session.role === 'custom'
+                ? '/'
+                : '/dashboard'
       }
     >
       <WorkspaceIcon name="arrow" className="size-4 rotate-180" />
