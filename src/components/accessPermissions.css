@@ -1,0 +1,35 @@
+.iam-preview-card {
+  min-width: 0;
+  padding: 0.875rem;
+  border: 1px solid rgb(var(--line));
+  border-radius: 0.75rem;
+}
+
+.iam-permission-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.iam-permission-stats > span {
+  padding: 0.625rem 0.875rem;
+  border: 1px solid rgb(var(--line));
+  border-radius: 0.75rem;
+}
+
+.iam-action {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.iam-action input {
+  flex-shrink: 0;
+}
+
+.iam-preview-scroll {
+  max-height: 29rem;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}

@@ -1,3 +1,4 @@
+import { builtInRoleNames } from '../data/accessRoles';
 import { DropdownMenu } from './controls/Popup';
 import { Link } from 'react-router-dom';
 import { displayName, useAccount } from '../data/account';
@@ -48,8 +49,8 @@ export function AccountIdentity() {
       <div className="min-w-0 [overflow-wrap:anywhere]">
         <p className="text-sm font-semibold">{displayName(session)}</p>
         <p className="mt-0.5 text-xs text-muted">{session.email}</p>
-        <p className="mt-1 text-xs capitalize text-accent">
-          {session.role.replaceAll('-', ' ')}
+        <p className="mt-1 text-xs text-accent">
+          {session.roleName ?? builtInRoleNames[session.role]}
         </p>
       </div>
     </div>

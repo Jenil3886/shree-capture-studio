@@ -55,6 +55,7 @@ const services = [
   'Custom',
 ];
 type Batch = {
+  task: string;
   id: string;
   version: number;
   quantity: number;
@@ -1378,6 +1379,21 @@ export function EditingDetail() {
     b?: Batch,
     primary = false,
   ) => {
+    const mine = !!session.memberId && a?.memberId === session.memberId;
+    if (session.memberId && !mine && ['start', 'submit'].includes(mode))
+      return null;
+    if (mine && ['accept', 'return'].includes(mode)) return null;
+    if (
+      b &&
+      (mode === 'approve' || (mode === 'deliver' && !b.approval)) &&
+      j.tasks.some(
+        (t) =>
+          session.memberId &&
+          t.memberId === session.memberId &&
+          (t._id === b.task || t.editing.batch === b.id),
+      )
+    )
+      return null;
     if (custom) {
       const allowed = {
         create: canCreate,
@@ -1388,8 +1404,8 @@ export function EditingDetail() {
         assign: grant?.allocate,
         replace: grant?.allocate,
         release: grant?.allocate,
-        start: canEdit,
-        submit: canEdit,
+        start: canEdit && mine,
+        submit: canEdit && mine,
         accept: grant?.approve,
         return: grant?.approve,
         review: grant?.approve,

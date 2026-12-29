@@ -225,6 +225,7 @@ function MemberModal({
   const [member, setMember] = useState(
     action.member || r?.member || p?.member || '',
   );
+  const { session: actor } = useAccount();
   const lookup = type === 'pay' && !action.member && !r && !!member;
   const account = useQuery<Ledger>(
     lookup
@@ -448,11 +449,13 @@ function MemberModal({
               }}
             >
               <option value="">Select a member</option>
-              {l.members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
+              {l.members
+                .filter((m) => m.id !== actor.memberId)
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
             </select>
           </Field>
         ) : (
@@ -996,7 +999,13 @@ export default function LedgerView({
     where = project || filters.project;
   const main = !member && !project && !assignment;
   const grant = session.access?.['team-payments'];
-  const canPerform = (type: Kind) => {
+  const canPerform = ({ type, member, r, p }: Action) => {
+    if (
+      session.memberId &&
+      (member || r?.member || p?.member) === session.memberId &&
+      ['terms', 'approve', 'pay', 'apply', 'exclude'].includes(type)
+    )
+      return false;
     if (session.role !== 'custom') return true;
     if (grant?.scope !== 'all' || !grant.details) return false;
     switch (type) {
@@ -1018,7 +1027,7 @@ export default function LedgerView({
     title = actions[action.type],
     primary = false,
   ) =>
-    canPerform(action.type) ? (
+    canPerform(action) ? (
       <Button
         className={primary ? 'btn primary' : 'btn'}
         disabled={loading}
@@ -1027,7 +1036,7 @@ export default function LedgerView({
         {title}
       </Button>
     ) : null;
-  const dialog = modal && canPerform(modal.type) && (
+  const dialog = modal && canPerform(modal) && (
     <Modal
       ledger={l}
       action={modal}

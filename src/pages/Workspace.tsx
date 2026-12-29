@@ -1,3 +1,4 @@
+import { PersonalWork } from '../components/PersonalWork';
 import { useAccount } from '../data/account';
 import { ContextIcon } from '../components/ContextIcon';
 import { Operations, BusinessActivity, useOperations } from './Operations';
@@ -26,22 +27,27 @@ function ScopedDashboard() {
   return (
     <div className="crm-dashboard">
       <Heading eyebrow={dateLabel(today())} title="Studio overview" />
-      <section className="crm-metrics" aria-label="Operational metrics">
-        <div className="crm-metric" data-tone="blue">
-          <ContextIcon icon="calendar" />
-          <span className="crm-metric-label">Upcoming shoots</span>
-          <strong>{data.metrics?.shoots ?? data.shoots.length}</strong>
-        </div>
-        {data.metrics?.due !== undefined && (
-          <Link to="/enquiries" className="crm-metric" data-tone="sky">
-            <ContextIcon icon="inbox" />
-            <span className="crm-metric-label">Follow-ups due</span>
-            <strong>{data.metrics.due}</strong>
-          </Link>
-        )}
-      </section>
-      {scope === 'all' && session.access?.['profit-loss']?.details && (
-        <DashboardFinance />
+      <PersonalWork />
+      {scope === 'all' && (
+        <>
+          <section className="crm-metrics" aria-label="Operational metrics">
+            <div className="crm-metric" data-tone="blue">
+              <ContextIcon icon="calendar" />
+              <span className="crm-metric-label">Upcoming shoots</span>
+              <strong>{data.metrics?.shoots ?? data.shoots.length}</strong>
+            </div>
+            {data.metrics?.due !== undefined && (
+              <Link to="/enquiries" className="crm-metric" data-tone="sky">
+                <ContextIcon icon="inbox" />
+                <span className="crm-metric-label">Follow-ups due</span>
+                <strong>{data.metrics.due}</strong>
+              </Link>
+            )}
+          </section>
+          {scope === 'all' && session.access?.['profit-loss']?.details && (
+            <DashboardFinance />
+          )}
+        </>
       )}
       <section className="crm-activity" aria-label="Upcoming shoots">
         <div className="crm-operation">
@@ -76,6 +82,7 @@ function ScopedDashboard() {
 }
 
 function FullDashboard() {
+  const { session } = useAccount();
   const { data, role } = useStudio();
   const { shoots, leads: due, bookings: balanceBookings } = data;
   const queue = useOperations();
@@ -163,6 +170,7 @@ function FullDashboard() {
           </Link>
         ))}
       </section>
+      {role === 'owner' && session.memberId && <PersonalWork />}
       {role === 'owner' && <DashboardFinance />}
       <Operations {...queue} />
       <div className="crm-work">

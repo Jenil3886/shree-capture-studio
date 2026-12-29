@@ -407,6 +407,7 @@ function Plan({
         )}
         {mode === 'replace' &&
           item?.status === 'Submitted' &&
+          item.memberId !== session.memberId &&
           item.intervals.length > 1 && (
             <fieldset className="grid gap-2">
               <legend>Accept completed functions for {item.memberName}</legend>
@@ -636,7 +637,7 @@ export function AssignmentDetails() {
   const allocate = !scoped || (grant?.scope === 'all' && grant.allocate);
   const approve = !scoped || (grant?.scope === 'all' && grant.approve);
   const cancel = !scoped || (grant?.scope === 'all' && grant.cancel);
-  const ownWork = !scoped || (grant?.scope === 'own' && grant.edit);
+
   const { state } = useLocation();
   const { id } = useParams(),
     nav = useNavigate();
@@ -648,6 +649,10 @@ export function AssignmentDetails() {
   const [mode, show] = useState<Mode>();
   const { error: failure, busy, save } = useSave();
   if (!a || a._id !== id) return <Pending error={error} reload={reload} />;
+  const mine = !!session.memberId && a.memberId === session.memberId;
+  const ownWork = scoped
+    ? grant?.edit && (grant.scope === 'own' || mine)
+    : !session.memberId || mine;
   if (a.editing)
     return (
       <Navigate
@@ -773,30 +778,31 @@ export function AssignmentDetails() {
                     Confirm assignment
                   </Button>
                 )}
-                {next && (next === 'Completed' ? approve : ownWork) && (
-                  <Button
-                    className="btn primary"
-                    disabled={busy}
-                    onClick={() =>
-                      save(
-                        {
-                          type: 'advance',
-                          id,
-                          revision: a.revision,
-                          status: next,
-                        },
-                        done,
-                      )
-                    }
-                  >
-                    {next === 'Completed'
-                      ? 'Mark complete'
-                      : next === 'Submitted'
-                        ? 'Submit work'
-                        : 'Start work'}
-                  </Button>
-                )}
-                {approve && a.status === 'Submitted' && (
+                {next &&
+                  (next === 'Completed' ? approve && !mine : ownWork) && (
+                    <Button
+                      className="btn primary"
+                      disabled={busy}
+                      onClick={() =>
+                        save(
+                          {
+                            type: 'advance',
+                            id,
+                            revision: a.revision,
+                            status: next,
+                          },
+                          done,
+                        )
+                      }
+                    >
+                      {next === 'Completed'
+                        ? 'Mark complete'
+                        : next === 'Submitted'
+                          ? 'Submit work'
+                          : 'Start work'}
+                    </Button>
+                  )}
+                {approve && !mine && a.status === 'Submitted' && (
                   <Button onClick={() => show('return')}>
                     Return for changes
                   </Button>

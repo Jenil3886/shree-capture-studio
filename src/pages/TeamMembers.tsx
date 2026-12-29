@@ -1,3 +1,7 @@
+import {
+  IndividualAccess,
+  type Personal,
+} from '../components/IndividualAccess';
 import { PageTitle } from '../components/ContextIcon';
 import { FilterBar, choice, updateQuery } from '../components/FilterBar';
 import MemberProfessional from './MemberProfessional';
@@ -27,7 +31,15 @@ import { Select, Option, DatePicker } from '../components/controls';
 import { Dialog, DialogActions, Field, Panel } from '../components/ui';
 import PasswordConfirmation from '../components/PasswordConfirmation';
 import WorkspaceIcon from '../components/WorkspaceIcon';
-import { useAccessDirectory } from '../data/accessRoles';
+import {
+  builtInRoleNames,
+  useAccessDirectory,
+  type AccessTemplate,
+} from '../data/accessRoles';
+import {
+  AccessPreview,
+  PermissionMatrix,
+} from '../components/AccessPermissions';
 import { AssignAccessRole } from './AccessRoleManager';
 import './members.css';
 
@@ -52,6 +64,7 @@ function memberSkills(m: Person) {
 type Account = {
   email: string;
   role: string;
+  roleName?: string;
   memberId?: string;
   accessRoleId?: string;
   status?: string;
@@ -60,47 +73,199 @@ type MemberInvitation = {
   id: string;
   email: string;
   role: string;
+  roleName?: string;
   status: string;
   delivery?: string;
   expiresAt: string;
 };
-const accessRoles = [
-  { value: 'editor', label: 'Team Member · Assigned editing and delivery' },
-  {
-    value: 'portfolio-editor',
-    label: 'Portfolio Editor · Website photos and portfolio',
-  },
-  { value: 'manager', label: 'Admin · Studio operations and finance' },
-] as const;
+type RoleDraft = Pick<AccessTemplate, 'name' | 'description' | 'grants'>;
+type AccessChoice = {
+  personal?: Personal;
+  value: string;
+  revision?: number;
+  draft?: RoleDraft;
+};
+const defaultAccessChoice = { value: 'editor' };
 
-function useMemberRoleOptions() {
-  const { data } = useAccessDirectory(true);
-  return [
-    ...accessRoles,
-    ...(data?.roles ?? [])
-      .filter((role) => role.kind === 'role' && !role.archived)
-      .map((role) => ({ value: 'custom/' + role._id, label: role.name })),
+function accessRoleInput(choice: AccessChoice) {
+  if (choice.personal) return { role: 'custom', personal: choice.personal };
+  if (choice.draft) return { role: 'custom', roleDraft: choice.draft };
+  if (choice.value.startsWith('template/'))
+    return { role: 'custom', templateId: choice.value.slice(9) };
+  if (choice.value.startsWith('custom/'))
+    return {
+      role: 'custom',
+      accessRoleId: choice.value.slice(7),
+      accessRoleRevision: choice.revision,
+    };
+  return { role: choice.value };
+}
+
+function readyToInvite(choice: AccessChoice) {
+  return choice.draft
+    ? !!choice.draft.name.trim()
+    : choice.value !== 'template/custom';
+}
+
+function recommendTemplate(roles: string[], type: string) {
+  const priorities: [string, RegExp][] = [
+    ['co-owner', /\bco[ -]?owner\b/i],
+    ['studio-manager', /\b(studio manager|manager)\b/i],
+    ['accountant', /\b(accountant|accounts|bookkeeper)\b/i],
+    ['portfolio-editor', /\bportfolio editor\b/i],
+    ['video-editor', /\b(video editor|editing|editor)\b/i],
+    ['cinematographer', /\b(cinematograph\w*|videograph\w*|video)\b/i],
+    ['photographer', /\bphotograph\w*\b/i],
   ];
+  for (const role of roles)
+    for (const [id, pattern] of priorities) if (pattern.test(role)) return id;
+  return type.toLowerCase() === 'freelancer' ? 'freelancer' : undefined;
 }
 
-function accessRoleInput(value: string) {
-  return value.startsWith('custom/')
-    ? { role: 'custom', accessRoleId: value.slice(7) }
-    : { role: value };
-}
-
-function AccessRoleField() {
-  const options = useMemberRoleOptions();
+function AccessRoleField({
+  choice,
+  change,
+  responsibilities,
+  memberType,
+}: {
+  choice: AccessChoice;
+  change: (choice: AccessChoice) => void;
+  responsibilities: string[];
+  memberType: string;
+}) {
+  const directory = useAccessDirectory(true);
+  const inventory = directory.data?.inventory ?? [];
+  const templates = directory.data?.templates ?? [];
+  const saved = (directory.data?.roles ?? []).filter(
+    ({ archived, kind, protected: locked }) =>
+      !archived && kind === 'role' && !locked,
+  );
+  const template = templates.find(
+    ({ id }) => choice.value === 'template/' + id,
+  );
+  const savedRole = saved.find(({ _id }) => choice.value === 'custom/' + _id);
+  const recommended = templates.find(
+    ({ id }) => id === recommendTemplate(responsibilities, memberType),
+  );
+  const source = template ?? savedRole;
+  function pick(value: string) {
+    const selected = saved.find(({ _id }) => value === 'custom/' + _id);
+    const startBlank = value === 'template/custom';
+    change({
+      value,
+      ...(selected && { revision: selected.revision }),
+      ...(startBlank && { draft: { name: '', description: '', grants: {} } }),
+    });
+  }
   return (
-    <Field label="Studio access role">
-      <Select name="accessRole" defaultValue="editor">
-        {options.map(({ value, label }) => (
-          <Option key={value} value={value}>
-            {label}
-          </Option>
-        ))}
-      </Select>
-    </Field>
+    <div className="stack">
+      <Field label="Studio access role">
+        <select
+          className="input"
+          value={choice.value}
+          onChange={(event) => pick(event.target.value)}
+        >
+          <optgroup label="Built-in roles">
+            {['editor', 'portfolio-editor', 'manager'].map((role) => (
+              <option key={role} value={role}>
+                {builtInRoleNames[role]}
+              </option>
+            ))}
+          </optgroup>
+          {!!templates.length && (
+            <optgroup label="Role templates">
+              {templates.map(({ id, name }) => (
+                <option key={id} value={'template/' + id}>
+                  {id === 'portfolio-editor' ? name + ' template' : name}
+                </option>
+              ))}
+            </optgroup>
+          )}
+          {!!saved.length && (
+            <optgroup label="Saved custom roles">
+              {saved.map(({ _id, name }) => (
+                <option key={_id} value={'custom/' + _id}>
+                  {name}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
+      </Field>
+      {directory.loading && (
+        <p role="status" className="text-sm text-muted">
+          Loading role templates…
+        </p>
+      )}
+      {directory.error && (
+        <p role="alert" className="text-sm">
+          {directory.error}{' '}
+          <Button type="button" onClick={directory.reload}>
+            Retry
+          </Button>
+        </p>
+      )}
+      {recommended &&
+        !choice.personal &&
+        'template/' + recommended.id !== choice.value && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-muted">
+              Recommended for these responsibilities
+            </p>
+            <Button
+              type="button"
+              onClick={() => pick('template/' + recommended.id)}
+            >
+              Use {recommended.name}
+            </Button>
+          </div>
+        )}
+      {source?.description && (
+        <p className="text-sm text-muted">{source.description}</p>
+      )}
+      {savedRole && savedRole.revision !== choice.revision && (
+        <p role="alert">This role changed. Select it again before sending.</p>
+      )}
+      {choice.draft ? (
+        <>
+          <Field label="Custom role name">
+            <Input
+              value={choice.draft.name}
+              maxLength={80}
+              required
+              onChange={(event) =>
+                change({
+                  ...choice,
+                  draft: { ...choice.draft!, name: event.target.value },
+                })
+              }
+            />
+          </Field>
+          <PermissionMatrix
+            inventory={inventory}
+            grants={choice.draft.grants}
+            change={(grants) =>
+              change({ ...choice, draft: { ...choice.draft!, grants } })
+            }
+            reset={() =>
+              change({
+                ...choice,
+                draft: { ...choice.draft!, grants: source?.grants ?? {} },
+              })
+            }
+          />
+        </>
+      ) : source && directory.data ? (
+        <IndividualAccess
+          source={source}
+          directory={directory.data}
+          value={choice.personal}
+          change={(personal) => change({ ...choice, personal })}
+        />
+      ) : (
+        <AccessPreview inventory={inventory} role={choice.value} />
+      )}
+    </div>
   );
 }
 type Profile = Person & {
@@ -491,8 +656,8 @@ function MemberInvitationControls({
   done: () => void;
 }) {
   const { notify } = useAccount();
-  const [role, choose] = useState('editor');
-  const options = useMemberRoleOptions();
+  const [choice, choose] = useState<AccessChoice>(defaultAccessChoice);
+  const [adjusting, adjust] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -503,7 +668,7 @@ function MemberInvitationControls({
         Studio access requires an active profile with an email address.
       </p>
     );
-  if (invitation) {
+  if (invitation && invitation.status !== 'revoked' && !adjusting) {
     const delivery =
       invitation.delivery === 'sent'
         ? 'Accepted by the email provider'
@@ -513,7 +678,8 @@ function MemberInvitationControls({
     return (
       <div className="grid gap-2 text-sm">
         <p>
-          {invitation.email} · {invitation.role} · {invitation.status}
+          {invitation.email} ·{' '}
+          {invitation.roleName ?? builtInRoleNames[invitation.role]}
         </p>
         <p>
           {delivery} · Expires {new Date(invitation.expiresAt).toLocaleString()}
@@ -557,6 +723,16 @@ function MemberInvitationControls({
             {error}
           </p>
         )}
+        <Button
+          type="button"
+          disabled={
+            busy ||
+            invitation.email.toLowerCase() !== member.email.trim().toLowerCase()
+          }
+          onClick={() => adjust(true)}
+        >
+          Change invitation role
+        </Button>
         <Link className="underline" to="/team">
           Manage invitation
         </Link>
@@ -565,27 +741,38 @@ function MemberInvitationControls({
   }
   return (
     <div className="grid gap-2">
-      <Select
-        aria-label="Studio access role"
-        value={role}
-        onValueChange={choose}
-      >
-        {options.map(({ value, label }) => (
-          <Option key={value} value={value}>
-            {label}
-          </Option>
-        ))}
-      </Select>
-      <Button
-        type="button"
-        className="btn primary justify-self-start"
-        onClick={() => setConfirm(true)}
-      >
-        Enable Studio access
-      </Button>
+      {adjusting && (
+        <p className="text-sm text-muted">
+          Changing the role sends a new invitation and retires the previous
+          link.
+        </p>
+      )}
+      <AccessRoleField
+        choice={choice}
+        change={choose}
+        memberType={member.type}
+        responsibilities={[member.studioRole ?? '', ...memberSkills(member)]}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          className="btn primary"
+          disabled={!readyToInvite(choice)}
+          onClick={() => setConfirm(true)}
+        >
+          {adjusting ? 'Review and replace invitation' : 'Enable Studio access'}
+        </Button>
+        {adjusting && (
+          <Button type="button" onClick={() => adjust(false)}>
+            Back to invitation
+          </Button>
+        )}
+      </div>
       {confirm && (
         <PasswordConfirmation
-          title="Enable Studio access"
+          title={
+            adjusting ? 'Replace Studio invitation' : 'Enable Studio access'
+          }
           onClose={() => {
             setConfirm(false);
             done();
@@ -593,8 +780,16 @@ function MemberInvitationControls({
           onConfirm={async (currentPassword) => {
             const result = await studioRequest<{ status: string }>(
               'members/' + member.id + '/access',
-              { ...accessRoleInput(role), currentPassword },
-            );
+              {
+                ...accessRoleInput(choice),
+                currentPassword,
+                ...(adjusting && { invitationId: invitation?.id }),
+              },
+            ).catch((error: unknown) => {
+              done();
+              throw error;
+            });
+            adjust(false);
             notify({
               kind: 'success',
               text:
@@ -617,13 +812,20 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
   if (current?.role === 'custom')
     return (
       <p>
-        {current.email} · Custom access role · {current.status ?? 'active'}
+        {current.email} · {current.roleName ?? builtInRoleNames[current.role]} ·{' '}
+        {current.status === 'active' || !current.status
+          ? 'Activated'
+          : current.status}
       </p>
     );
   if (current?.role === 'editor')
     return (
       <p>
-        {current.email} · Editor · {current.status ?? 'active'} ·{' '}
+        {current.email} · Team Member ·{' '}
+        {current.status === 'active' || !current.status
+          ? 'Activated'
+          : current.status}{' '}
+        ·{' '}
         <Link className="underline" to="/team">
           Manage access
         </Link>
@@ -633,7 +835,11 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
     <div className="grid gap-2">
       {current ? (
         <p>
-          {current.email} · {current.role} · {current.status ?? 'active'}
+          {current.email} · {current.roleName ?? builtInRoleNames[current.role]}{' '}
+          ·{' '}
+          {current.status === 'active' || !current.status
+            ? 'Activated'
+            : current.status}
         </p>
       ) : error ? (
         <State error={error} reload={reload} />
@@ -663,7 +869,9 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
         {current ? 'Unlink account' : 'Link account'}
       </Button>
       <p className="text-xs text-muted">
-        Linking keeps login permissions unchanged. Manage Editor access in{' '}
+        Verify this person’s identity before linking. A link determines whose
+        work and payments the account can see. Changing it signs the account
+        out. Manage roles in{' '}
         <Link to="/team" className="underline">
           Team & Access
         </Link>
@@ -681,7 +889,14 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
             });
             done();
           }}
-        />
+        >
+          <p>
+            {current?.email || email} · {member.name}
+          </p>
+          <p>
+            Past links remain protected against self-approval and self-payment.
+          </p>
+        </PasswordConfirmation>
       )}
     </div>
   );
@@ -806,14 +1021,25 @@ export function MemberProfile() {
             </dl>
           </Panel>
           {role === 'owner' && (
-            <Panel title="Studio account">
+            <Panel title="Studio account" className="lg:col-span-2">
               {m.account ? (
                 <div className="stack">
                   <AccountLink member={m} done={reload} />
+                  {m.account.role === 'owner' && (
+                    <details>
+                      <summary>Review Owner access</summary>
+                      <p>
+                        Owner includes studio management and editing. Another
+                        manager reviews your own work.
+                      </p>
+                      <AccessPreview role="owner" inventory={[]} />
+                    </details>
+                  )}
                   {m.account.role !== 'owner' && (
                     <details>
-                      <summary>Assign custom role</summary>
+                      <summary>Manage access role</summary>
                       <AssignAccessRole
+                        currentRole={m.account.role}
                         key={m.account.accessRoleId}
                         email={m.account.email}
                         current={m.account.accessRoleId}
@@ -821,6 +1047,21 @@ export function MemberProfile() {
                       />
                     </details>
                   )}
+                </div>
+              ) : m.invitation ? (
+                <div className="stack">
+                  <p role="status" className="font-semibold">
+                    {m.invitation.status === 'expired'
+                      ? 'Invitation expired'
+                      : m.invitation.status === 'revoked'
+                        ? 'Invitation revoked'
+                        : 'Invitation pending'}
+                  </p>
+                  <MemberInvitationControls
+                    key={m.invitation.id}
+                    member={m}
+                    done={reload}
+                  />
                 </div>
               ) : (
                 <details>
@@ -946,6 +1187,9 @@ function MemberForm({
 }) {
   const { refresh, role } = useStudio();
   const [enableAccess, setEnableAccess] = useState(false);
+  const [accessChoice, setAccessChoice] =
+    useState<AccessChoice>(defaultAccessChoice);
+  const [memberType, setMemberType] = useState(m?.type ?? 'Freelancer');
   const [name, setName] = useState(m?.name || '');
   const [photo, setPhoto] = useState<string>();
   const { notify, session } = useAccount();
@@ -1004,7 +1248,7 @@ function MemberForm({
           const access = await studioRequest<{ status: string }>(
             'members/' + result.id + '/access',
             {
-              ...accessRoleInput(value('accessRole')),
+              ...accessRoleInput(accessChoice),
               currentPassword: f.get('accessPassword'),
             },
           );
@@ -1108,7 +1352,11 @@ function MemberForm({
                 />
               </Field>
               <Field label="Member type">
-                <Select name="type" defaultValue={m?.type || 'Freelancer'}>
+                <Select
+                  name="type"
+                  value={memberType}
+                  onValueChange={setMemberType}
+                >
                   {types.map((t) => (
                     <Option key={t}>{t}</Option>
                   ))}
@@ -1253,7 +1501,16 @@ function MemberForm({
             </label>
             {enableAccess && (
               <>
-                <AccessRoleField />
+                <AccessRoleField
+                  choice={accessChoice}
+                  change={setAccessChoice}
+                  memberType={memberType}
+                  responsibilities={[
+                    professional.studioRole,
+                    ...professional.roles,
+                    ...professional.skills,
+                  ]}
+                />
                 <Field label="Your current password">
                   <Input
                     name="accessPassword"
@@ -1278,7 +1535,12 @@ function MemberForm({
         )}
         <DialogActions>
           <Button
-            disabled={busy || processing || updating}
+            disabled={
+              busy ||
+              processing ||
+              updating ||
+              (enableAccess && !readyToInvite(accessChoice))
+            }
             className="btn primary"
           >
             {busy ? 'Saving…' : m ? 'Save changes' : 'Save member'}

@@ -25,6 +25,8 @@ import WorkspaceIcon from './WorkspaceIcon';
 import { studioModule } from './studioContext';
 import {
   customHome,
+  studioNavigation,
+  studioNavigationGroups,
   hasNativeAccess,
   type AccessGrants,
 } from '../data/accessRoles';
@@ -38,47 +40,6 @@ function NavIcon({ path }: { path: string }) {
     />
   ) : null;
 }
-
-const groups = [
-  { label: 'Overview', links: [['Dashboard', '/dashboard']] },
-  { label: 'Website', links: [['Website photos', '/media']] },
-  {
-    label: 'Clients & bookings',
-    links: [
-      ['Enquiries', '/enquiries'],
-      ['Clients', '/clients'],
-      ['Estimates', '/estimates'],
-      ['Bookings', '/bookings'],
-    ],
-  },
-  {
-    label: 'Shoot work',
-    links: [
-      ['Calendar', '/calendar'],
-      ['Work Assignments', '/assignments'],
-      ['Editing & Delivery', '/delivery'],
-      ['Team Members', '/team-members'],
-    ],
-  },
-  {
-    label: 'Accounts',
-    links: [
-      ['Payments', '/payments'],
-      ['Document register', '/documents'],
-      ['Team Payments', '/team-payments'],
-      ['Expenses', '/expenses'],
-      ['Profit & Loss', '/profit-loss'],
-    ],
-  },
-  {
-    label: 'Administration',
-    links: [
-      ['Team & Access', '/team'],
-      ['Activity Log', '/activity-log'],
-      ['Settings', '/settings'],
-    ],
-  },
-];
 
 function Navigation({
   linked,
@@ -95,86 +56,45 @@ function Navigation({
   access?: AccessGrants;
   onNavigate?: () => void;
 }) {
-  const availableGroups = owner
-    ? groups
-    : groups
-        .filter((group) => group.label !== 'Website')
-        .map((group) =>
-          group.label === 'Administration'
-            ? {
-                ...group,
-                links: group.links.filter(([, to]) => to === '/team'),
-              }
-            : group,
-        );
-  const sections = access
-    ? groups
-        .map((group) => ({
-          ...group,
-          links: group.links.filter(([, path]) =>
-            hasNativeAccess(access, path),
-          ),
-        }))
-        .filter((group) => group.links.length)
-    : editor
-      ? [
-          {
-            label: 'Shoot work',
-            links: [
-              ...(linked ? [['My shoots', '/my-shoots']] : []),
-              ['Editing & Delivery', '/delivery'],
-            ],
-          },
-        ]
-      : portfolioEditor
-        ? groups.filter((group) => group.label === 'Website')
-        : availableGroups;
+  const sections = studioNavigation(
+    owner
+      ? 'owner'
+      : editor
+        ? 'editor'
+        : portfolioEditor
+          ? 'portfolio-editor'
+          : access
+            ? 'custom'
+            : 'manager',
+    access,
+    linked,
+  );
   return (
     <nav aria-label="Studio navigation" className="grid gap-4">
       {sections.map(({ label, links }) => (
         <div key={label}>
-          {label !== 'Overview' && (
+          {label !== 'Overview' && label !== 'Account' && (
             <h2 className="eyebrow mb-2 px-3">{label}</h2>
           )}
           <ul className="space-y-0.5">
-            {links
-              .filter(
-                ([, to]) =>
-                  owner ||
-                  to !== '/team-payments' ||
-                  hasNativeAccess(access, to),
-              )
-              .map(([title, to]) => (
-                <li key={to}>
-                  <NavLink
-                    to={to}
-                    data-tone={studioModule(to)?.tone}
-                    className={({ isActive }) =>
-                      'studio-nav-link' + (isActive ? ' is-active' : '')
-                    }
-                    onClick={onNavigate}
-                  >
-                    <NavIcon path={to} />
-                    {title}
-                  </NavLink>
-                </li>
-              ))}
+            {links.map(([title, to]) => (
+              <li key={to}>
+                <NavLink
+                  to={to}
+                  data-tone={studioModule(to)?.tone}
+                  className={({ isActive }) =>
+                    'studio-nav-link' + (isActive ? ' is-active' : '')
+                  }
+                  onClick={onNavigate}
+                >
+                  <NavIcon path={to} />
+                  {title}
+                </NavLink>
+              </li>
+            ))}
           </ul>
         </div>
       ))}
-      {!owner && (
-        <NavLink
-          to="/settings"
-          data-tone="neutral"
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            'studio-nav-link' + (isActive ? ' is-active' : '')
-          }
-        >
-          <NavIcon path="/settings" />
-          Settings
-        </NavLink>
-      )}
     </nav>
   );
 }
@@ -310,7 +230,7 @@ export default function Layout({
     return () => desktop.removeEventListener('change', closeOnDesktop);
   }, []);
 
-  const section = groups.find((group) =>
+  const section = studioNavigationGroups.find((group) =>
     group.links.some(
       ([, path]) =>
         (owner ||

@@ -4,11 +4,13 @@ import { Button, Input } from './controls/Fields';
 
 export default function PasswordConfirmation({
   title,
+  children,
   revokeSessions = false,
   onClose,
   onConfirm,
 }: {
   title: string;
+  children?: React.ReactNode;
   revokeSessions?: boolean;
   onClose: () => void;
   onConfirm: (password: string) => Promise<unknown>;
@@ -51,6 +53,7 @@ export default function PasswordConfirmation({
       }
     >
       <form className="stack" onSubmit={submit}>
+        {children}
         <Field
           label="Current password"
           description={

@@ -6,10 +6,19 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import { studioRequest } from '../data/api';
+import { studioRequest, StudioRequestError } from '../data/api';
 import { dateLabel, money, type Client } from '../data/model';
-import { Button } from '../components/controls/Fields';
-import { Action, Heading, Panel, Rows, csv } from '../components/ui';
+import { Button, Input, Textarea } from '../components/controls/Fields';
+import {
+  Action,
+  Dialog,
+  DialogActions,
+  Field,
+  Heading,
+  Panel,
+  Rows,
+  csv,
+} from '../components/ui';
 import { useClientRead } from './Clients';
 import { Billing, type ClientLedger } from './Billing';
 import { JobLinks } from './Editing';
@@ -60,6 +69,7 @@ async function readProfile(path: string, signal: AbortSignal) {
   return data;
 }
 type Contact = {
+  revision: number;
   client: Pick<Client, 'id' | 'name'> &
     Partial<Pick<Client, 'phone' | 'address'>>;
 };
@@ -69,7 +79,10 @@ const readContact = (path: string, signal: AbortSignal) =>
 function ContactDetails({ verified }: { verified: boolean }) {
   const { id } = useParams();
   const { state } = useLocation();
-  const { data, status, pending } = useClientRead(
+  const { session } = useAccount();
+  const canEdit =
+    session.access?.clients?.scope === 'all' && session.access.clients.contact;
+  const { data, status, reload } = useClientRead(
     'clients/' + encodeURIComponent(id ?? ''),
     verified,
     readContact,
@@ -83,9 +96,13 @@ function ContactDetails({ verified }: { verified: boolean }) {
       >
         ← Back to Clients
       </Link>
-      {!pending && data && (
+      {data && (
         <>
-          <Heading title={data.client.name} eyebrow="Client Directory" />
+          <Heading
+            title={data.client.name}
+            eyebrow="Client Directory"
+            actions={canEdit && <EditContact record={data} reload={reload} />}
+          />
           {(data.client.phone || data.client.address) && (
             <Panel title="Contact details">
               {data.client.phone && <p>{data.client.phone}</p>}
@@ -95,6 +112,119 @@ function ContactDetails({ verified }: { verified: boolean }) {
         </>
       )}
       {status}
+    </>
+  );
+}
+
+function EditContact({
+  record,
+  reload,
+}: {
+  record: Contact;
+  reload: () => void;
+}) {
+  const [draft, edit] = useState<Pick<Client, 'name' | 'phone' | 'address'>>();
+  const [busy, save] = useState(false);
+  const [error, fail] = useState('');
+  const request = useRef({ body: '', id: '' });
+  const { client } = record;
+  return (
+    <>
+      <Button
+        type="button"
+        onClick={() => {
+          fail('');
+          request.current = { body: '', id: '' };
+          edit({
+            name: client.name,
+            phone: client.phone ?? '',
+            address: client.address ?? '',
+          });
+        }}
+      >
+        Edit contact details
+      </Button>
+      {draft && (
+        <Dialog
+          title="Edit contact details"
+          busy={busy}
+          onClose={() => edit(undefined)}
+        >
+          <form
+            className="stack"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (busy) return;
+              const command = {
+                type: 'client.updateContact',
+                id: client.id,
+                contact: draft,
+              };
+              const body = JSON.stringify(command);
+              if (request.current.body !== body)
+                request.current = { body, id: crypto.randomUUID() };
+              save(true);
+              fail('');
+              try {
+                await studioRequest('commands?response=receipt', {
+                  command,
+                  requestId: request.current.id,
+                  revision: record.revision,
+                });
+                edit(undefined);
+                reload();
+              } catch (cause) {
+                if (cause instanceof StudioRequestError && cause.status === 409)
+                  reload();
+                fail(
+                  cause instanceof Error
+                    ? cause.message
+                    : 'Unable to update contact details.',
+                );
+              } finally {
+                save(false);
+              }
+            }}
+          >
+            <Field label="Client name">
+              <Input
+                required
+                value={draft.name}
+                onChange={(event) =>
+                  edit({ ...draft, name: event.target.value })
+                }
+              />
+            </Field>
+            <Field label="Mobile number">
+              <Input
+                type="tel"
+                value={draft.phone}
+                onChange={(event) =>
+                  edit({ ...draft, phone: event.target.value })
+                }
+              />
+            </Field>
+            <Field label="Address">
+              <Textarea
+                value={draft.address}
+                onChange={(event) =>
+                  edit({ ...draft, address: event.target.value })
+                }
+              />
+            </Field>
+            {error && (
+              <p role="alert" className="text-danger">
+                {error}
+              </p>
+            )}
+            <DialogActions>
+              <Button className="btn primary" disabled={busy}>
+                Save contact
+              </Button>
+            </DialogActions>
+          </form>
+        </Dialog>
+      )}
     </>
   );
 }
@@ -232,9 +362,12 @@ function FullClientProfile({ verified }: { verified: boolean }) {
         eyebrow="Client Record"
         title={c.name}
         actions={
-          <Action to={'/estimates/new?client=' + c.id} primary>
-            New Booking for Client
-          </Action>
+          <>
+            <EditContact record={data} reload={reload} />
+            <Action to={'/estimates/new?client=' + c.id} primary>
+              New Booking for Client
+            </Action>
+          </>
         }
       />
       <JobLinks clientId={c.id} linked={data.jobs} />

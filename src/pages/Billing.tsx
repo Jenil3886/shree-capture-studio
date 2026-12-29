@@ -767,14 +767,17 @@ function Edit({
         )}
         {(type === 'reverse' || type === 'release') && (
           <>
-            {type === 'reverse' && (
-              <Field label="Type">
-                <Select name="kind" defaultValue="Correction">
-                  <Option>Correction</Option>
-                  <Option>Refund</Option>
-                </Select>
-              </Field>
-            )}
+            {type === 'reverse' &&
+              (session.role === 'custom' ? (
+                <input type="hidden" name="kind" value="Refund" />
+              ) : (
+                <Field label="Type">
+                  <Select name="kind" defaultValue="Correction">
+                    <Option>Correction</Option>
+                    <Option>Refund</Option>
+                  </Select>
+                </Field>
+              ))}
             <Field label="Original allocation">
               <Select
                 name="split"
@@ -943,6 +946,8 @@ export function Billing({
         return grant.create === true;
       case 'allocate':
         return grant.allocate === true;
+      case 'reverse':
+        return grant.refund === true;
       case 'agreement':
       case 'adjust':
       case 'draft':
@@ -1280,14 +1285,21 @@ export function Billing({
         price(visibleAmount(r)),
         <div className="actions">
           {r.available > 0 && pick({ type: 'allocate', r })}
-          {owner && r.kind === 'Payment' && r.left > 0 && (
-            <>
-              {pick({ type: 'reverse', r }, 'Correct / refund')}
-              {remainingSplits(l, r).some(
-                (s) => lookup(s.project)?.kind === 'Editing',
-              ) && pick({ type: 'release', r })}
-            </>
-          )}
+          {(owner || (role === 'custom' && canPerform('reverse'))) &&
+            r.kind === 'Payment' &&
+            r.left > 0 && (
+              <>
+                {pick(
+                  { type: 'reverse', r },
+                  role === 'custom' ? 'Record refund' : 'Correct / refund',
+                )}
+                {owner &&
+                  remainingSplits(l, r).some(
+                    (s) => lookup(s.project)?.kind === 'Editing',
+                  ) &&
+                  pick({ type: 'release', r })}
+              </>
+            )}
         </div>,
       ])}
     />
@@ -1534,11 +1546,11 @@ export function Billing({
             price(account?.totals.visible ?? sum(payments.map(visibleAmount)))
           }
           action={
-            main ? (
+            role === 'custom' && !grant?.export ? undefined : main ? (
               <ExportPages<History>
                 disabled={loading}
                 name="payments"
-                url={historyUrl}
+                url={role === 'custom' ? historyUrl + '&export=1' : historyUrl}
                 head={['Date', 'Type', 'Receipt', 'Method', 'Amount']}
                 read={(data) => ({
                   total: data.count,

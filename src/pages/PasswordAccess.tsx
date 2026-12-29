@@ -1,3 +1,4 @@
+import { builtInRoleNames } from '../data/accessRoles';
 import { Button } from '../components/controls/Fields';
 import { AccessField, PasswordVisibility } from '../components/AccessField';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -196,6 +197,7 @@ export function SetAccessPassword({
     error?: string;
     invalid?: boolean;
     role?: string;
+    roleName?: string;
     email?: string;
   }>();
   const [invitedRole, setInvitedRole] = useState<string>();
@@ -218,14 +220,17 @@ export function SetAccessPassword({
   useEffect(() => {
     if (!token || completed) return;
     const controller = new AbortController();
-    void studioRequest<{ role?: string; email?: string } | undefined>(
-      requestApi(purpose, 'verify'),
-      { token },
-      controller.signal,
-    )
+    void studioRequest<
+      { role?: string; roleName?: string; email?: string } | undefined
+    >(requestApi(purpose, 'verify'), { token }, controller.signal)
       .then((details) => {
         if (!controller.signal.aborted) {
-          setCheck({ token, role: details?.role, email: details?.email });
+          setCheck({
+            token,
+            role: details?.role,
+            roleName: details?.roleName,
+            email: details?.email,
+          });
           if (purpose === 'invite') setInvitedRole(details?.role);
         }
       })
@@ -383,15 +388,23 @@ export function SetAccessPassword({
       {currentCheck && !currentCheck.error && (
         <form className="stack" onSubmit={submit}>
           {purpose === 'invite' && (
-            <label>
-              Email address
-              <input
-                className="input"
-                readOnly
-                autoComplete="username"
-                value={currentCheck.email ?? ''}
-              />
-            </label>
+            <>
+              {currentCheck.role && (
+                <p className="text-sm text-muted">
+                  Studio access ·{' '}
+                  {currentCheck.roleName ?? builtInRoleNames[currentCheck.role]}
+                </p>
+              )}
+              <label>
+                Email address
+                <input
+                  className="input"
+                  readOnly
+                  autoComplete="username"
+                  value={currentCheck.email ?? ''}
+                />
+              </label>
+            </>
           )}
           <AccessField
             label="New password"

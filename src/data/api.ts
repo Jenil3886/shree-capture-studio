@@ -32,7 +32,9 @@ export function studioRequest<T>(
         !path.endsWith('?view=preview'),
       timeout:
         path.endsWith('/request') ||
-        (body && path.startsWith('team/invitations'))
+        (body &&
+          (path.startsWith('team/invitations') ||
+            /^members\/[^/]+\/access$/.test(path)))
           ? 45_000
           : 8_000,
     },
@@ -62,6 +64,7 @@ export interface OwnerSession {
   photo?: string;
   role: 'owner' | 'manager' | 'editor' | 'portfolio-editor' | 'custom';
   access?: AccessGrants;
+  roleName?: string;
   permissions?: string[];
   expiresAt: string;
 }

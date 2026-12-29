@@ -1,3 +1,4 @@
+import { builtInRoleNames } from '../data/accessRoles';
 import SettingsFooter from './SettingsFooter';
 import { useRef, useState } from 'react';
 import { useAccount } from '../data/account';
@@ -59,7 +60,7 @@ export default function PersonalProfile() {
   const dirty = (Object.keys(original) as (keyof typeof original)[]).some(
     (key) => values[key] !== original[key],
   );
-  const role = session.role.replaceAll('-', ' ');
+  const role = session.roleName ?? builtInRoleNames[session.role];
   const phone = mobile.replace(/[ ()-]/g, '');
   const badPhone = !!mobile.trim() && !/^\+[1-9]\d{7,14}$/.test(phone);
   const badTitle = /[\p{Cc}\p{Cf}]/u.test(designation);
@@ -263,10 +264,7 @@ export default function PersonalProfile() {
           </h3>
           <dl className="profile-grid">
             <Detail label="Designation" value={designation} />
-            <Detail
-              label="Account role"
-              value={role.charAt(0).toUpperCase() + role.slice(1)}
-            />
+            <Detail label="Account role" value={role} />
             <Detail label="About me" value={about} wide />
           </dl>
         </section>

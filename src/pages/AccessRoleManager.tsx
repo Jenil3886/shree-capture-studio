@@ -1,60 +1,21 @@
-import { useState, type FormEvent } from 'react';
 import {
-  Button,
-  Checkbox,
-  Input,
-  Textarea,
-} from '../components/controls/Fields';
+  IndividualAccess,
+  type Personal,
+} from '../components/IndividualAccess';
+import { useState, type FormEvent } from 'react';
+import { Button, Input, Textarea } from '../components/controls/Fields';
 import PasswordConfirmation from '../components/PasswordConfirmation';
 import { Dialog, DialogActions, Field, Panel } from '../components/ui';
 import { studioRequest } from '../data/api';
 import {
-  hasNativeAccess,
+  builtInRoleNames,
   useAccessDirectory,
   type AccessDefinition,
-  type AccessDirectory,
-  accessActions,
-  type AccessGrants,
-  type AccessScope,
 } from '../data/accessRoles';
-
-const labels: Record<AccessScope, string> = {
-  none: 'No access',
-  own: 'Own records',
-  assigned: 'Assigned projects and work',
-  all: 'All authorized records',
-};
-type PermissionModule = AccessDirectory['inventory'][number];
-function actionAllowed(
-  module: PermissionModule,
-  scope: AccessScope,
-  action: NonNullable<PermissionModule['actions']>[number],
-) {
-  return (action.scopes ?? [module.scopes[0]]).includes(scope);
-}
-
-const groups = [
-  { title: 'Workspace', keys: ['dashboard', 'media'] },
-  {
-    title: 'Clients & bookings',
-    keys: ['enquiries', 'clients', 'estimates', 'bookings'],
-  },
-  {
-    title: 'Shoot work',
-    keys: ['calendar', 'assignments', 'delivery', 'members'],
-  },
-  {
-    title: 'Accounts',
-    keys: ['payments', 'documents', 'team-payments', 'expenses', 'profit-loss'],
-  },
-  { title: 'Administration', keys: ['activity-log'] },
-];
-const builtInNames: Record<string, string> = {
-  owner: 'Owner',
-  manager: 'Admin',
-  editor: 'Team Member',
-  'portfolio-editor': 'Portfolio Editor',
-};
+import {
+  AccessPreview,
+  PermissionMatrix,
+} from '../components/AccessPermissions';
 
 type Draft = Pick<
   AccessDefinition,
@@ -71,30 +32,56 @@ const empty = (kind: Draft['kind']): Draft => ({
 export function AssignAccessRole({
   email,
   current,
+  currentRole,
   done,
 }: {
   email: string;
   current?: string;
+  currentRole: string;
   done: () => void;
 }) {
   const directory = useAccessDirectory(true);
+  const [personal, customize] = useState<Personal>();
   const [selection, select] = useState(current ?? '');
   const [confirm, setConfirm] = useState(false);
   const roles =
     directory.data?.roles.filter(
-      (role) => role.kind === 'role' && !role.archived,
+      (role) =>
+        role.kind === 'role' &&
+        !role.archived &&
+        (!role.protected || role._id === current),
     ) ?? [];
+  const templates =
+    directory.data?.templates?.filter(({ id }) => id !== 'custom') ?? [];
+  const selectedRole = roles.find(({ _id }) => _id === selection);
+  const selectedTemplate = templates.find(
+    ({ id }) => 'template/' + id === selection,
+  );
+  const snapshot = selectedRole?.personal;
+  const reconnect =
+    snapshot?.base && !snapshot.liveId
+      ? roles.find((r) => !r.protected && r._id === snapshot.baseId)
+      : undefined;
+  const source = selectedRole ?? selectedTemplate;
   return (
     <div className="stack">
-      <Field label="Custom access role">
+      <Field label="Access role or template">
         <select
           className="input"
           value={selection}
-          onChange={(event) => select(event.target.value)}
+          onChange={(event) => {
+            customize(undefined);
+            select(event.target.value);
+          }}
         >
           <option value="">
             {current ? 'Restore built-in Team Member access' : 'Choose a role'}
           </option>
+          {templates.map((template) => (
+            <option key={template.id} value={'template/' + template.id}>
+              {template.name} template
+            </option>
+          ))}
           {roles.map((role) => (
             <option key={role._id} value={role._id}>
               {role.name}
@@ -103,10 +90,45 @@ export function AssignAccessRole({
         </select>
       </Field>
       {directory.error && <p role="alert">{directory.error}</p>}
+      {reconnect && snapshot && (
+        <Button
+          type="button"
+          onClick={() => {
+            select(reconnect._id);
+            customize({
+              baseId: reconnect._id,
+              revision: reconnect.revision,
+              templates: snapshot.templates,
+              overrides: snapshot.overrides,
+            });
+          }}
+        >
+          Review shared role with existing individual choices
+        </Button>
+      )}
+      {source && directory.data && (
+        <IndividualAccess
+          key={selection}
+          source={source}
+          directory={directory.data}
+          value={personal}
+          change={customize}
+        />
+      )}
+      {!selection && (
+        <AccessPreview
+          inventory={directory.data?.inventory ?? []}
+          role={current ? 'editor' : currentRole}
+        />
+      )}
       <Button
         type="button"
         className="btn"
-        disabled={directory.loading || selection === (current ?? '')}
+        disabled={
+          directory.loading ||
+          !!directory.error ||
+          (!personal && selection === (current ?? ''))
+        }
         onClick={() => setConfirm(true)}
       >
         Change access role
@@ -118,7 +140,17 @@ export function AssignAccessRole({
           onConfirm={async (currentPassword) => {
             await studioRequest(
               'team/access-roles/assign/' + encodeURIComponent(email),
-              { currentPassword, roleId: selection || null },
+              {
+                currentPassword,
+                ...(personal
+                  ? { personal }
+                  : selectedTemplate
+                    ? { templateId: selectedTemplate.id }
+                    : {
+                        roleId: selection || null,
+                        roleRevision: selectedRole?.revision,
+                      }),
+              },
             );
             done();
           }}
@@ -128,83 +160,91 @@ export function AssignAccessRole({
   );
 }
 
+type Impact = {
+  people: {
+    id: string;
+    email: string;
+    name?: string;
+    lost: string[];
+    gained: string[];
+    retained: string[];
+    changed: boolean;
+  }[];
+  pending: string[];
+  token: string;
+};
 export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
   const directory = useAccessDirectory(true);
   const [draft, setDraft] = useState<Draft>();
   const [initial, setInitial] = useState<Draft>();
-  const [query, setQuery] = useState('');
-  const [permissionFilter, setPermissionFilter] = useState('all');
+  const [source, setSource] = useState('');
+  const [builtIn, setBuiltIn] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [reviewing, setReviewing] = useState(false);
   const [confirmation, setConfirmation] = useState<{
+    impact?: Impact;
     title: string;
     run: (password: string) => Promise<void>;
   }>();
   const inventory = directory.data?.inventory ?? [];
   const definitions =
-    directory.data?.roles.filter((entry) => entry.kind === kind) ?? [];
+    directory.data?.roles.filter(
+      (entry) => entry.kind === kind && !entry.personal,
+    ) ?? [];
   const presets =
     directory.data?.roles.filter(
       (entry) => entry.kind === 'preset' && !entry.archived,
     ) ?? [];
   const title = kind === 'role' ? 'Roles' : 'Permission presets';
+  const templates = directory.data?.templates ?? [];
+  const sources = [
+    ...templates.map((template) => ({
+      ...template,
+      value: 'template/' + template.id,
+    })),
+    ...presets.map((preset) => ({ ...preset, value: 'preset/' + preset._id })),
+  ];
   function open(item: Draft) {
-    setQuery('');
-    setPermissionFilter('all');
+    setReviewError('');
+    setSource('');
     setInitial(item);
     setDraft(item);
   }
-  function update(grants: AccessGrants) {
-    setDraft((current) => current && { ...current, grants });
-  }
-  const selectedCount = Object.values(draft?.grants ?? {}).reduce(
-    (total, grant) =>
-      total +
-      (grant.scope === 'none'
-        ? 0
-        : 1 +
-          Number(grant.export) +
-          accessActions.filter((key) => grant[key] === true).length),
-    0,
-  );
-  const term = query.trim().toLowerCase();
-  const matches = inventory.filter(
-    (module) =>
-      [
-        module.label,
-        module.detail,
-        ...(module.actions ?? []).map((action) => action.label),
-      ]
-        .join(' ')
-        .toLowerCase()
-        .includes(term) &&
-      (permissionFilter !== 'selected' ||
-        (draft?.grants[module.key]?.scope ?? 'none') !== 'none') &&
-      (permissionFilter !== 'financial' ||
-        ['expenses', 'payments', 'team-payments', 'profit-loss'].includes(
-          module.key,
-        )),
-  );
-  const grouped = groups.map(({ title, keys }) => ({
-    title,
-    modules: matches.filter((module) => keys.includes(module.key)),
-  }));
-  const otherModules = matches.filter(
-    (module) => !groups.some(({ keys }) => keys.includes(module.key)),
-  );
-  if (otherModules.length)
-    grouped.push({ title: 'Other modules', modules: otherModules });
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const applied = sources.find(({ value }) => value === source);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft) return;
+    if (!draft || reviewing) return;
+    let impact: Impact | undefined;
+    setReviewError('');
+    if (draft._id && draft.kind === 'role') {
+      setReviewing(true);
+      const { _id, ...fields } = draft;
+      try {
+        impact = await studioRequest<Impact>(
+          'team/access-roles/' + _id + '/impact',
+          fields,
+        );
+      } catch (e) {
+        setReviewError(
+          e instanceof Error ? e.message : 'Could not review this role.',
+        );
+        return;
+      } finally {
+        setReviewing(false);
+      }
+    }
     setConfirmation({
+      impact,
       title:
         draft._id && draft.kind === 'role'
-          ? 'Save role and sign out its members'
+          ? 'Review shared role changes'
           : 'Save access definition',
       run: async (currentPassword) => {
         const { _id, ...definition } = draft;
         await studioRequest(
           'team/access-roles/' + (_id || 'new'),
-          { ...definition, currentPassword },
+          { ...definition, currentPassword, reviewToken: impact?.token },
           undefined,
           'PUT',
         );
@@ -218,20 +258,46 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
       {directory.loading && <p role="status">Loading access definitions…</p>}
       {directory.error && <p role="alert">{directory.error}</p>}
       {kind === 'role' && (
-        <details className="border-b border-line pb-3">
-          <summary>Protected built-in roles</summary>
-          <ul>
-            {directory.data?.builtIns.map(({ id, permissions }) => (
-              <li key={id}>
-                <strong>{builtInNames[id] ?? id}</strong>
-                {' · '}
-                {permissions.includes('*')
-                  ? 'Full Owner access'
-                  : permissions.join(', ')}
-              </li>
+        <div className="iam-preview-card stack">
+          <h3>Role templates</h3>
+          <div className="flex flex-wrap gap-2">
+            {templates.map((template) => (
+              <Button
+                type="button"
+                key={template.id}
+                onClick={() => {
+                  open({
+                    kind,
+                    name: template.name,
+                    description: template.description,
+                    grants: template.grants,
+                  });
+                  setSource('template/' + template.id);
+                }}
+              >
+                {template.name}
+              </Button>
             ))}
-          </ul>
-        </details>
+          </div>
+          <details>
+            <summary>Protected built-in roles</summary>
+            <Field label="Review built-in role">
+              <select
+                className="input"
+                value={builtIn}
+                onChange={(event) => setBuiltIn(event.target.value)}
+              >
+                <option value="">Choose a built-in role</option>
+                {directory.data?.builtIns.map(({ id }) => (
+                  <option key={id} value={id}>
+                    {builtInRoleNames[id]}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {builtIn && <AccessPreview inventory={inventory} role={builtIn} />}
+          </details>
+        </div>
       )}
       <Button
         type="button"
@@ -260,12 +326,14 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
                   {role.archived
                     ? 'Archived'
                     : kind === 'role'
-                      ? role.assigned + ' assigned accounts'
+                      ? role.assigned +
+                        ' assigned accounts' +
+                        (role.protected ? ' · Built-in template' : '')
                       : 'Reusable permission set'}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {!role.archived && (
+                {!role.archived && !role.protected && (
                   <Button
                     type="button"
                     onClick={() =>
@@ -290,7 +358,7 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
                 >
                   Duplicate
                 </Button>
-                {!role.archived && (
+                {!role.archived && !role.protected && (
                   <Button
                     type="button"
                     disabled={role.assigned > 0}
@@ -323,271 +391,80 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
           onClose={() => setDraft(undefined)}
         >
           <form className="stack" onSubmit={submit}>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Name">
-                <Input
-                  required
-                  maxLength={80}
-                  value={draft.name}
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                />
-              </Field>
-              <Field label="Description">
-                <Textarea
-                  maxLength={300}
-                  value={draft.description}
-                  onChange={(e) =>
-                    setDraft({ ...draft, description: e.target.value })
-                  }
-                />
-              </Field>
-            </div>
-            {presets.length > 0 && (
-              <Field label="Apply preset">
-                <select
-                  className="input"
-                  value=""
-                  onChange={(event) => {
-                    const preset = presets.find(
-                      (item) => item._id === event.target.value,
-                    );
-                    if (preset) update(preset.grants);
-                  }}
-                >
-                  <option value="">Choose a preset</option>
-                  {presets.map((item) => (
-                    <option key={item._id} value={item._id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                onClick={() =>
-                  update(
-                    Object.fromEntries(
-                      inventory.map((module) => {
-                        const current = draft.grants[module.key]?.scope;
-                        const scope =
-                          current && current !== 'none'
-                            ? current
-                            : module.scopes[0];
-                        return [
-                          module.key,
-                          {
-                            scope,
-                            export:
-                              module.summaryExport !== false ||
-                              module.nativeExport === true,
-                            ...Object.fromEntries(
-                              (module.actions ?? [])
-                                .filter((action) =>
-                                  actionAllowed(module, scope, action),
-                                )
-                                .map((action) => [action.key, true]),
-                            ),
-                          },
-                        ];
-                      }),
-                    ),
-                  )
-                }
-              >
-                Select all modules
-              </Button>
-              <Button type="button" onClick={() => update({})}>
-                Clear all
-              </Button>
-              <Button
-                type="button"
-                onClick={() => {
-                  if (initial) setDraft(initial);
-                }}
-              >
-                Reset
-              </Button>
-              <p className="self-center text-sm text-muted" role="status">
-                {selectedCount}{' '}
-                {selectedCount === 1 ? 'permission' : 'permissions'} selected
-              </p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Search permissions">
-                <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </Field>
-              <Field label="Filter permissions">
-                <select
-                  className="input"
-                  value={permissionFilter}
-                  onChange={(event) => setPermissionFilter(event.target.value)}
-                >
-                  <option value="all">All permissions</option>
-                  <option value="selected">Selected modules</option>
-                  <option value="financial">Financial records</option>
-                </select>
-              </Field>
-            </div>
-            {!matches.length && <p role="status">No matching permissions.</p>}
-            {grouped
-              .filter(({ modules }) => modules.length)
-              .map(({ title: section, modules }) => (
-                <section
-                  key={section}
-                  className="grid gap-3"
-                  aria-label={section}
-                >
-                  <h3 className="text-sm font-semibold text-muted">
-                    {section}
-                  </h3>
-                  <div className="grid items-start gap-3 md:grid-cols-2">
-                    {modules.map((module) => {
-                      const current = draft.grants[module.key] ?? {
-                        scope: 'none',
-                        export: false,
-                      };
-                      const set = (grant: AccessGrants[string]) =>
-                        update({ ...draft.grants, [module.key]: grant });
-                      return (
-                        <fieldset
-                          key={module.key}
-                          className="grid gap-2 rounded-md border border-line p-3"
-                        >
-                          <legend className="px-1 font-semibold">
-                            {module.label}
-                          </legend>
-                          <p className="text-sm text-muted">{module.detail}</p>
-                          {current.scope !== 'none' && (
-                            <p className="text-xs text-muted">
-                              {hasNativeAccess(
-                                draft.grants,
-                                '/' +
-                                  (module.key === 'members'
-                                    ? 'team-members'
-                                    : module.key),
-                              )
-                                ? 'Available in the Studio module'
-                                : 'Native module access requires its view permission'}
-                            </p>
-                          )}
-                          <label className="flex items-center gap-2">
-                            <Checkbox
-                              checked={current.scope !== 'none'}
-                              onChange={(e) =>
-                                set({
-                                  scope: e.target.checked
-                                    ? module.scopes[0]
-                                    : 'none',
-                                  export: false,
-                                })
-                              }
-                            />
-                            View
-                          </label>
-                          <Field label={module.label + ' record scope'}>
-                            <select
-                              className="input"
-                              value={current.scope}
-                              onChange={(e) => {
-                                const scope =
-                                  (
-                                    ['none', ...module.scopes] as AccessScope[]
-                                  ).find((value) => value === e.target.value) ??
-                                  'none';
-                                set({
-                                  scope,
-                                  export: scope !== 'none' && current.export,
-                                  ...Object.fromEntries(
-                                    (module.actions ?? [])
-                                      .filter(
-                                        (action) =>
-                                          current[action.key] &&
-                                          actionAllowed(module, scope, action),
-                                      )
-                                      .map((action) => [action.key, true]),
-                                  ),
-                                });
-                              }}
-                            >
-                              <option value="none">{labels.none}</option>
-                              {module.scopes.map((scope) => (
-                                <option key={scope} value={scope}>
-                                  {labels[scope]}
-                                </option>
-                              ))}
-                            </select>
-                          </Field>
-                          {(module.summaryExport !== false ||
-                            module.nativeExport) && (
-                            <label className="flex items-center gap-2">
-                              <Checkbox
-                                disabled={current.scope === 'none'}
-                                checked={current.export}
-                                onChange={(e) =>
-                                  set({ ...current, export: e.target.checked })
-                                }
-                              />
-                              {module.nativeExport
-                                ? 'Export the financial report'
-                                : 'Export authorized summaries'}
-                            </label>
-                          )}
-                          {module.actions?.map((action) => (
-                            <label
-                              key={action.key}
-                              className="flex items-center gap-2"
-                            >
-                              <Checkbox
-                                disabled={
-                                  !actionAllowed(
-                                    module,
-                                    current.scope,
-                                    action,
-                                  ) ||
-                                  (!!action.requires &&
-                                    current[action.requires] !== true)
-                                }
-                                checked={current[action.key] === true}
-                                onChange={(e) => {
-                                  const enabled = e.target.checked;
-                                  const dependent = enabled
-                                    ? []
-                                    : (module.actions ?? [])
-                                        .filter(
-                                          (item) =>
-                                            item.requires === action.key,
-                                        )
-                                        .map((item) => [item.key, false]);
-                                  set({
-                                    ...current,
-                                    [action.key]: enabled,
-                                    ...Object.fromEntries(dependent),
-                                  });
-                                }}
-                              />
-                              {action.label}
-                            </label>
-                          ))}
-                        </fieldset>
+            {reviewError && <p role="alert">{reviewError}</p>}
+            <fieldset disabled={reviewing} className="stack min-w-0">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Name">
+                  <Input
+                    required
+                    maxLength={80}
+                    value={draft.name}
+                    onChange={(e) =>
+                      setDraft({ ...draft, name: e.target.value })
+                    }
+                  />
+                </Field>
+                <Field label="Description">
+                  <Textarea
+                    maxLength={300}
+                    value={draft.description}
+                    onChange={(e) =>
+                      setDraft({ ...draft, description: e.target.value })
+                    }
+                  />
+                </Field>
+              </div>
+              {!!sources.length && (
+                <Field label="Apply preset or template">
+                  <select
+                    className="input"
+                    value={source}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      const selected = sources.find(
+                        (item) => item.value === value,
                       );
-                    })}
-                  </div>
-                </section>
-              ))}
-            <DialogActions>
-              <Button
-                type="submit"
-                className="btn primary"
-                disabled={directory.loading || !!directory.error}
-              >
-                Save {kind}
-              </Button>
-            </DialogActions>
+                      setSource(value);
+                      if (selected)
+                        setDraft({
+                          ...draft,
+                          grants: selected.grants,
+                          name: draft.name || selected.name,
+                          description:
+                            draft.description || selected.description,
+                        });
+                    }}
+                  >
+                    <option value="">Choose a template or preset</option>
+                    {sources.map((item) => (
+                      <option key={item.value} value={item.value}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <PermissionMatrix
+                inventory={inventory}
+                grants={draft.grants}
+                change={(grants) => setDraft({ ...draft, grants })}
+                reset={() =>
+                  setDraft({
+                    ...draft,
+                    grants: applied?.grants ?? initial?.grants ?? {},
+                  })
+                }
+              />
+              <DialogActions>
+                <Button
+                  type="submit"
+                  className="btn primary"
+                  disabled={directory.loading || !!directory.error}
+                >
+                  Save {kind}
+                </Button>
+              </DialogActions>
+            </fieldset>
           </form>
         </Dialog>
       )}
@@ -596,7 +473,33 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
           title={confirmation.title}
           onClose={() => setConfirmation(undefined)}
           onConfirm={confirmation.run}
-        />
+        >
+          {confirmation.impact && (
+            <section className="stack text-sm [overflow-wrap:anywhere]">
+              <strong>
+                Employees using this role ({confirmation.impact.people.length})
+              </strong>
+              {confirmation.impact.people.map((p) => (
+                <article className="iam-preview-card" key={p.id}>
+                  <strong>{p.name || p.email}</strong>
+                  {p.name && ' (' + p.email + ')'} ·{' '}
+                  {p.changed ? 'Will be signed out' : 'Access unchanged'}
+                  {p.lost.length > 0 && <p>Removed · {p.lost.join(', ')}</p>}
+                  {p.gained.length > 0 && <p>Added · {p.gained.join(', ')}</p>}
+                  {p.retained.length > 0 && (
+                    <p>Kept through other access · {p.retained.join(', ')}</p>
+                  )}
+                </article>
+              ))}
+              {confirmation.impact.pending.length > 0 && (
+                <p>
+                  Invitations to reissue ·{' '}
+                  {confirmation.impact.pending.join(', ')}
+                </p>
+              )}
+            </section>
+          )}
+        </PasswordConfirmation>
       )}
     </Panel>
   );

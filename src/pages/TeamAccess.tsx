@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { studioRequest } from '../data/api';
 import { useAccount } from '../data/account';
 import { useQuery } from '../data/directory';
-import { useAccessDirectory } from '../data/accessRoles';
+import { builtInRoleNames, useAccessDirectory } from '../data/accessRoles';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SearchBox, updateQuery } from '../components/FilterBar';
 import PasswordConfirmation from '../components/PasswordConfirmation';
@@ -19,7 +19,7 @@ const roles = {
   manager: 'Admin',
   editor: 'Team Member',
   'portfolio-editor': 'Portfolio Editor',
-  custom: 'Custom role',
+  custom: builtInRoleNames.custom,
 };
 type Row = {
   email: string;
@@ -362,6 +362,13 @@ export default function TeamAccess() {
                       <td>
                         {(m.accessRoleId && roleNames.get(m.accessRoleId)) ||
                           roles[m.role]}
+                        {(m.role === 'owner' || m.role === 'manager') && (
+                          <small className="block text-muted">
+                            {m.memberId
+                              ? 'Linked team member'
+                              : 'Unlinked · verify identity in Team Members'}
+                          </small>
+                        )}
                       </td>
                       <td>
                         <StatusBadge>
@@ -549,6 +556,7 @@ export default function TeamAccess() {
           onClose={() => setAssign(undefined)}
         >
           <AssignAccessRole
+            currentRole={assign.role}
             email={assign.email}
             current={assign.role === 'custom' ? assign.accessRoleId : undefined}
             done={() => {

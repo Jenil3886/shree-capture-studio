@@ -3,6 +3,8 @@ import { useQuery } from './directory';
 export type AccessScope = 'none' | 'own' | 'assigned' | 'all';
 export const accessActions = [
   'edit',
+  'contact',
+  'refund',
   'plan',
   'allocate',
   'approve',
@@ -44,9 +46,26 @@ export type AccessDefinition = {
   revision: number;
   archived: boolean;
   assigned: number;
+  protected?: boolean;
+  personal?: {
+    liveId?: string;
+    baseId?: string;
+    decisions?: Record<
+      string,
+      { fixedScope: boolean; actions: Record<string, boolean> }
+    >;
+    base?: { name: string; grants: AccessGrants };
+    templates: string[];
+    overrides: AccessGrants;
+  };
 };
 
+export type AccessTemplate = Pick<
+  AccessDefinition,
+  'name' | 'description' | 'grants'
+> & { id: string };
 export type AccessDirectory = {
+  templates: AccessTemplate[];
   roles: AccessDefinition[];
   builtIns: { id: string; permissions: string[] }[];
   inventory: {
@@ -62,6 +81,8 @@ export type AccessDirectory = {
       label: string;
       scopes?: AccessScope[];
       requires?: AccessAction;
+      requiresModule?: string;
+      requiresModuleAction?: AccessAction;
     }[];
   }[];
 };
@@ -193,4 +214,108 @@ export function customHome(grants: AccessGrants | undefined) {
       '/activity-log',
     ].find((path) => hasNativeAccess(grants, path)) ?? '/settings'
   );
+}
+
+export const studioNavigationGroups = [
+  { label: 'Overview', links: [['Dashboard', '/dashboard']] },
+  { label: 'Website', links: [['Website photos', '/media']] },
+  {
+    label: 'Clients & bookings',
+    links: [
+      ['Enquiries', '/enquiries'],
+      ['Clients', '/clients'],
+      ['Estimates', '/estimates'],
+      ['Bookings', '/bookings'],
+    ],
+  },
+  {
+    label: 'Shoot work',
+    links: [
+      ['Calendar', '/calendar'],
+      ['Work Assignments', '/assignments'],
+      ['Editing & Delivery', '/delivery'],
+      ['Team Members', '/team-members'],
+    ],
+  },
+  {
+    label: 'Accounts',
+    links: [
+      ['Payments', '/payments'],
+      ['Document register', '/documents'],
+      ['Team Payments', '/team-payments'],
+      ['Expenses', '/expenses'],
+      ['Profit & Loss', '/profit-loss'],
+    ],
+  },
+  {
+    label: 'Administration',
+    links: [
+      ['Team & Access', '/team'],
+      ['Activity Log', '/activity-log'],
+      ['Settings', '/settings'],
+    ],
+  },
+];
+
+export const builtInRoleNames: Record<string, string> = {
+  owner: 'Owner',
+  manager: 'Admin',
+  editor: 'Team Member',
+  'portfolio-editor': 'Portfolio Editor',
+  custom: 'Custom Role',
+};
+
+export function studioNavigation(
+  role: string,
+  access?: AccessGrants,
+  linked = true,
+) {
+  const groups = studioNavigationGroups;
+  if (role === 'owner') return groups;
+  const sections =
+    role === 'custom'
+      ? groups.map((group) => ({
+          ...group,
+          links: group.links.filter(([, path]) =>
+            hasNativeAccess(access, path),
+          ),
+        }))
+      : role === 'editor'
+        ? [
+            {
+              label: 'Shoot work',
+              links: [
+                ...(linked ? [['My shoots', '/my-shoots']] : []),
+                ['Editing & Delivery', '/delivery'],
+              ],
+            },
+          ]
+        : role === 'portfolio-editor'
+          ? groups.filter((group) => group.label === 'Website')
+          : groups
+              .filter((group) => group.label !== 'Website')
+              .map((group) => ({
+                ...group,
+                links: group.links.filter(
+                  ([, path]) =>
+                    !['/team-payments', '/activity-log', '/settings'].includes(
+                      path,
+                    ),
+                ),
+              }));
+  return [
+    ...sections.filter(({ links }) => links.length),
+    { label: 'Account', links: [['Settings', '/settings']] },
+  ];
+}
+
+export const scopeLabels: Record<AccessScope, string> = {
+  none: 'No access',
+  own: 'Own records',
+  assigned: 'Assigned projects and work',
+  all: 'All records',
+};
+
+export function nativeModulePath(key: string) {
+  return '/' + (key === 'members' ? 'team-members' : key);
 }
