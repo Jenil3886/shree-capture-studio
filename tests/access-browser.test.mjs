@@ -26,6 +26,10 @@ test(
     let setupRequired = false;
     let signedIn = false;
     let mailUnavailable = false;
+    const legacyPassword = 'x'.repeat(7);
+    let minCharacters = 8;
+    let passwordWrites = 0;
+    let policyAvailable = true;
     const session = {
       authenticated: true,
       role: 'owner',
@@ -45,9 +49,24 @@ test(
           : route.fulfill({ status: 401, json: { error: 'Signed out' } });
       if (path === 'access/bootstrap-status')
         return route.fulfill({ json: { setupRequired } });
+      if (path === 'access/password-policy')
+        return policyAvailable
+          ? route.fulfill({ json: { minCharacters, maxBytes: 256 } })
+          : route.fulfill({ status: 404 });
+      if (
+        path.endsWith('/complete') ||
+        path === 'access/invite/accept' ||
+        path === 'password/change'
+      ) {
+        passwordWrites++;
+        return route.fulfill({
+          status: 422,
+          json: { message: 'Server rejected this new password.' },
+        });
+      }
       if (path === 'login') {
         const { password } = route.request().postDataJSON();
-        if (password !== 'test-password')
+        if (password !== legacyPassword)
           return route.fulfill({
             status: 401,
             json: { message: 'Invalid credentials' },
@@ -209,6 +228,34 @@ test(
     await button('Email reset link').click();
     await heading('Check your email');
 
+    async function checkPasswordLimits(title) {
+      const before = passwordWrites;
+      const enter = async (value) => {
+        await page.getByLabel('New password', { exact: true }).fill(value);
+        await page.getByLabel('Confirm password', { exact: true }).fill(value);
+        await button(title).click();
+      };
+      await page.getByText(/at least 8 characters/).waitFor();
+      for (const value of [
+        'x'.repeat(7),
+        '𐐀'.repeat(7),
+        '𐐀'.repeat(64) + 'x',
+      ]) {
+        await enter(value);
+        await page
+          .getByRole('alert')
+          .filter({ hasText: /8 characters/ })
+          .waitFor();
+      }
+      assert.equal(passwordWrites, before);
+      // Keep the form open with a simulated server error after each valid submission.
+      for (const value of ['a'.repeat(8), 'a'.repeat(10), '𐐀'.repeat(64)]) {
+        await enter(value);
+        await page.getByText('Server rejected this new password.').waitFor();
+      }
+      assert.equal(passwordWrites, before + 3);
+    }
+
     for (const [path, title] of [
       ['reset-password', 'Reset password'],
       ['set-password', 'Set password'],
@@ -217,6 +264,7 @@ test(
       await page.goto(origin + '/studio/' + path + '#token=fixture');
       await heading(title);
       await fitAccess();
+      await checkPasswordLimits(title);
       await page
         .getByLabel('New password', { exact: true })
         .fill('test-password-long-enough');
@@ -248,9 +296,42 @@ test(
     await page.goto(origin + '/studio/login?next=%2Festimates%2Fnew');
     await heading('Sign in to continue');
     await email.fill('owner@example.test');
-    await password.fill('test-password');
+    await password.fill(legacyPassword);
     await button('Sign in').click();
     await page.waitForURL(origin + '/estimates/new');
     await heading('Create Estimate');
+    await page.goto(origin + '/settings/security');
+    await page.getByText('Change password', { exact: true }).click();
+    await page
+      .getByLabel('Current password', { exact: true })
+      .fill(legacyPassword);
+    await checkPasswordLimits('Change password and sign out');
+
+    // Verify that the server response controls both the hint and validation.
+    const beforePolicyChange = passwordWrites;
+    minCharacters = 9;
+    await page.goto(origin + '/studio/reset-password#token=fixture');
+    await page.getByText(/at least 9 characters/).waitFor();
+    await page.getByLabel('New password', { exact: true }).fill('y'.repeat(8));
+    await page
+      .getByLabel('Confirm password', { exact: true })
+      .fill('y'.repeat(8));
+    await button('Reset password').click();
+    await page
+      .getByRole('alert')
+      .filter({ hasText: /9 characters/ })
+      .waitFor();
+    assert.equal(passwordWrites, beforePolicyChange);
+
+    // A previous backend version may lack the policy endpoint during rollout.
+    policyAvailable = false;
+    await page.reload();
+    await page.getByLabel('New password', { exact: true }).fill(legacyPassword);
+    await page
+      .getByLabel('Confirm password', { exact: true })
+      .fill(legacyPassword);
+    await button('Reset password').click();
+    await page.getByText('Server rejected this new password.').waitFor();
+    assert.equal(passwordWrites, beforePolicyChange + 1);
   },
 );

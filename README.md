@@ -29,6 +29,15 @@ The backend deployment guide documents staging gates and ordered rewrite rules. 
 [the production template](.env.production.example) for the hosted build.
 Keep database, SMTP and Cloudinary credentials in the backend environment.
 
+## Password policy
+
+Setup, invitations, resets and Settings → Security read the password limits
+from `GET /api/workspace/access/password-policy`. The current limits are
+8 Unicode code points minimum and 256 UTF-8 bytes maximum. If the policy
+request fails, Studio checks confirmation and displays the API's validation
+response on submission. Existing accounts continue to sign in with their
+current passwords.
+
 ## Screens
 
 | Studio area                                                | Routes and states                                                                                                           |

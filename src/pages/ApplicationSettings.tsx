@@ -1,4 +1,5 @@
 import { clearPrivateSession } from '../data/privateSession';
+import { useNewPasswordPolicy } from '../data/passwordPolicy';
 import { studioRequest, announceSessionChange } from '../data/api';
 import { PageTitle } from '../components/ContextIcon';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
@@ -201,6 +202,7 @@ export function ApplicationPanel() {
 }
 
 function ChangePassword() {
+  const { requirements, validate } = useNewPasswordPolicy();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
@@ -214,6 +216,14 @@ function ChangePassword() {
           e.preventDefault();
           if (busy) return;
           const data = new FormData(e.currentTarget);
+          const problem = validate(
+            String(data.get('password') ?? ''),
+            data.get('confirmation'),
+          );
+          if (problem) {
+            setError(problem);
+            return;
+          }
           setBusy(true);
           setError('');
           try {
@@ -242,15 +252,23 @@ function ChangePassword() {
           />
         </label>
         <label>
-          New password (15 characters minimum)
+          New password
           <input
             className="input"
             type="password"
             name="password"
             required
             autoComplete="new-password"
+            aria-describedby={
+              requirements ? 'password-requirements' : undefined
+            }
           />
         </label>
+        {requirements && (
+          <p id="password-requirements" className="text-sm text-muted">
+            {requirements}
+          </p>
+        )}
         <label>
           Confirm password
           <input

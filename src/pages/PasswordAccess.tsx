@@ -9,6 +9,7 @@ import {
 } from '../data/api';
 import { AccessPanel } from './SignIn';
 import { portfolioReturn } from '../data/portfolioReturn';
+import { useNewPasswordPolicy } from '../data/passwordPolicy';
 
 type Purpose = 'setup' | 'reset' | 'invite';
 const linkClass = 'text-accent underline';
@@ -206,6 +207,7 @@ export function SetAccessPassword({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const confirmation = useRef<HTMLInputElement>(null);
+  const { requirements, validate } = useNewPasswordPolicy();
   const setup = purpose === 'setup';
   const title = setup
     ? 'Set password'
@@ -247,17 +249,12 @@ export function SetAccessPassword({
     const password = String(data.get('password') ?? '');
     const repeated = data.get('confirmation');
     setError('');
-    if (
-      [...password].length < 15 ||
-      new TextEncoder().encode(password).length > 256
-    ) {
-      setError('Use at least 15 characters and at most 256 UTF-8 bytes.');
-      form.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
-      return;
-    }
-    if (password !== repeated) {
-      setError('The passwords do not match.');
-      confirmation.current?.focus();
+    const problem = validate(password, repeated);
+    if (problem) {
+      setError(problem);
+      if (password !== repeated) confirmation.current?.focus();
+      else
+        form.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
       return;
     }
     setBusy(true);
@@ -364,10 +361,7 @@ export function SetAccessPassword({
     );
 
   return (
-    <AccessPanel
-      title={title}
-      description="Choose a password with at least 15 characters."
-    >
+    <AccessPanel title={title} description={requirements}>
       {!currentCheck && <p role="status">Checking your link…</p>}
       {currentCheck?.error && (
         <div className="stack">
