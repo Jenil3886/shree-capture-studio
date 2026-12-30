@@ -1,0 +1,27 @@
+.package-editor-panel {
+  width: 100%;
+  max-width: var(--studio-form-width);
+}
+.studio-shell .package-editor .structured-section .structured-section {
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.studio-shell
+  .package-editor
+  .structured-section
+  .structured-section
+  > summary {
+  padding-inline: 0;
+}
+.studio-shell .package-editor .structured-section .structured-section > div {
+  padding-inline: 0;
+}
+.studio-shell .package-editor .structured-section > div > .btn {
+  align-self: flex-start;
+}
+.studio-shell .package-editor-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+.studio-shell .package-editor-pricing {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

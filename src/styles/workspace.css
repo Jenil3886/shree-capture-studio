@@ -1,0 +1,16 @@
+/* Keep import order stable. These styles share the Studio cascade. */
+@import '../app/layouts/workspace-layout.css';
+@import '../components/ui/workspace-headings.css';
+@import '../components/ui/controls/workspace-controls.css';
+@import '../features/estimates/components/estimate-navigation.css';
+@import '../components/ui/workspace-table.css';
+@import '../components/feedback/loading.css';
+@import '../components/ui/workspace-responsive.css';
+@import '../features/packages/pages/package-editor-layout.css';
+@import '../features/estimates/pages/estimate-editor-layout.css';
+@import '../components/ui/specialized-tables.css';
+@import '../app/routes/route-loading.css';
+@import '../features/documents/pages/document-register.css';
+@import '../components/navigation/record-pagination.css';
+@import '../features/estimates/pages/structured-navigation.css';
+@import '../features/estimates/components/quotation-delivery-notes.css';

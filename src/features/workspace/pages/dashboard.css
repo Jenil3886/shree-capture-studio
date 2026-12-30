@@ -1,0 +1,96 @@
+@layer components {
+  .crm-dashboard {
+    @apply grid gap-4 lg:gap-5;
+  }
+  .crm-dashboard .page-heading {
+    @apply border-0 pb-0;
+  }
+  .crm-commands {
+    @apply flex flex-wrap gap-x-1 gap-y-1 border-b border-line pb-2;
+  }
+  .crm-commands a {
+    @apply inline-flex min-h-10 items-center gap-2 rounded-md px-2 text-sm font-medium text-muted hover:bg-surface-hover hover:text-ink sm:px-3;
+  }
+  .crm-metrics {
+    @apply grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3;
+  }
+  .crm-metric {
+    @apply relative grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2 rounded-lg border border-line bg-surface p-3 hover:border-focus lg:p-4;
+  }
+  .crm-metric svg {
+    @apply h-4 w-4;
+  }
+  .crm-metric-label {
+    @apply text-xs font-medium leading-tight text-muted lg:text-sm;
+  }
+  .crm-metric strong {
+    @apply col-span-2 break-words text-[24px] font-semibold tabular-nums leading-tight tracking-tight lg:text-[32px];
+  }
+  .crm-metric-arrow {
+    @apply absolute bottom-4 right-3 hidden text-muted 2xl:block;
+  }
+  .crm-work {
+    @apply grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] lg:gap-5;
+  }
+  .crm-priority {
+    @apply min-w-0 overflow-hidden rounded-lg border border-line bg-surface;
+  }
+  .crm-priority > header {
+    @apply flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-3 sm:px-4;
+  }
+  .crm-priority h2,
+  .crm-activity > h2 {
+    @apply text-[17px];
+  }
+  .crm-priority header p {
+    @apply mt-1 text-xs;
+  }
+  .crm-followups {
+    @apply divide-y divide-line;
+  }
+  .crm-followups a {
+    @apply grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-2 px-3 py-2 hover:bg-surface-hover sm:gap-3 sm:px-4;
+  }
+  .crm-followups a > svg {
+    @apply h-4 w-4 text-muted;
+  }
+  .crm-client-initial {
+    @apply grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-muted font-semibold text-accent;
+  }
+  .crm-client-name {
+    @apply grid min-w-0 break-words;
+  }
+  .crm-client-name small {
+    @apply text-xs text-muted;
+  }
+  .crm-due {
+    @apply rounded bg-surface-muted px-2 py-1 text-xs text-muted;
+  }
+  .crm-activity {
+    @apply min-w-0 rounded-lg border border-line bg-surface;
+  }
+  .crm-activity > h2 {
+    @apply flex border-b border-line px-3 py-3 sm:px-4;
+  }
+  .crm-operation {
+    @apply px-3 py-3 sm:px-4;
+  }
+  .crm-operation + .crm-operation {
+    @apply border-t border-line;
+  }
+  .crm-operation header {
+    @apply grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2;
+  }
+  .crm-operation h3 {
+    @apply text-sm;
+  }
+  .crm-operation header a {
+    @apply inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-accent hover:underline;
+  }
+  .crm-empty {
+    @apply px-3 py-2 text-sm text-muted sm:px-4;
+  }
+  .crm-operation .crm-empty {
+    @apply pb-0 pl-6 pt-0.5;
+  }
+}

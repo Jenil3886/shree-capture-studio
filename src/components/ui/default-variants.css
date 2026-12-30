@@ -1,0 +1,118 @@
+@layer components {
+  .panel {
+    @apply border-line bg-surface p-4 shadow-sm lg:p-[18px];
+  }
+  .panel .panel {
+    @apply border-0 bg-transparent p-0 shadow-none;
+  }
+  .eyebrow {
+    @apply text-[11px] tracking-[0.1em] text-muted;
+  }
+  .page-heading {
+    @apply mb-1;
+  }
+  .page-heading h1 {
+    @apply font-semibold;
+  }
+  .btn {
+    @apply gap-2 rounded-lg text-sm transition-colors;
+  }
+  .btn:not(.primary) {
+    @apply bg-surface;
+  }
+  .btn:not(.primary):not(:disabled):hover {
+    @apply bg-surface-hover;
+  }
+  .btn:not(.primary):not(:disabled):active {
+    @apply border-focus bg-selected;
+  }
+  .btn.primary:not(:disabled):active {
+    @apply bg-action-active;
+  }
+  .btn.primary:disabled {
+    @apply border-line bg-surface-muted text-muted opacity-100;
+  }
+  .primary {
+    @apply shadow-sm;
+  }
+  .record-list {
+    @apply -mx-2;
+  }
+  .record-list th {
+    @apply border-b border-line bg-surface-muted py-2 text-[11px] uppercase tracking-wide;
+  }
+  .record-list td {
+    @apply py-2.5 text-sm;
+  }
+  .record-list td:first-child a {
+    @apply no-underline hover:underline;
+  }
+  .record-list td .btn {
+    @apply min-h-[var(--control-height)] px-2.5 py-1 text-xs;
+  }
+  .record-list tr:last-child {
+    @apply md:border-b-0;
+  }
+  .status-chip {
+    @apply whitespace-nowrap rounded-md px-2 py-1;
+  }
+  .empty-state {
+    @apply border-0 bg-surface-muted p-4 text-left;
+  }
+  .empty-state p + p {
+    @apply mt-1;
+  }
+
+  .finance-preview {
+    @apply rounded-lg border-line bg-surface-muted;
+  }
+  .deliverable-option {
+    @apply gap-3 rounded-lg bg-surface p-4;
+  }
+  .deliverable-option:has(input:checked) {
+    @apply border-focus bg-selected;
+  }
+  .deliverable-option > div {
+    @apply pl-6;
+  }
+  .booking-tabs {
+    @apply gap-1 rounded-lg border-0 bg-line/50 p-1;
+  }
+  .booking-tabs .btn {
+    @apply min-h-[var(--control-height)] border-0 bg-transparent text-muted shadow-none;
+  }
+  .booking-tabs .primary {
+    @apply bg-selected text-selected-ink shadow-sm;
+  }
+  .dashboard-queues {
+    @apply grid gap-4 xl:grid-cols-2;
+  }
+  .queue-link {
+    @apply flex items-center justify-between gap-3 border-b border-line py-3 text-sm last:border-b-0;
+  }
+  .queue-link:hover {
+    @apply text-accent;
+  }
+  .workspace-main {
+    @apply gap-4;
+  }
+  .workspace-topbar {
+    @apply min-h-14 bg-surface;
+  }
+  .document-paper h1,
+  .document-paper h2,
+  .document-paper h3 {
+    @apply font-display font-semibold tracking-normal;
+  }
+  .document-paper .eyebrow {
+    @apply text-accent;
+  }
+}
+@media (max-width: 767px) {
+  .record-list tbody tr {
+    @apply gap-2 rounded-lg bg-surface;
+  }
+  .record-list td {
+    @apply py-0;
+  }
+}

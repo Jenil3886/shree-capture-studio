@@ -1,0 +1,59 @@
+.structured-editor {
+  width: 100%;
+  max-width: 1280px;
+}
+.structured-editor [id^='structured-'] {
+  scroll-margin-top: 16px;
+}
+.structured-editor > .structured-review {
+  position: static;
+  max-height: none;
+  overflow: visible;
+}
+.structured-editor-footer {
+  grid-column: 1 / -1;
+  position: sticky;
+  z-index: 10;
+  bottom: var(--tabs-height, 0px);
+  padding: 0.65rem;
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--line));
+  border-radius: 8px;
+  justify-content: flex-end;
+}
+.structured-output-timing {
+  display: inline-block;
+  margin-inline-start: 0.75rem;
+  color: rgb(var(--muted));
+  font-size: 0.8rem;
+}
+.estimate-review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  padding-bottom: 0.8rem;
+  margin-bottom: 0.85rem;
+  border-bottom: 1px solid rgb(var(--line));
+}
+.estimate-review-header strong {
+  font-size: 1.25rem;
+}
+#estimate-review .builder-review {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#estimate-review .builder-review > div {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+@media (max-width: 680px) {
+  .studio-shell .package-editor-pricing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .structured-quick-nav .btn {
+    font-size: 0.75rem;
+    padding-inline: 0.55rem;
+  }
+}

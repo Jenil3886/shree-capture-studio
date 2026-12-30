@@ -1,0 +1,30 @@
+.studio-route-loading {
+  display: grid;
+  gap: 1rem;
+  min-height: 12rem;
+  padding-block: 0.6rem;
+}
+.studio-skeleton-title,
+.studio-skeleton-panel > div {
+  min-height: 0.85rem;
+  border-radius: 4px;
+  background: rgb(var(--surface-muted));
+}
+.studio-skeleton-title {
+  width: min(15rem, 65%);
+  min-height: 1.6rem;
+}
+.studio-skeleton-panel {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid rgb(var(--line));
+  border-radius: 8px;
+  background: rgb(var(--surface));
+}
+.studio-skeleton-panel > div:nth-child(2) {
+  width: 78%;
+}
+.studio-skeleton-panel > div:nth-child(3) {
+  width: 63%;
+}

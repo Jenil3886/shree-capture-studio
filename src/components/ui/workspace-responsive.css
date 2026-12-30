@@ -1,0 +1,29 @@
+@media (min-width: 768px) {
+  .studio-shell .record-list tbody td {
+    min-height: 50px;
+    padding-block: 10px;
+  }
+}
+@media (max-width: 767px) {
+  .page-heading-icon {
+    display: none;
+  }
+  .record-list tbody {
+    gap: 8px;
+  }
+  .studio-shell .record-list tbody tr {
+    background: rgb(var(--surface-muted) / 0.25);
+    border-radius: 8px;
+    gap: 0.35rem;
+  }
+  .record-list td {
+    overflow-wrap: anywhere;
+    min-width: 0;
+  }
+  .record-list td[data-record-column='primary'] {
+    font-size: 0.95rem;
+  }
+  .estimate-view-navigation .btn {
+    min-height: 38px;
+  }
+}

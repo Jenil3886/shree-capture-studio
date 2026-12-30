@@ -1,0 +1,27 @@
+/* Keep import order stable. These styles share the Studio cascade. */
+@import 'globals.css';
+@import '../components/ui/primitives.css';
+@import '../features/documents/components/document-print.css';
+@import '../components/ui/record-ui.css';
+@import '../features/estimates/pages/estimate-save-bar.css';
+@import '../components/ui/default-variants.css';
+@import '../components/ui/wordmark-theme.css';
+@import '../features/documents/components/document-paper.css';
+@import '../app/layouts/profile-menu.css';
+@import '../components/ui/controls/controls.css';
+@import '../components/ui/dialog.css';
+@import '../app/layouts/shell.css';
+@import '../features/auth/pages/access.css';
+@import '../features/media/pages/media.css';
+@import '../app/layouts/shell-navigation.css';
+@import '../components/ui/table-defaults.css';
+@import '../features/workspace/pages/dashboard.css';
+@import '../features/sales/pages/enquiries.css';
+@import '../app/layouts/shell-responsive.css';
+@import '../features/quotations/pages/quotation-setup.css';
+@import '../features/packages/pages/rate-card.css';
+@import '../features/documents/components/standard-pages-print.css';
+@import '../features/packages/pages/rate-card-options.css';
+@import '../features/documents/components/quotation-print.css';
+@import '../features/bookings/pages/booking-order-print.css';
+@import '../features/settings/pages/settings-notice.css';

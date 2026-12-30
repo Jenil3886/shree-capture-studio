@@ -1,0 +1,62 @@
+.package-record {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 0.85rem;
+}
+.package-record > :first-child {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.package-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+}
+.package-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.package-distribution {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid rgb(var(--line));
+  border-radius: 0.6rem;
+}
+.package-distribution h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.package-distribution h3 svg {
+  color: rgb(var(--accent));
+}
+.package-check {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.5rem;
+}
+.package-deliverable {
+  border-top: 1px solid rgb(var(--line));
+}
+.package-deliverable summary {
+  padding-block: 0.55rem;
+  cursor: pointer;
+}
+.package-notes {
+  white-space: pre-line;
+}
+.package-guidance {
+  border-left: 2px solid rgb(var(--focus));
+  background: rgb(var(--surface-muted));
+  padding: 0.75rem;
+}
+.package-guidance ul {
+  list-style: disc;
+  margin: 0.35rem 0;
+  padding-inline-start: 1.15rem;
+}

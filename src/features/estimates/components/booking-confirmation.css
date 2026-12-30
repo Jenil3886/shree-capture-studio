@@ -1,0 +1,93 @@
+.studio-dialog:has(.booking-confirm-summary) {
+  @apply w-[min(94vw,690px)];
+}
+.studio-dialog:has(.booking-confirm-summary) .dialog-close {
+  @apply border-transparent bg-transparent;
+}
+.dialog-heading-content {
+  @apply flex min-w-0 items-center gap-2;
+}
+.dialog-heading-content .dialog-title {
+  @apply text-lg;
+}
+.dialog-subtitle {
+  @apply text-xs text-muted;
+}
+.booking-confirm-summary {
+  @apply mb-4;
+}
+.booking-confirm-metrics {
+  @apply grid grid-cols-2 gap-2.5;
+}
+.booking-confirm-metrics > div {
+  @apply grid content-center gap-2 rounded-lg bg-surface-muted p-3;
+}
+.booking-confirm-metrics > div + div {
+  @apply border-0 pl-3;
+}
+.booking-confirm-metrics span {
+  @apply text-xs text-muted;
+}
+.booking-confirm-metric-label {
+  @apply inline-flex items-center gap-1.5;
+}
+.booking-confirm-inline-icon {
+  @apply inline-flex shrink-0 text-ink;
+}
+.booking-confirm-metrics strong {
+  @apply text-[22px] font-semibold tabular-nums;
+}
+.booking-confirm-crew,
+.booking-confirm-milestones {
+  @apply mb-4 grid gap-2.5;
+}
+.booking-confirm-crew h3,
+.booking-confirm-milestones h3 {
+  @apply text-sm font-semibold;
+}
+.booking-confirm-event {
+  @apply grid gap-1;
+}
+.booking-confirm-event h4 {
+  @apply flex items-baseline justify-between gap-3 text-[13px] font-medium;
+}
+.booking-confirm-event h4 span {
+  @apply shrink-0 text-xs font-normal text-muted;
+}
+.booking-confirm-event ul {
+  @apply divide-y divide-line/70;
+}
+.booking-confirm-event li {
+  @apply flex min-h-7 items-center justify-between gap-3 py-1 text-[13px] text-muted;
+}
+.booking-confirm-event li strong {
+  @apply shrink-0 font-medium tabular-nums text-ink;
+}
+.booking-confirm-role {
+  @apply inline-flex min-w-0 items-center gap-2;
+}
+.booking-confirm-helper {
+  @apply text-xs text-muted;
+}
+.booking-confirm-milestone {
+  @apply grid min-w-0 items-baseline gap-2 px-3 py-2 text-sm;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.booking-confirm-milestone > :first-child {
+  overflow-wrap: anywhere;
+}
+.booking-confirm-milestone > :not(:first-child) {
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .booking-confirm-metrics {
+    @apply gap-2;
+  }
+  .booking-confirm-metrics strong {
+    @apply text-base;
+  }
+  .booking-confirm-event li {
+    @apply text-xs;
+  }
+}

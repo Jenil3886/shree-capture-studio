@@ -1,0 +1,44 @@
+@layer components {
+  .studio-dialog {
+    --dialog-padding: 16px;
+    @apply max-h-[calc(100dvh-2rem)] w-[min(94vw,500px)] overflow-auto rounded-xl border border-line bg-elevated text-ink backdrop:bg-overlay/55;
+    padding: 0 var(--dialog-padding);
+    overscroll-behavior: contain;
+    scroll-padding-block: 64px;
+  }
+  .studio-dialog:not(:has(.dialog-actions)) {
+    padding-bottom: var(--dialog-padding);
+  }
+  .studio-dialog-default {
+    @apply w-[min(94vw,580px)];
+  }
+  .studio-dialog-wide {
+    @apply w-[min(94vw,680px)];
+  }
+  .studio-dialog-workspace {
+    @apply w-[min(94vw,1080px)];
+  }
+  .studio-dialog-small {
+    @apply w-[min(94vw,420px)];
+  }
+  .dialog-header {
+    @apply sticky top-0 z-10 mb-3 flex items-center justify-between gap-3 border-b border-line bg-elevated py-2;
+    margin-inline: calc(-1 * var(--dialog-padding));
+    padding-inline: var(--dialog-padding);
+  }
+  .dialog-header h2 {
+    @apply text-lg;
+  }
+  .dialog-close {
+    @apply shrink-0 px-0 text-lg leading-none;
+    width: var(--control-height);
+  }
+  .dialog-actions {
+    @apply sticky bottom-0 z-[5] flex flex-wrap justify-end gap-2 border-t border-line bg-elevated py-2.5;
+    margin-inline: calc(-1 * var(--dialog-padding));
+    padding-inline: var(--dialog-padding);
+  }
+  .dialog-description {
+    @apply mb-4 text-muted;
+  }
+}

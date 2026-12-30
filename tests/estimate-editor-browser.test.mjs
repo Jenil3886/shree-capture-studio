@@ -7,7 +7,7 @@ import test from 'node:test';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
-import { crewRoles } from '../src/data/crew.ts';
+import { crewRoles } from '../src/features/bookings/crew.ts';
 
 const { STUDIO_TEST_CHROME: chrome, STUDIO_TEST_ARTIFACTS: output } = env;
 const selections = [

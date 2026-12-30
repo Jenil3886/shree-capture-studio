@@ -1,0 +1,21 @@
+.structured-quick-nav {
+  position: sticky;
+  top: 6px;
+  z-index: 11;
+}
+.structured-editor [id^='structured-'] {
+  scroll-margin-top: 66px;
+}
+@media (max-width: 680px) {
+  .structured-editor-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+  .structured-editor-footer .btn {
+    min-width: 0;
+    padding-inline: 0.4rem;
+    text-align: center;
+    line-height: 1.2;
+    font-size: 0.8rem;
+  }
+}

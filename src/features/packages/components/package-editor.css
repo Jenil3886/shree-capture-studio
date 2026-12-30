@@ -1,0 +1,41 @@
+.package-editor {
+  --editor-bottom: var(--tabs-height, 0px);
+}
+.package-editor-nav {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0;
+  background: rgb(var(--surface));
+  border-bottom: 1px solid rgb(var(--line));
+}
+.package-editor-nav [aria-current='step'] {
+  color: rgb(var(--selected-ink));
+  background: rgb(var(--selected));
+  border-color: rgb(var(--focus) / 0.55);
+}
+.package-editor-section[hidden],
+.package-deliverable-entry [hidden] {
+  display: none;
+}
+.package-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.65rem;
+  align-items: start;
+}
+.package-editor-footer {
+  position: sticky;
+  bottom: var(--editor-bottom);
+  z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.5rem;
+  padding: 0.7rem 0 0.35rem;
+  border-top: 1px solid rgb(var(--line));
+  background: rgb(var(--surface));
+}

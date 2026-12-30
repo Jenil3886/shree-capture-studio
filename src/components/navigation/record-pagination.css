@@ -1,0 +1,7 @@
+.record-pagination {
+  border-top: 1px solid rgb(var(--line));
+  padding-top: 0.75rem;
+  justify-content: flex-end;
+  color: rgb(var(--muted));
+  font-size: 0.82rem;
+}

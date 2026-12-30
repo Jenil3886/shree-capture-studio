@@ -1,0 +1,42 @@
+@layer components {
+  .control-trigger {
+    @apply flex min-h-[var(--control-height)] w-full min-w-0 items-center justify-between gap-3 rounded-lg border border-control-line bg-surface px-3 py-1.5 text-left text-sm font-normal text-ink hover:border-focus disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-muted;
+  }
+  .control-trigger > span:first-child {
+    @apply min-w-0 truncate;
+  }
+  .control-trigger[aria-expanded='true'] {
+    @apply border-focus bg-selected;
+  }
+  .control-trigger[aria-invalid='true'] {
+    @apply border-danger-line;
+  }
+  .control-popup {
+    @apply fixed inset-auto m-0 w-max max-w-[min(24rem,calc(100vw-1rem))] overflow-auto rounded-lg border border-control-line bg-elevated p-2 text-sm text-ink shadow-xl;
+    overscroll-behavior: contain;
+  }
+  .control-option {
+    @apply min-h-[var(--control-height)] w-full rounded-md px-3 py-1.5 text-left hover:bg-surface-hover disabled:opacity-50;
+  }
+  .control-option[data-highlighted='true'],
+  .control-option[aria-selected='true'],
+  .picker-cell[aria-pressed='true'] {
+    @apply bg-selected font-semibold text-selected-ink;
+  }
+  .calendar-picker {
+    @apply grid w-[20rem] max-w-full gap-2;
+  }
+  .picker-heading,
+  .picker-footer {
+    @apply flex items-center justify-between gap-1;
+  }
+  .picker-footer {
+    @apply border-t border-line pt-1 text-accent;
+  }
+  .picker-cell {
+    @apply min-h-[var(--control-height)] min-w-0 rounded-md px-2 py-1 hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .picker-cell[aria-current='date'] {
+    @apply ring-1 ring-inset ring-focus;
+  }
+}

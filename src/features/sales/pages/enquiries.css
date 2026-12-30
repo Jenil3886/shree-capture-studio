@@ -1,0 +1,10 @@
+@layer components {
+  .enquiry-tools {
+    @apply grid gap-3 xl:grid-cols-[minmax(0,290px)_minmax(0,1fr)] xl:items-end;
+  }
+  .enquiry-followup-overdue {
+    @apply w-fit rounded-md px-2 py-0.5;
+    background: rgb(var(--warning-surface));
+    color: rgb(var(--warning));
+  }
+}

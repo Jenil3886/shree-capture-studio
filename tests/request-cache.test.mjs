@@ -62,7 +62,7 @@ test(
         '/__request-cache-fixture',
     );
     const result = await page.evaluate(async () => {
-      const { requestJson } = await import('/src/data/request.ts');
+      const { requestJson } = await import('/src/services/http/request.ts');
       const errors = [];
       for (let index = 0; index < 2; index++) {
         try {

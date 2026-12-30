@@ -1,0 +1,23 @@
+.estimate-view-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.24rem;
+  width: fit-content;
+  max-width: 100%;
+  background: rgb(var(--surface));
+  border: 1px solid rgb(var(--line));
+  border-radius: 8px;
+}
+.estimate-view-navigation .btn:not(.primary) {
+  border-color: transparent;
+  background: transparent;
+}
+.estimate-view-navigation .btn {
+  min-height: 32px;
+}
+.estimate-view-navigation .btn.primary {
+  color: rgb(var(--selected-ink));
+  background: rgb(var(--selected));
+  border-color: transparent;
+}

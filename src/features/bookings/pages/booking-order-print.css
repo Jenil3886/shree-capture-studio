@@ -1,0 +1,23 @@
+@media print {
+  .document-a4-flex.numbered-booking-order {
+    display: block;
+    min-height: 0;
+    padding-block: 6mm 6mm;
+  }
+  .numbered-booking-order > section {
+    margin-top: .65rem;
+  }
+  .numbered-booking-order .booking-order-signatures {
+    margin-top: .8rem;
+  }
+  .numbered-booking-order .booking-order-signatures p {
+    margin-top: .22rem;
+  }
+  .numbered-booking-order .quotation-footer {
+    margin-top: .65rem;
+    padding-top: .6rem;
+  }
+  .numbered-booking-order .quotation-footer > p {
+    margin-block: .2rem;
+  }
+}
