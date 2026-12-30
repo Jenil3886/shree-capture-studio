@@ -25,6 +25,7 @@
 }
 .connection-screen:is(
   [data-state='network'],
+  [data-state='timeout'],
   [data-state='unavailable'],
   [data-state='error']
 ) {
@@ -88,6 +89,7 @@
 }
 [data-state='offline'] [data-mark='offline'],
 :is(
+    [data-state='timeout'],
     [data-state='startup'],
     [data-state='setup'],
     [data-state='initializing'],

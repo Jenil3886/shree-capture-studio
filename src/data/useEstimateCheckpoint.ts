@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { StudioRequestError } from './api';
 import { structuredRequest } from './structuredEstimate';
 import type { EstimateRecovery, EstimateSnapshot } from './estimateDraft';
@@ -23,20 +23,9 @@ export function useEstimateCheckpoint(
   });
   const inFlight = useRef<Promise<string | null> | undefined>(undefined);
   const conflict = useRef(diverged);
-  const [online, setOnline] = useState(() => navigator.onLine);
   const [phase, setPhase] = useState<'idle' | 'saving' | 'failed' | 'conflict'>(
     diverged ? 'conflict' : 'idle',
   );
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
-
   const persist = useCallback(
     async function save(
       snapshot: EstimateSnapshot | null,
@@ -45,7 +34,6 @@ export function useEstimateCheckpoint(
       if (conflict.current)
         throw new Error('This draft changed in another tab.');
       while (inFlight.current) await inFlight.current;
-      if (!navigator.onLine) throw new Error('Studio is offline.');
       const state = remote.current;
       const fingerprint = JSON.stringify(snapshot);
       if (!state.pending && fingerprint === state.fingerprint)
@@ -94,5 +82,5 @@ export function useEstimateCheckpoint(
     [owner, recovery, scope],
   );
 
-  return { persist, online, phase };
+  return { persist, phase };
 }

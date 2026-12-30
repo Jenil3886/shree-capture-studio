@@ -75,8 +75,7 @@ export function startStudioApp() {
       navigator.serviceWorker.addEventListener('controllerchange', check);
       track();
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && navigator.onLine)
-          void registration.update().catch(() => {});
+        if (!document.hidden) void registration.update().catch(() => {});
       });
     })
     .catch(() => {

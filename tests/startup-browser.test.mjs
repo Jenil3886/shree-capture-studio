@@ -45,6 +45,9 @@ test(
       };
       await page.route('**/api/**', async (route) => {
         const url = route.request().url();
+        // Chrome interception can fulfill a mocked response even when
+        // the network is blocked. Simulate a failed transport explicitly.
+        if (mock.disconnected) return route.abort('internetdisconnected');
         if (url.endsWith('/session')) {
           mock.reads++;
           await wait(mock.delay);
@@ -149,6 +152,7 @@ test(
     const input = page.getByLabel('Client name', { exact: true });
     await input.fill('Unsaved test draft');
     assert.equal(mock.reads, 8);
+    mock.disconnected = true;
     await page.context().setOffline(true);
     await page
       .getByText('Studio is offline', { exact: true })
@@ -157,6 +161,7 @@ test(
     assert.equal(await input.isVisible(), false);
     assert.equal(await input.inputValue(), 'Unsaved test draft');
     mock.delay = 1200;
+    mock.disconnected = false;
     await page.context().setOffline(false);
     await page.getByText(/Reconnecting to Studio/).waitFor();
     await capture(page, 'mobile-reconnecting');
@@ -178,6 +183,7 @@ test(
     await expiry.page.goto(base + '/estimates/new');
     const field = expiry.page.getByLabel('Client name', { exact: true });
     await field.fill('Private draft');
+    expiry.disconnected = true;
     await expiry.page.context().setOffline(true);
     await expiry.page.locator('.connection-screen').waitFor();
     await expiry.page.clock.fastForward(61000);

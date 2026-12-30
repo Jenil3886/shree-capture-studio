@@ -34,11 +34,11 @@
   }
 
   async function recover(initialWait = 0) {
-    if (active || !navigator.onLine) return;
+    if (active) return;
     const controller = new AbortController();
     active = controller;
     const { signal } = controller;
-    let state = initialWait ? initial : 'opening';
+    let state = initialWait ? view.dataset.state : 'opening';
     show(state, true);
     try {
       await wait(initialWait, signal);
@@ -85,7 +85,7 @@
           } else {
             void response.body?.cancel().catch(() => {});
             if (response.status === 401 || response.status === 403) {
-              state = 'forbidden';
+              state = response.status === 401 ? 'sign-in' : 'forbidden';
               break;
             }
             state = [429, 502, 503, 504].includes(response.status)
@@ -94,18 +94,14 @@
           }
         } catch (error) {
           if (signal.aborted) return;
-          state = !navigator.onLine
-            ? 'offline'
-            : error?.name === 'TimeoutError'
-              ? 'unavailable'
-              : 'network';
+          state =
+            error?.name === 'TimeoutError'
+              ? 'timeout'
+              : navigator.onLine === false
+                ? 'offline'
+                : 'network';
         }
-        if (
-          delay === null ||
-          !navigator.onLine ||
-          retryAfter > maxConnectionRetryWait
-        )
-          break;
+        if (delay === null || retryAfter > maxConnectionRetryWait) break;
         show(state, true);
         await wait(Math.max(delay, retryAfter), signal);
       }
@@ -116,20 +112,13 @@
     }
   }
 
-  function offline() {
-    active?.abort();
-    active = undefined;
-    show('offline');
-  }
-
   retry.addEventListener('click', () => void recover());
-  window.addEventListener('offline', offline);
   window.addEventListener('online', () => void recover());
-  if (!navigator.onLine) {
-    offline();
+  // A network fallback means the worker already failed a real navigation.
+  // Retry the shell even when the OS cannot see the public internet.
+  if (initial === 'network' && navigator.onLine === false) show('offline');
+  if (!['initializing', 'network', 'unavailable', 'timeout'].includes(initial))
     return;
-  }
-  if (initial !== 'initializing' && initial !== 'network') return;
 
   // A failed navigation after a successful probe returns to manual recovery.
   try {
@@ -143,6 +132,5 @@
     connectionRetryDelays[0],
     Number(view.dataset.retryDelay),
   );
-  if (initialWait <= maxConnectionRetryWait)
-    void recover(initialWait);
+  if (initialWait <= maxConnectionRetryWait) void recover(initialWait);
 })();

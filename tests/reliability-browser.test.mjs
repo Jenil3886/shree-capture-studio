@@ -38,6 +38,7 @@ test(
     const browser = await chromium.launch({ executablePath: chrome });
     t.after(() => browser.close());
     const page = await browser.newPage();
+    let disconnected = false;
     let sessionReads = 0;
     let recordReads = 0;
     let writes = 0;
@@ -56,6 +57,7 @@ test(
         return route.fulfill({ json: { items: [], next: null } });
       const path = route.request().url().split('/').at(-1);
       if (route.request().method() !== 'GET') writes++;
+      if (disconnected) return route.abort('internetdisconnected');
       if (path === 'session') {
         sessionReads++;
         const status = gateway.shift();
@@ -113,9 +115,11 @@ test(
     assert.equal(recordReads, 3);
     assert.equal(sessionReads, 4);
 
+    disconnected = true;
     await page.context().setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await page.getByText(/Studio is offline/).waitFor();
+    disconnected = false;
     await page.context().setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
     await page.locator('.connection-screen').waitFor({ state: 'hidden' });
@@ -131,5 +135,86 @@ test(
     );
     assert.equal(writes, 0);
     assert.deepEqual(errors, []);
+  },
+);
+
+test(
+  'An offline browser hint cannot override HTTP outcomes, retries or a reachable login',
+  { skip: !chrome, timeout: 35000 },
+  async (t) => {
+    const server = await createServer({
+      server: { host: '127.0.0.1', port: 0, strictPort: true },
+    });
+    t.after(() => server.close());
+    await server.listen();
+    const base = 'http://127.0.0.1:' + server.httpServer.address().port;
+    const browser = await chromium.launch({ executablePath: chrome });
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(9000);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.overrideNetworkState', {
+      offline: true,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
+    // Accelerate only the cold-start deadline, keeping the native signal and fetch.
+    await page.addInitScript(() => {
+      const original = globalThis.AbortSignal.timeout.bind(
+        globalThis.AbortSignal,
+      );
+      globalThis.AbortSignal.timeout = (ms) =>
+        original(ms === 75000 ? 500 : ms);
+    });
+    let status = 503,
+      reads = 0,
+      setup = 0;
+    await page.route('**/api/workspace/**', async (route) => {
+      if (route.request().url().endsWith('/session')) {
+        reads++;
+        if (status === 0) return;
+        if (status === -1) return route.abort('internetdisconnected');
+        return route.fulfill({ status, json: {} });
+      }
+      if (route.request().url().endsWith('/bootstrap-status')) {
+        setup++;
+        return route.fulfill({ json: { setupRequired: false } });
+      }
+      return route.abort();
+    });
+    const heading = (name) =>
+      page.getByRole('heading', { name, exact: true }).waitFor();
+    const retry = () => page.getByRole('button', { name: 'Try again' }).click();
+    await page.goto(base + '/studio/login');
+    await heading('Studio is temporarily unavailable');
+    assert.equal(reads, 3);
+    status = 403;
+    await retry();
+    await heading('Access could not be verified');
+    assert.equal(reads, 4);
+    status = 0;
+    await retry();
+    await heading('Studio connection timed out');
+    assert.equal(reads, 5);
+    status = -1;
+    await retry();
+    await heading('Studio is offline');
+    assert.equal(reads, 6);
+    status = 401;
+    await retry();
+    await page.locator('input[name=email]').waitFor();
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.waitForTimeout(1200);
+    assert.deepEqual([reads, setup], [7, 1]);
+    // A service may return while the browser still reports no internet.
+    // Recovery must not require another online event.
+    status = -1;
+    await page.reload();
+    await heading('Studio is offline');
+    status = 401;
+    await page.locator('input[name=email]').waitFor();
+    assert.deepEqual([reads, setup], [9, 2]);
   },
 );

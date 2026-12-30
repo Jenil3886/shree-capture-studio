@@ -3,21 +3,24 @@ import { ApiConnectionError, ApiError } from './request';
 export type ConnectionFailure =
   | 'offline'
   | 'network'
+  | 'timeout'
   | 'initializing'
   | 'unavailable'
   | 'forbidden'
   | 'error';
 
 export function connectionFailure(error: unknown): ConnectionFailure {
-  if (!navigator.onLine) return 'offline';
   if (error instanceof ApiConnectionError) {
-    if (error.kind === 'network') return 'network';
-    if (error.kind === 'timeout') return 'unavailable';
+    // Only use the browser hint to describe a failed transport. Local APIs
+    // can be reachable even when the OS reports no internet connection.
+    if (error.kind === 'network')
+      return navigator.onLine === false ? 'offline' : 'network';
+    if (error.kind === 'timeout') return 'timeout';
   }
   if (error instanceof ApiError) {
     if (error.serviceNotReady) return 'initializing';
     if (error.status === 403) return 'forbidden';
-    if ([429, 502, 503, 504].includes(error.status)) return 'unavailable';
+    if (error.status === 429 || error.status >= 500) return 'unavailable';
   }
   return 'error';
 }

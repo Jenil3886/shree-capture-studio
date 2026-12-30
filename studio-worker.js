@@ -128,7 +128,7 @@ async function navigate(request) {
     }
     return recoveryScreen(state, response);
   } catch {
-    return recoveryScreen(deadline.aborted ? 'unavailable' : 'network');
+    return recoveryScreen(deadline.aborted ? 'timeout' : 'network');
   }
 }
 

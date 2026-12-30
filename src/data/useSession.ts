@@ -34,7 +34,7 @@ export function useSession<T extends SessionIdentity>(
   enabled = true,
 ) {
   const [state, setState] = useState<SessionState<T>>(() => ({
-    status: navigator.onLine ? 'checking' : 'offline',
+    status: 'checking',
   }));
   const request = useRef<AbortController | null>(null);
   const cancelBackoff = useRef<() => void>(() => {});
@@ -90,6 +90,8 @@ export function useSession<T extends SessionIdentity>(
     let invalidating = false;
     let timer: number | undefined;
     let failures = 0;
+    let transportFailed = false;
+    let sessionActive = false;
     // A single cold request may span the entire host wake-up. Only failed
     // reads enter this scheduler. Never layer request retries over it.
     const delays = [1000, 3000, 8000, 15000, 30000, 15000];
@@ -107,8 +109,7 @@ export function useSession<T extends SessionIdentity>(
       if (
         disposed ||
         timer !== undefined ||
-        document.visibilityState === 'hidden' ||
-        navigator.onLine === false
+        document.visibilityState === 'hidden'
       )
         return;
       timer = window.setTimeout(() => {
@@ -127,10 +128,6 @@ export function useSession<T extends SessionIdentity>(
 
     async function check(invalidate = false) {
       if (disposed || request.current) return;
-      if (navigator.onLine === false) {
-        offline();
-        return;
-      }
       cancelScheduled();
       if (invalidate) markChecking();
       if (!failures) firstAttempt = Date.now();
@@ -147,11 +144,14 @@ export function useSession<T extends SessionIdentity>(
         );
         if (signal.aborted) return;
         checkedAt.current = Date.now();
+        sessionActive = false;
+        transportFailed = false;
         if (!isSession(value)) throw new ApiConnectionError('response');
         if (Date.parse(value.expiresAt) <= Date.now()) {
           clearPrivateSession();
           setState({ status: 'expired' });
         } else {
+          sessionActive = true;
           activateSession(value);
           if (streamInterrupted.current) {
             streamInterrupted.current = false;
@@ -167,6 +167,16 @@ export function useSession<T extends SessionIdentity>(
       } catch (error) {
         if (signal.aborted) return;
         checkedAt.current = Date.now();
+        sessionActive = false;
+        transportFailed =
+          error instanceof ApiConnectionError && error.kind !== 'response';
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.status === 403)
+        ) {
+          failures = 0;
+          notBefore = 0;
+        }
         if (error instanceof ApiError && error.status === 401) {
           clearPrivateSession();
           recovering.current = false;
@@ -190,7 +200,9 @@ export function useSession<T extends SessionIdentity>(
           failures = transient ? failures + 1 : delays.length + 1;
           recovering.current ||= transient;
           const pendingStatus =
-            delay !== undefined && failures < 3 ? 'checking' : status;
+            delay !== undefined && failures < 3 && status !== 'offline'
+              ? 'checking'
+              : status;
           // Keep one scheduler for retries and surface the observed failure.
           setState((current) => ({
             ...current,
@@ -262,8 +274,10 @@ export function useSession<T extends SessionIdentity>(
       else void check(true);
     };
     const online = () => {
-      // Some browsers emit online and focus together.
-      if (!checkedAt.current || failures) recover();
+      // A connectivity transition may interrupt a transport backoff. Never
+      // bypass a server Retry-After or start a second outstanding request.
+      if (transportFailed && !request.current) restart();
+      else if (!checkedAt.current || failures) recover();
     };
     const focus = () => {
       if (
@@ -276,18 +290,11 @@ export function useSession<T extends SessionIdentity>(
         recover();
     };
     const offline = () => {
-      request.current?.abort();
-      request.current = null;
-      cancelBackoff.current();
-      checkedAt.current = 0;
-      failures = 0;
-      notBefore = 0;
-      recovering.current = true;
-      setState((current) => ({
-        ...current,
-        status: 'offline',
-        retrying: undefined,
-      }));
+      // Lock the mounted workspace while verifying. A connectivity hint
+      // must not cancel a real response or prevent a localhost session read.
+      if (!sessionActive) return;
+      if (request.current) markChecking();
+      else void check(true);
     };
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) invalidate();

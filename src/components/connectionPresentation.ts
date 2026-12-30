@@ -14,7 +14,7 @@ export const connectionCopy = {
   offline: {
     title: 'Studio is offline',
     description:
-      'Reconnect to the internet to continue. Studio will try again when you’re back online.',
+      'Studio couldn’t reach the service. Check your connection or try again.',
   },
   reconnecting: {
     title: 'Reconnecting to Studio',
@@ -31,6 +31,10 @@ export const connectionCopy = {
   reachable: {
     title: 'Connection restored',
     description: 'Reopening Studio to check your access.',
+  },
+  timeout: {
+    title: 'Studio connection timed out',
+    description: 'The service did not respond in time. Try again shortly.',
   },
   unavailable: {
     title: 'Studio is temporarily unavailable',

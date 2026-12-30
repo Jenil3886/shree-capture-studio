@@ -831,24 +831,16 @@ function StudioEntry({
   const [check, setCheck] = useState<{
     status: 'loading' | 'setup' | 'login' | ConnectionFailure;
     phase?: ConnectionFailure;
-  }>(() => ({ status: navigator.onLine ? 'loading' : 'offline' }));
+  }>(() => ({ status: 'loading' }));
   const run = useRef<() => void>(() => {});
 
   useEffect(() => {
     let pending: AbortController | undefined;
 
-    function offline() {
-      pending?.abort();
-      pending = undefined;
-      setCheck({ status: 'offline' });
-    }
-
+    let interrupted = false;
     async function verify() {
       if (pending) return;
-      if (!navigator.onLine) {
-        offline();
-        return;
-      }
+      interrupted = false;
       const controller = new AbortController();
       const { signal } = controller;
       pending = controller;
@@ -872,7 +864,14 @@ function StudioEntry({
         }
         setCheck({ status: result.setupRequired ? 'setup' : 'login' });
       } catch (error) {
-        if (!signal.aborted) setCheck({ status: connectionFailure(error) });
+        if (!signal.aborted) {
+          const status = connectionFailure(error);
+          interrupted =
+            status === 'offline' ||
+            status === 'network' ||
+            status === 'timeout';
+          setCheck({ status });
+        }
       } finally {
         if (pending === controller) pending = undefined;
       }
@@ -881,13 +880,14 @@ function StudioEntry({
     const retry = () => void verify();
     run.current = retry;
     retry();
-    window.addEventListener('offline', offline);
-    window.addEventListener('online', retry);
+    const recover = () => {
+      if (interrupted) retry();
+    };
+    window.addEventListener('online', recover);
     return () => {
       pending?.abort();
       run.current = () => {};
-      window.removeEventListener('offline', offline);
-      window.removeEventListener('online', retry);
+      window.removeEventListener('online', recover);
     };
   }, []);
 

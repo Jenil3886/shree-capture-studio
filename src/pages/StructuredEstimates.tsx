@@ -285,7 +285,7 @@ function EstimateForm({
     local?.unsent &&
     local.checkpointBase !== recovery.revision
   );
-  const { persist, online, phase } = useEstimateCheckpoint(
+  const { persist, phase } = useEstimateCheckpoint(
     draftOwner,
     draftKey,
     recovery,
@@ -392,8 +392,7 @@ function EstimateForm({
   }, [dirty, draft, draftKey, estimateDrafts, unsent, changed, recovered]);
 
   useEffect(() => {
-    if (!unsent || !verified || !online || busy || !recovery || diverged)
-      return;
+    if (!unsent || !verified || busy || !recovery || diverged) return;
     const timer = window.setTimeout(() => {
       void persist(draft)
         .then((token) => {
@@ -420,7 +419,6 @@ function EstimateForm({
     draftKey,
     estimateDrafts,
     unsent,
-    online,
     verified,
     busy,
     recovery,
@@ -549,18 +547,17 @@ function EstimateForm({
     }
   }
 
-  const draftStatus =
-    !online || !verified
-      ? 'Offline. Unsent changes are kept in this tab. Leave it open to sync.'
-      : phase === 'conflict'
-        ? 'The saved draft changed in another tab. Your edits are still here.'
-        : phase === 'failed'
-          ? 'Draft save failed. Your edits are still here.'
-          : phase === 'saving'
-            ? 'Saving draft…'
-            : unsent
-              ? 'Unsaved changes'
-              : 'Draft saved to Studio';
+  const draftStatus = !verified
+    ? 'Offline. Unsent changes are kept in this tab. Leave it open to sync.'
+    : phase === 'conflict'
+      ? 'The saved draft changed in another tab. Your edits are still here.'
+      : phase === 'failed'
+        ? 'Draft save failed. Your edits are still here.'
+        : phase === 'saving'
+          ? 'Saving draft…'
+          : unsent
+            ? 'Unsaved changes'
+            : 'Draft saved to Studio';
   const template =
     selectedPackage?.value.kind === 'package'
       ? selectedPackage.value
@@ -593,7 +590,7 @@ function EstimateForm({
           {sourceVersion && sourceVersion !== saved?.version && (
             <p>Draft based on revision {sourceVersion}.</p>
           )}
-          {phase === 'failed' && online && (
+          {phase === 'failed' && verified && (
             <Button
               type="button"
               className="btn"
@@ -627,7 +624,7 @@ function EstimateForm({
               <Button
                 type="button"
                 className="btn"
-                disabled={busy || (!!recovery && !online)}
+                disabled={busy || !verified}
                 onClick={() => void discard()}
               >
                 Discard draft
