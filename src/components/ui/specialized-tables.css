@@ -1,0 +1,47 @@
+/* Modules with specialized tables keep their column widths and mobile layouts. */
+.workspace-main
+  :is(.ed-table, .member-table, .activity-table, .rate-card-table)
+  thead {
+  background: transparent;
+  color: rgb(var(--muted));
+}
+.workspace-main
+  :is(.ed-table, .member-table, .activity-table, .rate-card-table)
+  thead
+  th {
+  font-size: 0.76rem;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 550;
+}
+.workspace-main
+  :is(.ed-table, .member-table, .activity-table, .rate-card-table)
+  tbody
+  tr:is(:hover, :focus-within) {
+  background: rgb(var(--surface-muted) / 0.42);
+}
+.workspace-main :is(.media-toolbar, .pl-toolbar, .shoot-toolbar) {
+  gap: 0.6rem 1rem;
+}
+.workspace-main .crew-option {
+  min-width: 0;
+}
+.workspace-main .crew-option > span:first-child {
+  overflow-wrap: anywhere;
+}
+.studio-shell .studio-segmented {
+  gap: 0.25rem;
+  max-width: 100%;
+  min-width: 0;
+}
+.studio-shell .studio-segmented > button {
+  box-shadow: none;
+}
+.studio-shell .studio-segmented > button[aria-pressed='true'] {
+  background: rgb(var(--selected));
+  border-color: rgb(var(--focus) / 0.42);
+  color: rgb(var(--selected-ink));
+}
+.studio-shell .crm-metrics {
+  margin-block-start: 0;
+}

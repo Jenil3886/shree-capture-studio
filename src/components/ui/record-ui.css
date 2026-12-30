@@ -1,0 +1,50 @@
+@layer components {
+  .record-list tbody tr {
+    @apply transition-colors md:hover:bg-workspace/70;
+  }
+  .record-list th {
+    @apply font-semibold text-muted;
+  }
+  .record-list td {
+    @apply align-middle;
+  }
+  .record-list td:first-child a {
+    @apply font-semibold text-ink underline decoration-focus/40 underline-offset-4 hover:decoration-focus;
+  }
+  .record-list td:last-child .btn {
+    @apply whitespace-nowrap;
+  }
+  .empty-state {
+    @apply rounded-lg border border-dashed border-line bg-surface-muted/50 p-6 text-center;
+  }
+  .status-chip {
+    @apply inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold leading-normal;
+  }
+  .status-neutral {
+    @apply border-line bg-surface-muted text-muted;
+  }
+  .finance-preview {
+    @apply grid gap-2 rounded-lg border border-focus/40 bg-workspace p-4;
+  }
+  .finance-preview p {
+    @apply flex flex-wrap justify-between gap-2;
+  }
+  .deliverable-option {
+    @apply rounded-lg border border-line bg-surface-muted/40 p-3;
+  }
+  .deliverable-option:has(input:checked) {
+    @apply border-focus bg-workspace;
+  }
+  .deliverable-option > label {
+    @apply min-h-8 font-semibold;
+  }
+  .studio-dialog {
+    box-shadow: 0 20px 80px rgb(var(--overlay) / 0.48);
+  }
+  .booking-tabs {
+    @apply flex-nowrap overflow-x-auto;
+  }
+  .booking-tabs .btn {
+    @apply shrink-0;
+  }
+}

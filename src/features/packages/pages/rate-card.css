@@ -1,0 +1,13 @@
+.rate-card-table{ width:100%; border-collapse:collapse; font-size:.875rem; }
+.rate-card-table :is(th,td){ text-align:left; padding:.55rem .45rem; border-bottom:1px solid rgb(var(--line)); vertical-align:top; overflow-wrap:anywhere; }
+.rate-card-table thead{ background:rgb(var(--surface-muted)); color:rgb(var(--muted)); }
+.rate-card-table tbody th{ font-weight:600; }
+.rate-card-table td[data-label="Status"]{ white-space:nowrap; }
+@media(max-width: 1150px){
+  .rate-card-table,.rate-card-table tbody{ display:block; }
+  .rate-card-table thead{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .rate-card-table tbody tr{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.55rem; border-bottom:1px solid rgb(var(--line)); padding:.7rem 0; }
+  .rate-card-table tbody :is(th,td){ border:0; padding:0; }
+  .rate-card-table tbody th,.rate-card-table td:last-child{ grid-column:1 / -1; }
+  .rate-card-table td[data-label]::before{ content:attr(data-label); display:block; color:rgb(var(--muted)); font-size:.75rem; }
+}

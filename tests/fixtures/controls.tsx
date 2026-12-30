@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Field, Dialog, DialogActions } from '../../src/components/ui';
+import { Field, Dialog, DialogActions } from '../../src/components/ui/ui';
 import {
   Combobox,
   DatePicker,
@@ -8,8 +8,8 @@ import {
   Option,
   Select,
   TimePicker,
-} from '../../src/components/controls';
-import '../../src/styles.css';
+} from '../../src/components/ui/controls';
+import '../../src/styles/index.css';
 
 function Fixture() {
   const [open, setOpen] = useState(false);

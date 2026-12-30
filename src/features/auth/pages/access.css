@@ -1,0 +1,37 @@
+@layer components {
+  .studio-access {
+    @apply grid min-h-dvh bg-workspace text-ink lg:grid-cols-[minmax(0,53fr)_minmax(0,47fr)];
+  }
+  .access-photography {
+    @apply relative hidden items-end overflow-hidden border-r border-line lg:flex;
+  }
+  @media (min-width: 1024px) {
+    .access-photography {
+      /* Portfolio source: /images/cover-wedding.jpg (Evening Pheras in Udaipur). */
+      background:
+        linear-gradient(180deg, rgb(var(--overlay) / 12%) 45%, rgb(var(--overlay) / 78%)),
+        url('/auth/evening-pheras.webp') 52% center / cover no-repeat;
+    }
+  }
+  .access-statement {
+    @apply px-[clamp(2rem,4.5vw,6rem)] pb-[clamp(2rem,6vh,5rem)] font-display text-[clamp(2.75rem,4vw,5rem)] font-semibold leading-[0.95] tracking-tight text-photo-ink;
+  }
+  .access-panel {
+    @apply grid min-w-0 place-items-center px-6 py-8 sm:px-10 sm:py-12 lg:px-12;
+  }
+  .access-content {
+    @apply flex w-full max-w-[432px] flex-col items-center gap-7 lg:items-start lg:gap-9;
+  }
+  .access-form {
+    @apply w-full;
+  }
+  .access-form h1 {
+    @apply text-[clamp(1.875rem,3vw,2.75rem)] leading-tight;
+  }
+  .access-form > header {
+    @apply text-center lg:text-left;
+  }
+  .access-form .btn {
+    @apply min-h-12;
+  }
+}

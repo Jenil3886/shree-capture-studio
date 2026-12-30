@@ -1,0 +1,35 @@
+.package-message-editor {
+  flex-basis: 100%;
+}
+.package-message-editor > summary {
+  cursor: pointer;
+  padding-block: 0.35rem;
+}
+
+@media (max-width: 680px) {
+  .package-editor-nav {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    gap: 0.2rem;
+  }
+  .package-editor-nav .btn {
+    padding: 0.22rem 0.3rem;
+    font-size: 0.74rem;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .package-editor-nav .btn svg {
+    display: none;
+  }
+  .package-deliverable-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem 0.55rem;
+  }
+  .package-deliverable-row > :nth-child(3) {
+    grid-column: 1;
+  }
+  .package-deliverable-row .actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}

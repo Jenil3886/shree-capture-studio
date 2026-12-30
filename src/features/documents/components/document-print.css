@@ -1,0 +1,79 @@
+@page {
+  size: A4;
+  background: white;
+  /* Reserve no top margin and 10 mm at the bottom for the document page count. */
+  margin: 0 0 10mm;
+  @bottom-right {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    color: #51443a;
+    font: 8pt sans-serif;
+  }
+}
+@media print {
+  :root,
+  body {
+    background: white;
+    color-scheme: only light !important;
+    print-color-adjust: exact;
+  }
+  #root > div,
+  #root main {
+    display: block;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+  }
+  .document-zoom {
+    zoom: 1 !important;
+  }
+  .document-paper {
+    display: block;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+    color: #2b2118;
+    font-family:
+      'DM Sans', 'Noto Sans Gujarati', 'Gujarati Sangam MN', 'Nirmala UI',
+      sans-serif;
+  }
+  .document-a4-paper {
+    box-sizing: border-box;
+    /* Leave room for rounding the A4 printable area to device pixels. */
+    min-height: calc(287mm - 2px);
+    padding: 8mm 12mm 12mm;
+  }
+  .document-a4-flex {
+    display: flex;
+  }
+  .document-a4-multipage .quotation-footer {
+    margin-top: 2rem;
+  }
+  .document-paper p {
+    overflow-wrap: anywhere;
+  }
+  .document-paper table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .document-paper thead {
+    display: table-header-group;
+  }
+  .document-paper tr,
+  .document-paper header,
+  .document-paper footer {
+    break-inside: avoid;
+  }
+  .document-paper th,
+  .document-paper td {
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .document-paper h2 {
+    break-after: avoid;
+  }
+  .print-hidden {
+    display: none !important;
+  }
+}

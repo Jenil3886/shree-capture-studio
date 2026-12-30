@@ -1,0 +1,6 @@
+.studio-shell textarea.quotation-delivery-notes {
+  field-sizing: content;
+  min-height: 3.5rem;
+  max-height: 15rem;
+  overflow-y: auto;
+}

@@ -6,7 +6,7 @@ import {
   hasTabDrafts,
   privateStorage,
   paymentReplayKey,
-} from '../src/data/privateSession.ts';
+} from '../src/features/auth/privateSession.ts';
 
 function storage() {
   return Object.create({

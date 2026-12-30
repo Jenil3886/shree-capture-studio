@@ -1,7 +1,7 @@
 /* global document, navigator, console, fetch, performance, caches, window, Event, PerformanceObserver */
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
 import { env } from 'node:process';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -38,6 +38,21 @@ test(
   'Studio installation, scoped cache, session lock and user-controlled updates',
   { skip: !chrome },
   async (t) => {
+    const worker = await readFile('dist/studio/app/sw.js', 'utf8');
+    const manifest = /^const ASSET_LIST = (\[.*\]);$/m.exec(worker);
+    assert.ok(
+      manifest,
+      'The production worker must include its precache manifest.',
+    );
+    const assets = JSON.parse(manifest[1]);
+    assert.ok(
+      assets.length > 0,
+      'The manifest must contain the production assets.',
+    );
+    for (const asset of assets) {
+      await access(join('dist', asset.slice(1)));
+    }
+
     const browser = await chromium.launch({ executablePath: chrome });
     t.after(() => browser.close());
     let staticRequests = 0;

@@ -1,0 +1,26 @@
+@layer components {
+  .control-trigger.account-trigger {
+    @apply gap-2 border-transparent bg-transparent px-1.5 py-1 hover:bg-surface-hover;
+  }
+  .control-trigger.account-trigger[aria-expanded="true"] {
+    @apply border-transparent bg-surface-muted;
+  }
+  .account-trigger + .control-popup {
+    @apply border-line shadow-lg;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .account-popup { animation: account-open 130ms ease-out; }
+    @keyframes account-open {
+      from { opacity: 0; transform: translateY(-3px); }
+    }
+  }
+  .profile-action {
+    @apply flex w-full items-center gap-3 min-h-11 rounded-md px-3 py-1.5 text-left hover:bg-surface-hover;
+  }
+  .appearance-option input:checked + span {
+    @apply border-focus bg-selected font-semibold text-selected-ink;
+  }
+  .appearance-option input:focus-visible + span {
+    @apply outline outline-2 outline-offset-2 outline-focus;
+  }
+}

@@ -1,0 +1,38 @@
+.package-export-select {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: rgb(var(--accent));
+}
+.package-select-all {
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .package-table-selectable thead {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    margin-bottom: 0.55rem;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .package-table-selectable thead tr {
+    display: block;
+  }
+  .package-table-selectable thead th {
+    display: none;
+  }
+  .package-table-selectable thead th:first-child {
+    display: block;
+    /* Match the card padding, first-cell inset and card border below. */
+    padding: 0 calc(0.7rem + 0.25rem + 1px);
+  }
+}
+.package-transfer {
+  min-width: 0;
+}

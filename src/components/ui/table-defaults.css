@@ -1,0 +1,17 @@
+@layer components {
+  .record-list thead {
+    @apply bg-surface-muted;
+  }
+  .record-list th {
+    @apply px-3.5 text-xs;
+  }
+  .record-list td {
+    @apply break-words md:px-3.5;
+  }
+  .record-list tbody tr:hover {
+    @apply md:bg-surface-muted/70;
+  }
+  .record-empty {
+    @apply flex items-start gap-3 bg-transparent;
+  }
+}

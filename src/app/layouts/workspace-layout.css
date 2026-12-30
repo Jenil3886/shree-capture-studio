@@ -1,0 +1,49 @@
+/* Shared workspace layout. Document paper and printed output keep their own styles. */
+.studio-shell {
+  --studio-gutter: clamp(14px, 2.5vw, 40px);
+  --studio-content-width: 1480px;
+  --studio-form-width: 1120px;
+  --studio-radius: 9px;
+  --studio-divider: rgb(var(--line) / 0.8);
+  --studio-control-fill: rgb(var(--surface-muted) / 0.28);
+}
+.studio-shell .workspace-main {
+  max-width: var(--studio-content-width);
+  padding-inline: var(--studio-gutter);
+}
+.studio-shell .workspace-topbar {
+  min-height: 56px;
+  padding-inline: var(--studio-gutter);
+}
+.studio-sidebar nav {
+  margin-top: 16px;
+  gap: 14px;
+}
+.studio-sidebar nav h2 {
+  margin-bottom: 3px;
+  font-weight: 500;
+  font-size: 10.5px;
+}
+.studio-sidebar .studio-nav-link {
+  min-height: 34px;
+  padding-block: 4px;
+  position: relative;
+}
+.studio-sidebar .studio-nav-link.is-active::before {
+  content: '';
+  position: absolute;
+  inset: 7px auto 7px 0;
+  width: 2px;
+  border-radius: 2px;
+  background: rgb(var(--focus));
+}
+.studio-breadcrumb {
+  gap: 9px;
+  font-size: 0.81rem;
+  min-width: 0;
+}
+.studio-breadcrumb [aria-current='page'] {
+  color: rgb(var(--ink));
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}

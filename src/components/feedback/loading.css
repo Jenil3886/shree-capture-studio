@@ -1,0 +1,26 @@
+.studio-loading {
+  min-height: 7rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.studio-loading::before {
+  content: '';
+  display: block;
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: none;
+  border: 2px solid rgb(var(--line));
+  border-top-color: rgb(var(--focus));
+  border-radius: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-loading::before {
+    animation: studio-loading-spin 650ms linear infinite;
+  }
+}
+@keyframes studio-loading-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

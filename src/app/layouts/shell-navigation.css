@@ -1,0 +1,43 @@
+@layer components {
+  .studio-wordmark {
+    @apply block w-[108px] shrink-0 sm:w-[124px];
+  }
+  .studio-wordmark img {
+    @apply h-auto w-full object-contain;
+  }
+  .studio-sidebar .studio-brand {
+    @apply mx-0 flex min-h-[60px] items-center border-b border-line px-3 pb-3;
+  }
+  .studio-sidebar .studio-wordmark {
+    @apply w-[148px];
+  }
+  .studio-access .studio-wordmark {
+    @apply w-[168px];
+  }
+  .studio-sidebar nav {
+    @apply mt-4 gap-3;
+  }
+  .studio-nav-link {
+    @apply relative min-h-9 gap-3 rounded-md font-medium;
+  }
+  .studio-nav-link.is-active::before {
+    @apply absolute bottom-2 left-0 top-2 w-0.5 rounded;
+    background: rgb(var(--context-color, var(--accent)));
+    content: '';
+  }
+  #studio-menu .studio-brand {
+    @apply mb-3;
+  }
+  #studio-menu .studio-nav-link {
+    @apply min-h-11;
+  }
+  .workspace-topbar {
+    @apply bg-surface;
+  }
+  .page-heading h1 {
+    @apply text-[25px] leading-tight md:text-[30px];
+  }
+  .workspace-main:has(.studio-loading) {
+    @apply gap-3;
+  }
+}

@@ -5,7 +5,7 @@ import {
   initialDeliverables,
   newDeliverable,
   normalizeDeliverableQuantities,
-} from '../src/data/deliverables.ts';
+} from '../src/features/packages/deliverables.ts';
 
 test('deliverable summaries omit durations and keep quantities, album details and custom wording', () => {
   assert.deepEqual(

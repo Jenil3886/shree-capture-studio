@@ -1,0 +1,4 @@
+@media print {
+  .document-a4-flex:has(.quotation-standard-pages) { display: block; }
+  .quotation-standard-pages { break-before: page; }
+}

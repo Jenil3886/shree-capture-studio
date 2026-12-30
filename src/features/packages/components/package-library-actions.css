@@ -1,0 +1,86 @@
+.package-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.1rem;
+}
+.package-tooltip {
+  display: inline-flex;
+  position: relative;
+}
+.package-tooltip-text {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 100%;
+  z-index: 5;
+  width: max-content;
+  max-width: 12rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid rgb(var(--line));
+  border-radius: 0.35rem;
+  color: rgb(var(--ink));
+  background: rgb(var(--surface));
+  font-size: 0.75rem;
+  line-height: 1.35;
+  box-shadow: 0 3px 12px rgb(var(--overlay) / 0.25);
+  visibility: hidden;
+  opacity: 0;
+}
+.package-tooltip:is(:hover, :has(> :focus-visible)):not(
+    :has(> [aria-expanded='true'])
+  )
+  > .package-tooltip-text:not([data-dismissed]) {
+  visibility: visible;
+  opacity: 1;
+}
+.package-icon-button,
+.control-trigger.package-icon-button {
+  display: inline-grid;
+  place-items: center;
+  place-content: center;
+  width: 34px;
+  min-width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: rgb(var(--muted));
+}
+.control-trigger.package-icon-button {
+  color: rgb(var(--ink));
+}
+.package-icon-button:not(:disabled):is(:hover, [aria-expanded='true']),
+.control-trigger.package-icon-button:not(:disabled):is(
+    :hover,
+    [aria-expanded='true']
+  ) {
+  background: rgb(var(--surface-muted));
+  border-color: rgb(var(--line));
+  color: rgb(var(--accent));
+}
+.package-icon-button:focus-visible {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: -2px;
+  color: rgb(var(--ink));
+}
+.package-menu {
+  display: grid;
+  min-width: min(11.5rem, 100%);
+}
+.package-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  min-height: 2.35rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.35rem;
+  text-align: start;
+}
+.package-menu :is(a, button):is(:hover, :focus-visible) {
+  background: rgb(var(--surface-muted));
+}
+.package-menu .package-menu-archive {
+  margin-top: 0.15rem;
+  border-top: 1px solid rgb(var(--line));
+}

@@ -1,0 +1,6 @@
+.studio-logo-dark {
+  display: var(--logo-dark);
+}
+.studio-logo-light {
+  display: var(--logo-light);
+}

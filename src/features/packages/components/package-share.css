@@ -1,0 +1,51 @@
+.studio-dialog:has(.package-share) .dialog-heading-content {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.studio-dialog:has(.package-share) .dialog-heading-content svg {
+  color: rgb(var(--accent));
+}
+.package-share {
+  display: grid;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+}
+.package-share-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgb(var(--line));
+}
+.package-share-summary h3,
+.package-share-summary strong {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.package-share-summary strong {
+  color: rgb(var(--accent));
+}
+.package-share-actions {
+  display: grid;
+  gap: 0.55rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.package-share .btn {
+  min-height: 42px;
+  white-space: normal;
+  text-align: center;
+}
+.package-share-actions .package-message-editor {
+  grid-column: 1/-1;
+}
+.package-share-actions summary {
+  color: rgb(var(--muted));
+  width: fit-content;
+}
+.package-share-actions summary:hover {
+  color: rgb(var(--accent));
+}

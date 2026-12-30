@@ -4,12 +4,12 @@ import {
   draftAmount,
   normalizeNumericDraft,
   numericDraftError,
-} from '../src/data/numericInput.ts';
+} from '../src/utils/numericInput.ts';
 import {
   eventTimingError,
   formatClockTime,
   toApiTime,
-} from '../src/data/timeInput.ts';
+} from '../src/utils/timeInput.ts';
 
 test('numeric editing keeps empty, zero and decimal drafts distinct', () => {
   assert.equal(normalizeNumericDraft('025000'), '25000');

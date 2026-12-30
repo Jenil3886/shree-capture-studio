@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { pageSlices } from '../src/data/documentPages.ts';
+import { pageSlices } from '../src/features/documents/documentPages.ts';
 import {
   clientFacingAmount,
   clientFacingRows,
-} from '../src/data/documentRows.ts';
+} from '../src/features/documents/documentRows.ts';
 
 test('client documents omit zero extras and discounts but keep positive adjustments', () => {
   assert.deepEqual(

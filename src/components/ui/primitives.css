@@ -1,0 +1,32 @@
+@layer components {
+  .studio-icon-heading {
+    @apply inline-flex min-w-0 items-center gap-2;
+  }
+  .studio-icon-heading svg {
+    @apply shrink-0;
+  }
+  .field-label-with-icon {
+    @apply inline-flex items-center gap-1.5;
+  }
+  .btn {
+    @apply inline-flex min-h-[var(--control-height)] items-center justify-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 font-medium hover:border-focus disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .primary {
+    @apply border-action bg-action text-action-ink hover:bg-action-hover;
+  }
+  .panel {
+    @apply rounded-lg border border-line bg-surface p-4;
+  }
+  .eyebrow {
+    @apply text-xs font-medium uppercase tracking-widest text-accent;
+  }
+  .stack {
+    @apply flex flex-col gap-3;
+  }
+  .actions {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  .quiet {
+    @apply text-muted;
+  }
+}

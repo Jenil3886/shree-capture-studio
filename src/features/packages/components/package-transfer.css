@@ -1,0 +1,32 @@
+.package-transfer input[type='file'] {
+  max-width: 100%;
+}
+.package-transfer-list {
+  max-height: 46vh;
+  overflow: auto;
+  border-block: 1px solid rgb(var(--line));
+}
+.package-transfer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
+  gap: 0.75rem;
+  padding: 0.8rem 0;
+  align-items: center;
+}
+.package-transfer-row + .package-transfer-row {
+  border-top: 1px solid rgb(var(--line));
+}
+.package-transfer-row strong,
+.package-transfer-dependencies li {
+  overflow-wrap: anywhere;
+}
+.package-transfer-dependencies {
+  padding: 0.75rem 1.25rem;
+  list-style: disc;
+}
+@media (max-width: 540px) {
+  .package-transfer-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+}

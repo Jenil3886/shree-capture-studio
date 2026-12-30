@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import {
   connectionArtwork,
   connectionCopy,
   offlineLaunchNote,
-} from './src/components/connectionPresentation.ts';
+} from './src/components/feedback/connection/connectionPresentation.ts';
 import {
   connectionRetryDelays,
   connectionTimeout,
@@ -14,7 +15,7 @@ import {
   maxConnectionRetryWait,
   readRetryAfter,
   recoveryReloadKey,
-} from './src/data/connectionProtocol.ts';
+} from './src/services/http/connectionProtocol.ts';
 
 export default defineConfig({
   plugins: [
@@ -22,13 +23,18 @@ export default defineConfig({
     {
       name: 'studio-worker',
       apply: 'build',
-      generateBundle(_, bundle) {
+      writeBundle({ dir }, bundle) {
+        if (!dir)
+          this.error('The Studio worker requires a build output directory.');
+        // Some CSS-only chunks appear in the bundle hook as JavaScript stubs.
+        // Precache only assets that the build actually wrote.
+
         const source = readFileSync(
           new URL('./studio-worker.js', import.meta.url),
           'utf8',
         );
         const theme = readFileSync(
-          new URL('./src/theme.css', import.meta.url),
+          new URL('./src/styles/themes/theme.css', import.meta.url),
           'utf8',
         );
         const index = readFileSync(
@@ -45,7 +51,10 @@ export default defineConfig({
           .update(appearance)
           .digest('base64');
         const recoveryCss = readFileSync(
-          new URL('./src/components/connection.css', import.meta.url),
+          new URL(
+            './src/components/feedback/connection/connection.css',
+            import.meta.url,
+          ),
           'utf8',
         );
         const recovery = [
@@ -74,8 +83,10 @@ export default defineConfig({
           ).toString('base64');
         const logos = { dark: logo('dark'), light: logo('light') };
         const files = Object.keys(bundle)
-          .filter((name) =>
-            /^assets\/[^/]+-[\w-]{8}\.(js|css|woff2)$/.test(name),
+          .filter(
+            (name) =>
+              /^assets\/[^/]+-[\w-]{8}\.(js|css|woff2)$/.test(name) &&
+              existsSync(resolve(dir, name)),
           )
           .sort()
           .map((name) => '/' + name);
@@ -92,10 +103,11 @@ export default defineConfig({
           .update(assets)
           .digest('hex')
           .slice(0, 16);
-        this.emitFile({
-          type: 'asset',
-          fileName: 'studio/app/sw.js',
-          source: [
+        const workerPath = resolve(dir, 'studio/app/sw.js');
+        mkdirSync(dirname(workerPath), { recursive: true });
+        writeFileSync(
+          workerPath,
+          [
             `const BUILD_ID = "${version}";`,
             `const ASSET_LIST = ${assets};`,
             `const THEME_CSS = ${JSON.stringify(theme)};`,
@@ -113,7 +125,7 @@ export default defineConfig({
             `const isServiceStarting = ${isServiceStarting.toString()};`,
             source,
           ].join('\n'),
-        });
+        );
       },
     },
     {

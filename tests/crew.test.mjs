@@ -7,7 +7,7 @@ import {
   missingCoverage,
   staffing,
   crewTextRows,
-} from '../src/data/crew.ts';
+} from '../src/features/bookings/crew.ts';
 
 test('coverage warnings use the corresponding lead roles without changing quantities', () => {
   const coverage = ['Photography', 'Video', 'Drone'];

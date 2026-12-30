@@ -1,0 +1,54 @@
+.package-deliverable-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-block: 1px solid rgb(var(--line));
+}
+.package-deliverable-entry + .package-deliverable-entry {
+  border-top: 1px solid rgb(var(--line));
+}
+.package-deliverable-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.6fr) minmax(4.5rem, 0.5fr) minmax(8rem, 1fr)
+    auto;
+  gap: 0.45rem 0.85rem;
+  align-items: center;
+  min-height: 3.75rem;
+  padding: 0.45rem 0.55rem;
+}
+.package-deliverable-row > :first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+}
+.package-deliverable-row > span {
+  font-size: 0.84rem;
+}
+.package-deliverable-row .btn {
+  font-size: 0.82rem;
+}
+.package-deliverable-fields {
+  display: grid;
+  gap: 0.7rem;
+  background: rgb(var(--surface-muted) / 0.5);
+  border: 1px solid rgb(var(--line));
+  border-radius: 0.5rem;
+  padding: 0.8rem;
+  margin: 0 0.45rem 0.65rem;
+}
+.package-deliverable-fields .package-guidance {
+  display: grid;
+  gap: 0.35rem;
+}
+.package-deliverable-fields .package-guidance button {
+  justify-self: start;
+}
+.package-deliverable-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.55rem;
+}

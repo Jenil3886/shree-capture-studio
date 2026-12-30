@@ -1,0 +1,58 @@
+@media print {
+  .quotation-standard-pages.quotation-formatted-terms > section { margin-top: .42rem; }
+  .quotation-formatted-terms [class*="py-2"] { padding-block: .25rem; }
+  .quotation-standard-pages.quotation-formatted-terms + .quotation-footer { margin-top: .75rem; padding-top: .55rem; }
+  .quotation-standard-pages.quotation-formatted-terms + .quotation-footer > p { margin-block: .25rem; }
+}
+
+@page quotation-client {
+  size: A4;
+  margin: 10mm 0 12mm;
+}
+@media print {
+  .quotation-client-layout {
+    page: quotation-client;
+    padding-top: 0;
+    padding-bottom: 0;
+    min-height: 0;
+  }
+  .quotation-client-layout .document-event {
+    padding-block: .19rem;
+    margin-bottom: .17rem;
+  }
+  .quotation-client-layout .document-coverage-team {
+    margin-top: .25rem;
+    padding-top: .18rem;
+  }
+  .quotation-client-layout .document-coverage-team ul {
+    margin-top: 0;
+    row-gap: 0;
+  }
+  .quotation-client-layout .quotation-deliverables {
+    row-gap: .24rem;
+  }
+  .quotation-client-layout .quotation-pricing :is(th, td) {
+    padding-block: .26rem;
+  }
+  .quotation-client-layout > section {
+    margin-top: .65rem;
+  }
+  .quotation-client-layout .quotation-standard-pages {
+    margin-top: 0;
+  }
+}
+@media print {
+  .quotation-client-layout .quotation-closing {
+    break-inside: avoid;
+  }
+  .quotation-client-layout .quotation-closing .quotation-footer {
+    margin-top: .65rem;
+    padding-top: .5rem;
+  }
+  .quotation-client-layout .quotation-closing .quotation-footer p {
+    margin-block: .15rem;
+  }
+  .quotation-client-layout .quotation-footer > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

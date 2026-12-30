@@ -1,0 +1,20 @@
+.studio-shell .record-list th {
+  background: transparent;
+  text-transform: none;
+  font-size: 0.78rem;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.studio-shell .record-list tbody tr:hover,
+.studio-shell .record-list tbody tr:focus-within {
+  background: rgb(var(--surface-muted) / 0.45);
+}
+.record-list td[data-record-column='primary'] {
+  font-weight: 550;
+}
+.record-list td[data-record-column='status'] .status-chip {
+  font-size: 0.735rem;
+}
+.studio-shell .record-list td[data-record-column='numeric'] {
+  font-variant-numeric: tabular-nums;
+}
