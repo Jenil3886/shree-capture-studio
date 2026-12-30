@@ -1,16 +1,35 @@
+import {
+  LoadingCards,
+  LoadingRows,
+} from '../../../components/ui/loading/LoadingSkeleton';
 import { useAccount } from '../../auth/account';
 import { FinanceOptions, ExportPages } from './FinanceOptions';
 import { useSalesList } from '../../sales/sales';
-import { FilterBar, SearchBox, range } from '../../../components/navigation/FilterBar';
+import {
+  FilterBar,
+  SearchBox,
+  range,
+} from '../../../components/navigation/FilterBar';
 import { NumberInput } from '../../../components/ui/controls/NumberInput';
 import { draftAmount } from '../../../utils/numericInput';
 import { Tabs } from '../../../components/ui/controls/Fields';
-import { allDates, type DateRange } from '../../../components/ui/controls/DateRangePicker';
+import {
+  allDates,
+  type DateRange,
+} from '../../../components/ui/controls/DateRangePicker';
 import { Button, Input } from '../../../components/ui/controls/Fields';
 import { Select, Option, DatePicker } from '../../../components/ui/controls';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Dialog, DialogActions, Field, Heading, Metric, Panel, Rows } from '../../../components/ui/ui';
+import {
+  Dialog,
+  DialogActions,
+  Field,
+  Heading,
+  Metric,
+  Panel,
+  Rows,
+} from '../../../components/ui/ui';
 import { expensesPaid } from '../workspaceMoney';
 import { money } from '../../../utils/currency';
 import { today } from '../../../utils/dates';
@@ -25,7 +44,7 @@ type ExpensesPage = {
 };
 
 export function Expenses() {
-  const { data, run, role } = useStudio();
+  const { data, run, role, recordsPending } = useStudio();
   const scoped = role === 'custom';
   const { session } = useAccount();
   const grant = session.access?.expenses;
@@ -153,27 +172,35 @@ export function Expenses() {
               </>
             )}
             {canAdd && (
-              <Button className="btn primary" onClick={() => setAdd(true)}>
+              <Button
+                className="btn primary"
+                disabled={recordsPending}
+                onClick={() => setAdd(true)}
+              >
                 Add Expense
               </Button>
             )}
           </>
         }
       />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Metric
-          title="Direct project costs"
-          value={money((data.totals?.direct ?? 0) / 100)}
-        />
-        <Metric
-          title="Studio Overhead"
-          value={money((data.totals?.overhead ?? 0) / 100)}
-        />
-        <Metric
-          title="Vendor Payables"
-          value={money((data.totals?.due ?? 0) / 100)}
-        />
-      </div>
+      {recordsPending ? (
+        <LoadingCards label="Loading expense totals…" count={3} />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <Metric
+            title="Direct project costs"
+            value={money((data.totals?.direct ?? 0) / 100)}
+          />
+          <Metric
+            title="Studio Overhead"
+            value={money((data.totals?.overhead ?? 0) / 100)}
+          />
+          <Metric
+            title="Vendor Payables"
+            value={money((data.totals?.due ?? 0) / 100)}
+          />
+        </div>
+      )}
       <Panel>
         <Tabs
           values={[
@@ -193,80 +220,88 @@ export function Expenses() {
           onChange={setQuery}
           placeholder="Vendor, voucher or booking reference"
         />
-        <Rows
-          head={[
-            'Vendor / Category',
-            'Linked project',
-            'Total Cost',
-            'Paid',
-            'Due',
-            'Action',
-          ]}
-          filtered={period.preset !== 0 || tab !== 'All Expenses'}
-          emptyLabel="No expenses recorded yet."
-          rows={rows.map((e) => {
-            const b = data.bookings.find((b) => b.id === e.bookingId);
-            return [
-              <>
-                {[e.vendor, e.category, e.reference]
-                  .filter(Boolean)
-                  .join(' · ')}
-                {vouchers(e).map((doc) =>
-                  scoped ? (
-                    <span key={doc.id} className="block text-xs text-muted">
-                      {doc.number}
-                    </span>
+        {recordsPending ? (
+          <LoadingRows
+            label="Loading expenses…"
+            columns={['2fr', '1.5fr', '1fr', '1fr', '1fr', '1fr']}
+            pagination
+          />
+        ) : (
+          <Rows
+            head={[
+              'Vendor / Category',
+              'Linked project',
+              'Total Cost',
+              'Paid',
+              'Due',
+              'Action',
+            ]}
+            filtered={period.preset !== 0 || tab !== 'All Expenses'}
+            emptyLabel="No expenses recorded yet."
+            rows={rows.map((e) => {
+              const b = data.bookings.find((b) => b.id === e.bookingId);
+              return [
+                <>
+                  {[e.vendor, e.category, e.reference]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {vouchers(e).map((doc) =>
+                    scoped ? (
+                      <span key={doc.id} className="block text-xs text-muted">
+                        {doc.number}
+                      </span>
+                    ) : (
+                      <Link
+                        key={doc.id}
+                        className="block text-xs text-accent underline"
+                        to={'/documents/' + doc.id}
+                      >
+                        {doc.number}
+                      </Link>
+                    ),
+                  )}
+                </>,
+                scoped ? (
+                  b ? (
+                    data.clients.find((c) => c.id === b.clientId)?.name ||
+                    'Booking'
+                  ) : e.jobId ? (
+                    jobs.find((j) => j.id === e.jobId)?.name || 'Editing job'
                   ) : (
-                    <Link
-                      key={doc.id}
-                      className="block text-xs text-accent underline"
-                      to={'/documents/' + doc.id}
-                    >
-                      {doc.number}
-                    </Link>
-                  ),
-                )}
-              </>,
-              scoped ? (
-                b ? (
-                  data.clients.find((c) => c.id === b.clientId)?.name ||
-                  'Booking'
+                    'General Studio'
+                  )
+                ) : b ? (
+                  <Link className="underline" to={'/bookings/' + b.id}>
+                    {data.clients.find((c) => c.id === b.clientId)?.name}
+                  </Link>
                 ) : e.jobId ? (
-                  jobs.find((j) => j.id === e.jobId)?.name || 'Editing job'
+                  <Link to={'/delivery/' + e.jobId}>
+                    {jobs.find((j) => j.id === e.jobId)?.name || 'Editing job'}
+                  </Link>
                 ) : (
                   'General Studio'
-                )
-              ) : b ? (
-                <Link className="underline" to={'/bookings/' + b.id}>
-                  {data.clients.find((c) => c.id === b.clientId)?.name}
-                </Link>
-              ) : e.jobId ? (
-                <Link to={'/delivery/' + e.jobId}>
-                  {jobs.find((j) => j.id === e.jobId)?.name || 'Editing job'}
-                </Link>
-              ) : (
-                'General Studio'
-              ),
-              money(e.total),
-              money(expensesPaid(e)),
-              money(e.total - expensesPaid(e)),
-              expensesPaid(e) < e.total ? (
-                !canPay ? (
-                  'Payable'
+                ),
+                money(e.total),
+                money(expensesPaid(e)),
+                money(e.total - expensesPaid(e)),
+                expensesPaid(e) < e.total ? (
+                  !canPay ? (
+                    'Payable'
+                  ) : (
+                    <Button className="btn" onClick={() => setPay(e)}>
+                      Pay Vendor
+                    </Button>
+                  )
                 ) : (
-                  <Button className="btn" onClick={() => setPay(e)}>
-                    Pay Vendor
-                  </Button>
-                )
-              ) : (
-                'Paid'
-              ),
-            ];
-          })}
-        />
+                  'Paid'
+                ),
+              ];
+            })}
+          />
+        )}
       </Panel>
       {pager}
-      {canAdd && add && (
+      {canAdd && add && !recordsPending && (
         <Dialog size="default" title="Add Expense" onClose={close}>
           <form
             className="stack"

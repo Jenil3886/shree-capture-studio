@@ -1,3 +1,4 @@
+import { LoadingRows } from '../../../components/ui/loading/LoadingSkeleton';
 import { PageTitle } from '../../../components/ui/ContextIcon';
 import {
   FilterBar,
@@ -135,8 +136,14 @@ export default function TeamMembers() {
             Availability · {dateLabel(data?.date || businessDay())} IST
           </span>
         </div>
-        {loading || !data ? (
-          <State error={loading ? undefined : error} reload={reload} />
+        {error ? (
+          <State error={error} reload={reload} />
+        ) : loading || !data ? (
+          <LoadingRows
+            label="Loading team members…"
+            columns={['2fr', '1.3fr', '1fr', '1fr', '1fr', '0.7fr']}
+            pagination
+          />
         ) : !data.items.length ? (
           <div className="space-y-2 p-8 text-center">
             <h2>{filters ? 'No matching members' : 'No team members yet'}</h2>

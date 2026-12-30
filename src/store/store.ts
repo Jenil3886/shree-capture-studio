@@ -1,11 +1,16 @@
 import { createContext, useContext } from 'react';
 import type { EstimateDraft } from '../features/estimates/estimateDraft';
 import type { StudioData } from '../types/model';
-import { type LegacyEstimateDraft, type Command, type CommandResult } from './workspaceContracts';
+import {
+  type LegacyEstimateDraft,
+  type Command,
+  type CommandResult,
+} from './workspaceContracts';
 
 export const StudioContext = createContext<{
-  total?:number;
+  total?: number;
   data: StudioData;
+  recordsPending?: boolean;
   legacyEstimateDrafts: Map<string, LegacyEstimateDraft>;
   estimateDrafts: Map<string, EstimateDraft>;
   draftOwner?: string;
@@ -28,4 +33,9 @@ export function useStudio() {
   return s;
 }
 
-export { type Command, type CommandResult, type WorkspaceRecords, type LegacyEstimateDraft } from './workspaceContracts';
+export {
+  type Command,
+  type CommandResult,
+  type WorkspaceRecords,
+  type LegacyEstimateDraft,
+} from './workspaceContracts';

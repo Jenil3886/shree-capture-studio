@@ -1,3 +1,4 @@
+import { LoadingProfile } from '../../../components/ui/loading/LoadingSkeleton';
 import { printNamedDocument } from '../../documents/documentPrint';
 import DocumentViewport from '../../documents/components/DocumentViewport';
 import { DocumentPaper } from '../../documents/components/DocumentPaper';
@@ -39,8 +40,8 @@ export function TeamDocument() {
   const { id } = useParams();
   const { data: d, error, loading } = useQuery<Paper>('team-payments/' + id);
   const [printError, setPrintError] = useState('');
-  if (error || !d || loading)
-    return <p role="status">{error || 'Loading document…'}</p>;
+  if (error) return <p role="alert">{error}</p>;
+  if (!d || loading) return <LoadingProfile label="Loading team document…" />;
   return (
     <div className="min-w-0">
       <div className="print-hidden stack">

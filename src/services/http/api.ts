@@ -1,3 +1,4 @@
+import { invalidateWorkspaceReadCaching } from './workspaceReads';
 import { postJson, requestJson } from './request';
 import type { AccessGrants } from '../../features/iam/accessRoles';
 
@@ -19,7 +20,8 @@ export function studioRequest<T>(
 ): Promise<T> {
   const checkSession =
     !['session', 'login'].includes(path) && !path.startsWith('access/');
-  return requestJson<T>(
+  if (body) invalidateWorkspaceReadCaching();
+  const request = requestJson<T>(
     '/workspace/' + path,
     { ...(body && postJson(body, method)), signal },
     {
@@ -39,6 +41,7 @@ export function studioRequest<T>(
           : 8_000,
     },
   );
+  return body ? request.finally(invalidateWorkspaceReadCaching) : request;
 }
 
 export function photoRequest<T>(path = '', options?: RequestInit): Promise<T> {

@@ -1,21 +1,15 @@
 import { useAccount } from '../../auth/account';
 import { hasNativeAccess } from '../../iam/accessRoles';
-import { lazy, Suspense, type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
+import Ledger, { TeamDocument as Paper } from './TeamLedger';
 import { useStudio } from '../../../store/store';
-
-const Ledger = lazy(() => import('./TeamLedger'));
-const Paper = lazy(async () => ({
-  default: (await import('./TeamLedger')).TeamDocument,
-}));
 
 export default function TeamPayments(props: ComponentProps<typeof Ledger>) {
   const { role } = useStudio();
   const { session } = useAccount();
   return role === 'owner' ||
     (role === 'custom' && hasNativeAccess(session.access, '/team-payments')) ? (
-    <Suspense fallback={<p role="status">Loading team payments…</p>}>
-      <Ledger {...props} />
-    </Suspense>
+    <Ledger {...props} />
   ) : null;
 }
 export function TeamDocument() {
@@ -24,8 +18,6 @@ export function TeamDocument() {
   return role === 'owner' ||
     (role === 'custom' &&
       hasNativeAccess(session.access, '/team-payments/document')) ? (
-    <Suspense fallback={<p role="status">Loading document…</p>}>
-      <Paper />
-    </Suspense>
+    <Paper />
   ) : null;
 }

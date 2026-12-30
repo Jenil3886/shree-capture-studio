@@ -1,3 +1,7 @@
+import {
+  LoadingCards,
+  LoadingRows,
+} from '../../../components/ui/loading/LoadingSkeleton';
 import { useAccount } from '../../auth/account';
 import { PageTitle } from '../../../components/ui/ContextIcon';
 import {
@@ -121,7 +125,44 @@ export default function LedgerView({
         {error} <Button onClick={reload}>Retry</Button>
       </p>
     );
-  if (!l) return <p role="status">Loading team payments…</p>;
+  if (!l)
+    return (
+      <div className="stack">
+        {standalone && <PageTitle icon="wallet">Team Payments</PageTitle>}
+        <LoadingCards label="Loading team balances…" count={8} />
+        {!assignment && (
+          <>
+            <div className="hidden md:block">
+              <Tabs
+                label="Team account views"
+                values={views}
+                value={tab}
+                onChange={(tab) => update({ tab })}
+              />
+            </div>
+            <select
+              aria-label="Team account view"
+              className="md:hidden"
+              value={tab}
+              onChange={(e) => update({ tab: e.target.value })}
+            >
+              {options(views)}
+            </select>
+            <FilterBar
+              label="Search team payments"
+              placeholder="Member, work or reference"
+              values={filters}
+              onChange={(patch) => update(patch, true)}
+            />
+          </>
+        )}
+        <LoadingRows
+          label="Loading team ledger…"
+          columns={['2fr', '1fr', '1fr', '1fr', '1fr']}
+          pagination
+        />
+      </div>
+    );
   const members = l.members;
   const person = (key: string) => members.find((m) => m.id === key);
   const name = (key: string) => person(key)?.name || 'Former member';

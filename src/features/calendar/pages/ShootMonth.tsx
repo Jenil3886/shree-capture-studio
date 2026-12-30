@@ -1,3 +1,4 @@
+import { SkeletonLine } from '../../../components/ui/loading/LoadingSkeleton';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Dialog } from '../../../components/ui/ui';
@@ -46,10 +47,15 @@ function Agenda({ entries }: { entries: CalendarEntry[] }) {
           data-tone={entryContext(entry)?.tone}
         >
           <strong className="shoot-event-name">
-            <WorkspaceIcon name={entryContext(entry)?.icon ?? 'calendar'} className="context-glyph size-4" />
+            <WorkspaceIcon
+              name={entryContext(entry)?.icon ?? 'calendar'}
+              className="context-glyph size-4"
+            />
             {entry.title}
           </strong>
-          {entry.warning && <small className="text-warning">Crew needs attention</small>}
+          {entry.warning && (
+            <small className="text-warning">Crew needs attention</small>
+          )}
           {entry.schedule && <span>{entry.schedule}</span>}
           {entry.detail && <span>{entry.detail}</span>}
         </Link>
@@ -110,22 +116,26 @@ export function MonthNavigation({
   );
 }
 
+const longDateFormat = new Intl.DateTimeFormat('en-GB', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 const longDate = (date: string) =>
-  dateText(date, {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  longDateFormat.format(new Date(date + 'T00:00:00Z'));
 
 export function ShootMonth({
   date,
   select,
   entriesFor,
+  pending = false,
 }: {
   date: string;
   select: (date: string) => void;
   entriesFor: (day: string) => CalendarEntry[];
+  pending?: boolean;
 }) {
   const [expanded, expand] = useState('');
   const month = date.slice(0, 7);
@@ -137,7 +147,7 @@ export function ShootMonth({
   );
   return (
     <>
-      <div className="shoot-grid">
+      <div className="shoot-grid" aria-busy={pending}>
         {weekdays.map((day) => (
           <div className="shoot-weekday" key={day}>
             {day}
@@ -161,12 +171,17 @@ export function ShootMonth({
                 {count > 0 && (
                   <span className="shoot-dots" aria-hidden="true">
                     {entries.slice(0, 3).map((e, i) => (
-                      <i key={i} data-warning={e.warning} data-tone={entryContext(e)?.tone} />
+                      <i
+                        key={i}
+                        data-warning={e.warning}
+                        data-tone={entryContext(e)?.tone}
+                      />
                     ))}
                   </span>
                 )}
               </button>
               <div className="shoot-stack">
+                {pending && current && !count && <SkeletonLine width="52%" />}
                 {entries.slice(0, 2).map((entry, i) => (
                   <Link
                     className="shoot-item"
@@ -179,11 +194,20 @@ export function ShootMonth({
                     data-tone={entryContext(entry)?.tone}
                   >
                     <strong className="shoot-event-name">
-                      <WorkspaceIcon name={entry.warning ? 'failure' : (entryContext(entry)?.icon ?? 'calendar')} className="context-glyph size-3.5" />
+                      <WorkspaceIcon
+                        name={
+                          entry.warning
+                            ? 'failure'
+                            : (entryContext(entry)?.icon ?? 'calendar')
+                        }
+                        className="context-glyph size-3.5"
+                      />
                       <span>
                         {[entry.time, entry.title].filter(Boolean).join(' · ')}
                       </span>
-                      {entry.warning && <span className="sr-only">Crew needs attention</span>}
+                      {entry.warning && (
+                        <span className="sr-only">Crew needs attention</span>
+                      )}
                     </strong>
                     {entry.detail && <span>{entry.detail}</span>}
                   </Link>
@@ -204,7 +228,16 @@ export function ShootMonth({
       </div>
       <section className="shoot-selected">
         <h2 aria-live="polite">{longDate(date)}</h2>
-        <Agenda entries={entriesFor(date)} />
+        {pending && !entriesFor(date).length ? (
+          <div className="shoot-agenda" role="status">
+            <span className="sr-only">Loading shoot calendar…</span>
+            <p className="py-4">
+              <SkeletonLine width="10rem" />
+            </p>
+          </div>
+        ) : (
+          <Agenda entries={entriesFor(date)} />
+        )}
       </section>
       {expanded && (
         <Dialog title={longDate(expanded)} onClose={() => expand('')}>

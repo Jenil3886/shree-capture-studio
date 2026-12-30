@@ -1,3 +1,4 @@
+import { clearWorkspaceReads } from '../../services/http/workspaceReads';
 import { activateSession, clearPrivateSession } from './privateSession';
 import {
   connectionFailure,
@@ -37,6 +38,7 @@ export function useSession<T extends SessionIdentity>(
     status: 'checking',
   }));
   const request = useRef<AbortController | null>(null);
+  const readIdentity = useRef<string | undefined>(undefined);
   const cancelBackoff = useRef<() => void>(() => {});
   const streamInterrupted = useRef(false);
   const streamFailures = useRef(0);
@@ -55,6 +57,7 @@ export function useSession<T extends SessionIdentity>(
   }, []);
 
   const reset = useCallback(() => {
+    clearWorkspaceReads();
     clearPrivateSession();
     request.current?.abort();
     request.current = null;
@@ -67,6 +70,7 @@ export function useSession<T extends SessionIdentity>(
     request.current?.abort();
     request.current = null;
     cancelBackoff.current();
+    clearWorkspaceReads();
     clearPrivateSession();
     checkedAt.current = Date.now();
     hadVerifiedSession.current = false;
@@ -148,10 +152,22 @@ export function useSession<T extends SessionIdentity>(
         transportFailed = false;
         if (!isSession(value)) throw new ApiConnectionError('response');
         if (Date.parse(value.expiresAt) <= Date.now()) {
+          clearWorkspaceReads();
           clearPrivateSession();
           setState({ status: 'expired' });
         } else {
           sessionActive = true;
+          const identity = JSON.stringify([
+            value.email,
+            value.role,
+            value.expiresAt,
+            'access' in value ? value.access : undefined,
+            'permissions' in value ? value.permissions : undefined,
+            'memberId' in value ? value.memberId : undefined,
+            'draftOwner' in value ? value.draftOwner : undefined,
+          ]);
+          if (identity !== readIdentity.current) clearWorkspaceReads();
+          readIdentity.current = identity;
           activateSession(value);
           if (streamInterrupted.current) {
             streamInterrupted.current = false;
@@ -178,6 +194,7 @@ export function useSession<T extends SessionIdentity>(
           notBefore = 0;
         }
         if (error instanceof ApiError && error.status === 401) {
+          clearWorkspaceReads();
           clearPrivateSession();
           recovering.current = false;
           const wasVerified = hadVerifiedSession.current;
@@ -188,6 +205,7 @@ export function useSession<T extends SessionIdentity>(
                 : 'signed-out',
           }));
         } else if (error instanceof ApiError && error.status === 403) {
+          clearWorkspaceReads();
           clearPrivateSession();
           recovering.current = false;
           setState({ status: 'forbidden' });

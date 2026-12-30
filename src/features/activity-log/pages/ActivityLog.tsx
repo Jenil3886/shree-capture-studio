@@ -1,3 +1,4 @@
+import { LoadingRows } from '../../../components/ui/loading/LoadingSkeleton';
 import { useAccount } from '../../auth/account';
 import { PageTitle } from '../../../components/ui/ContextIcon';
 import { FilterBar, range } from '../../../components/navigation/FilterBar';
@@ -307,14 +308,11 @@ function SecurityLog({ own }: { own: boolean }) {
         </div>
         <div aria-busy={loading} className="relative border-t border-line">
           {loading ? (
-            <div
-              aria-label="Loading activities"
-              className="grid gap-3 p-4 motion-safe:animate-pulse"
-            >
-              {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="h-11 rounded bg-surface-muted" />
-              ))}
-            </div>
+            <LoadingRows
+              label="Loading activities…"
+              columns={['1fr', '2fr', '1fr', '1fr']}
+              rows={6}
+            />
           ) : error ? (
             <div role="alert" className="space-y-3 p-6 text-center">
               <p>

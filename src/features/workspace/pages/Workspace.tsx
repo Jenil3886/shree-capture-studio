@@ -1,7 +1,12 @@
+import { SkeletonLine } from '../../../components/ui/loading/LoadingSkeleton';
 import { PersonalWork } from '../../assignments/components/PersonalWork';
 import { useAccount } from '../../auth/account';
 import { ContextIcon } from '../../../components/ui/ContextIcon';
-import { Operations, BusinessActivity, useOperations } from '../../bookings/pages/Operations';
+import {
+  Operations,
+  BusinessActivity,
+  useOperations,
+} from '../../bookings/pages/Operations';
 import { DashboardFinance } from '../../reports/pages/Reports';
 import { businessDay as today } from '../../../utils/businessDay';
 import WorkspaceIcon from '../../../components/ui/WorkspaceIcon';
@@ -19,7 +24,7 @@ export function Dashboard() {
 }
 
 function ScopedDashboard() {
-  const { data } = useStudio();
+  const { data, recordsPending } = useStudio();
   const { session } = useAccount();
   const scope = session.access?.dashboard?.scope;
   const calendar = session.access?.calendar?.scope;
@@ -35,7 +40,13 @@ function ScopedDashboard() {
             <div className="crm-metric" data-tone="blue">
               <ContextIcon icon="calendar" />
               <span className="crm-metric-label">Upcoming shoots</span>
-              <strong>{data.metrics?.shoots ?? data.shoots.length}</strong>
+              <strong>
+                {recordsPending ? (
+                  <SkeletonLine width="3rem" />
+                ) : (
+                  (data.metrics?.shoots ?? data.shoots.length)
+                )}
+              </strong>
             </div>
             {data.metrics?.due !== undefined && (
               <Link to="/enquiries" className="crm-metric" data-tone="sky">
@@ -57,7 +68,12 @@ function ScopedDashboard() {
             <h3>Upcoming shoots</h3>
             {canOpenCalendar && <Link to="/calendar">Calendar ↗</Link>}
           </header>
-          {data.shoots.length ? (
+          {recordsPending ? (
+            <p className="crm-empty" role="status">
+              <span className="sr-only">Loading upcoming shoots…</span>
+              <SkeletonLine width="10rem" />
+            </p>
+          ) : data.shoots.length ? (
             data.shoots.map((shoot) => (
               <div className="queue-link" key={shoot.id}>
                 {canOpenCalendar ? (
@@ -84,7 +100,7 @@ function ScopedDashboard() {
 
 function FullDashboard() {
   const { session } = useAccount();
-  const { data, role } = useStudio();
+  const { data, role, recordsPending } = useStudio();
   const { shoots, leads: due, bookings: balanceBookings } = data;
   const queue = useOperations();
   const deliveries = queue.data?.deliveries || [];
@@ -164,7 +180,9 @@ function FullDashboard() {
           <Link to={to} key={title} className="crm-metric" data-tone={tone}>
             <ContextIcon icon={icon} />
             <span className="crm-metric-label">{title}</span>
-            <strong>{value}</strong>
+            <strong>
+              {recordsPending ? <SkeletonLine width="3rem" /> : value}
+            </strong>
             <span className="crm-metric-arrow">
               <WorkspaceIcon name="arrow" />
             </span>
@@ -186,7 +204,12 @@ function FullDashboard() {
             </div>
             <Action to="/enquiries">View enquiries</Action>
           </header>
-          {due.length ? (
+          {recordsPending ? (
+            <p className="crm-empty" role="status">
+              <span className="sr-only">Loading follow-ups…</span>
+              <SkeletonLine width="10rem" />
+            </p>
+          ) : due.length ? (
             <ul className="crm-followups">
               {[...due]
                 .sort((a, b) => a.followup.localeCompare(b.followup))
@@ -239,7 +262,12 @@ function FullDashboard() {
                 Calendar <span aria-hidden="true">↗</span>
               </Link>
             </header>
-            {shoots.length ? (
+            {recordsPending ? (
+              <p className="crm-empty" role="status">
+                <span className="sr-only">Loading upcoming shoots…</span>
+                <SkeletonLine width="10rem" />
+              </p>
+            ) : shoots.length ? (
               shoots.slice(0, 3).map((shoot) => (
                 <Link
                   className="queue-link"
@@ -272,7 +300,12 @@ function FullDashboard() {
                 Record <span aria-hidden="true">↗</span>
               </Link>
             </header>
-            {balanceBookings.length ? (
+            {recordsPending ? (
+              <p className="crm-empty" role="status">
+                <span className="sr-only">Loading booking balances…</span>
+                <SkeletonLine width="10rem" />
+              </p>
+            ) : balanceBookings.length ? (
               balanceBookings.slice(0, 3).map((booking) => (
                 <Link
                   className="queue-link"
@@ -312,7 +345,12 @@ function FullDashboard() {
                 Queue <span aria-hidden="true">↗</span>
               </Link>
             </header>
-            {deliveries.length ? (
+            {queue.loading && !queue.data ? (
+              <p className="crm-empty" role="status">
+                <span className="sr-only">Loading editing jobs…</span>
+                <SkeletonLine width="10rem" />
+              </p>
+            ) : deliveries.length ? (
               deliveries.slice(0, 3).map((d) => (
                 <Link
                   className="queue-link"

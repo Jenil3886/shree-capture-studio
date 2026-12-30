@@ -1,3 +1,7 @@
+import {
+  SkeletonLine,
+  LoadingRows,
+} from '../../../components/ui/loading/LoadingSkeleton';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { businessDay } from '../../../utils/businessDay';
@@ -44,7 +48,24 @@ export function Operations({
   pages,
   loading,
 }: ReturnType<typeof useOperations>) {
-  if (!data) return <p>{error || 'Loading schedule…'}</p>;
+  if (!data)
+    return error ? (
+      <p role="alert">{error}</p>
+    ) : (
+      <div className="report-pair crm-operations-pending" role="status">
+        <span className="sr-only">Loading editing and crew overview…</span>
+        <Panel title="Editing" tone="purple" icon="clapperboard">
+          <SkeletonLine width="10rem" />
+          <SkeletonLine width="75%" />
+          <SkeletonLine width="11rem" />
+        </Panel>
+        <Panel title="Crew" tone="cyan" icon="assignment">
+          <SkeletonLine width="10rem" />
+          <SkeletonLine width="75%" />
+          <SkeletonLine width="11rem" />
+        </Panel>
+      </div>
+    );
   const today = businessDay();
   const counts = data.counts;
   const pager = (group: Group) => {
@@ -72,7 +93,7 @@ export function Operations({
     );
   };
   return (
-    <div className="report-pair">
+    <div className="report-pair crm-operations-pending">
       <Panel
         title={'Editing · ' + data.active + ' active'}
         tone="purple"
@@ -198,6 +219,7 @@ export function BusinessActivity({ compact = false }: { compact?: boolean }) {
     [category, setCategory] = useState('all');
   const { data, error, loading, reload } = useQuery<Feed>(
     'business-activity?page=' + page + '&category=' + category,
+    { keepOnRefresh: true },
   );
   return (
     <Panel
@@ -214,6 +236,11 @@ export function BusinessActivity({ compact = false }: { compact?: boolean }) {
         )
       }
     >
+      {loading && data && (
+        <span role="status" className="sr-only">
+          Updating activity…
+        </span>
+      )}
       {!compact && (
         <div className="activity-filter flex flex-wrap gap-2">
           {['all', 'billing', 'editing', 'assignment', 'team'].map((k) => (
@@ -231,8 +258,13 @@ export function BusinessActivity({ compact = false }: { compact?: boolean }) {
           ))}
         </div>
       )}
-      {loading || !data ? (
-        <p>{error || 'Loading activity…'}</p>
+      {error ? (
+        <p role="alert">{error}</p>
+      ) : !data ? (
+        <LoadingRows
+          label="Loading activity…"
+          columns={['1fr', '2fr', '1fr', '1fr']}
+        />
       ) : (
         <Rows
           head={['When', 'Action', 'Account', 'Result']}

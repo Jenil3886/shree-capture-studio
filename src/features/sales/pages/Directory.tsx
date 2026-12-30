@@ -1,3 +1,4 @@
+import { LoadingRows } from '../../../components/ui/loading/LoadingSkeleton';
 import { useAccount } from '../../auth/account';
 import { hasNativeAccess } from '../../iam/accessRoles';
 import { EstimateNavigation } from '../../estimates/components/EstimateNavigation';
@@ -5,7 +6,11 @@ import { quotationStateLabels } from '../../estimates/structuredEstimate';
 import { ClientPicker, useSalesList } from '../sales';
 import { SearchBox } from '../../../components/navigation/FilterBar';
 import { Tabs } from '../../../components/ui/controls/Fields';
-import { Button, Input, Textarea } from '../../../components/ui/controls/Fields';
+import {
+  Button,
+  Input,
+  Textarea,
+} from '../../../components/ui/controls/Fields';
 import { DatePicker, Option, Select } from '../../../components/ui/controls';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -25,7 +30,7 @@ import { studioBrand } from '../../../config/studioBrand';
 import { money } from '../../../utils/currency';
 
 export function Enquiries() {
-  const { data, run, refresh } = useStudio();
+  const { data, run, refresh, recordsPending } = useStudio();
   const { session } = useAccount();
   const scoped = session.role === 'custom';
   const grant = session.access?.enquiries;
@@ -59,6 +64,7 @@ export function Enquiries() {
             {canLog && (
               <Button
                 className="btn primary"
+                disabled={recordsPending}
                 onClick={() => {
                   setLinkedClient('');
                   setDialog(true);
@@ -112,122 +118,130 @@ export function Enquiries() {
             />
           </Field>
         </div>
-        <Rows
-          head={[
-            'Client & Source',
-            'Requested Shoot',
-            'Next Follow-up',
-            'Status',
-            'Action',
-          ]}
-          filtered={
-            params.has('status') ||
-            params.has('followup') ||
-            !!target ||
-            !!query.trim() ||
-            filter !== 'All Enquiries'
-          }
-          emptyLabel="No enquiries yet."
-          rows={leads.map((lead) => {
-            const c = data.clients.find((c) => c.id === lead.clientId);
-            const q = data.quotes.find((q) => q.id === lead.estimateId);
-            const status =
-              lead.viewStatus ??
-              (q?.bookingId
-                ? 'Converted'
-                : q
-                  ? 'Quoted'
-                  : lead.followup && lead.followup <= today()
-                    ? 'Follow-up Due'
-                    : 'New');
-            const contact = (
-              <>
-                {c?.name}
-                <small className="quiet block">
-                  {lead.source}
-                  {c?.phone && ' · ' + c.phone}
-                </small>
-              </>
-            );
-            return [
-              canOpenClient ? (
-                <Link to={'/clients/' + lead.clientId}>{contact}</Link>
-              ) : (
-                <span>{contact}</span>
-              ),
-              lead.request,
-              <div className="grid gap-1">
-                <span
-                  className={
-                    status !== 'Converted' &&
-                    lead.followup &&
-                    lead.followup < today()
-                      ? 'enquiry-followup-overdue'
-                      : undefined
-                  }
-                >
-                  {dateLabel(lead.followup)}
-                </span>
-                {lead.followupNote && (
-                  <small className="quiet">{lead.followupNote}</small>
-                )}
-                {canFollowup && status !== 'Converted' && (
-                  <Button
-                    type="button"
-                    className="justify-self-start text-xs text-accent underline"
-                    onClick={() => setFollowupId(lead.id)}
+        {recordsPending ? (
+          <LoadingRows
+            label="Loading enquiries…"
+            columns={['2fr', '1.6fr', '1fr', '1fr', '1fr']}
+            pagination
+          />
+        ) : (
+          <Rows
+            head={[
+              'Client & Source',
+              'Requested Shoot',
+              'Next Follow-up',
+              'Status',
+              'Action',
+            ]}
+            filtered={
+              params.has('status') ||
+              params.has('followup') ||
+              !!target ||
+              !!query.trim() ||
+              filter !== 'All Enquiries'
+            }
+            emptyLabel="No enquiries yet."
+            rows={leads.map((lead) => {
+              const c = data.clients.find((c) => c.id === lead.clientId);
+              const q = data.quotes.find((q) => q.id === lead.estimateId);
+              const status =
+                lead.viewStatus ??
+                (q?.bookingId
+                  ? 'Converted'
+                  : q
+                    ? 'Quoted'
+                    : lead.followup && lead.followup <= today()
+                      ? 'Follow-up Due'
+                      : 'New');
+              const contact = (
+                <>
+                  {c?.name}
+                  <small className="quiet block">
+                    {lead.source}
+                    {c?.phone && ' · ' + c.phone}
+                  </small>
+                </>
+              );
+              return [
+                canOpenClient ? (
+                  <Link to={'/clients/' + lead.clientId}>{contact}</Link>
+                ) : (
+                  <span>{contact}</span>
+                ),
+                lead.request,
+                <div className="grid gap-1">
+                  <span
+                    className={
+                      status !== 'Converted' &&
+                      lead.followup &&
+                      lead.followup < today()
+                        ? 'enquiry-followup-overdue'
+                        : undefined
+                    }
                   >
-                    Update Follow-up
-                  </Button>
-                )}
-              </div>,
-              <Chip>{status}</Chip>,
-              scoped &&
-              status !== 'Converted' &&
-              status !== 'Quoted' &&
-              grant?.link &&
-              hasNativeAccess(session.access, '/estimates/new') ? (
-                <Action
-                  to={
-                    '/estimates/new?' +
-                    new URLSearchParams({
-                      client: lead.clientId,
-                      lead: lead.id,
-                    })
-                  }
-                >
-                  Create Estimate
-                </Action>
-              ) : (
-                !scoped && (
-                  <div className="actions">
-                    <Action
-                      to={
-                        q?.bookingId
-                          ? '/bookings/' + q.bookingId
-                          : q
-                            ? '/estimates/' + q.id
-                            : '/estimates/new?client=' +
-                              lead.clientId +
-                              '&lead=' +
-                              lead.id
-                      }
+                    {dateLabel(lead.followup)}
+                  </span>
+                  {lead.followupNote && (
+                    <small className="quiet">{lead.followupNote}</small>
+                  )}
+                  {canFollowup && status !== 'Converted' && (
+                    <Button
+                      type="button"
+                      className="justify-self-start text-xs text-accent underline"
+                      onClick={() => setFollowupId(lead.id)}
                     >
-                      {q?.bookingId
-                        ? 'Open Booking'
-                        : q
-                          ? 'View Estimate'
-                          : 'Create Estimate'}
-                    </Action>
-                    {q?.bookingId && (
-                      <Action to={'/estimates/' + q.id}>View Estimate</Action>
-                    )}
-                  </div>
-                )
-              ),
-            ];
-          })}
-        />
+                      Update Follow-up
+                    </Button>
+                  )}
+                </div>,
+                <Chip>{status}</Chip>,
+                scoped &&
+                status !== 'Converted' &&
+                status !== 'Quoted' &&
+                grant?.link &&
+                hasNativeAccess(session.access, '/estimates/new') ? (
+                  <Action
+                    to={
+                      '/estimates/new?' +
+                      new URLSearchParams({
+                        client: lead.clientId,
+                        lead: lead.id,
+                      })
+                    }
+                  >
+                    Create Estimate
+                  </Action>
+                ) : (
+                  !scoped && (
+                    <div className="actions">
+                      <Action
+                        to={
+                          q?.bookingId
+                            ? '/bookings/' + q.bookingId
+                            : q
+                              ? '/estimates/' + q.id
+                              : '/estimates/new?client=' +
+                                lead.clientId +
+                                '&lead=' +
+                                lead.id
+                        }
+                      >
+                        {q?.bookingId
+                          ? 'Open Booking'
+                          : q
+                            ? 'View Estimate'
+                            : 'Create Estimate'}
+                      </Action>
+                      {q?.bookingId && (
+                        <Action to={'/estimates/' + q.id}>View Estimate</Action>
+                      )}
+                    </div>
+                  )
+                ),
+              ];
+            })}
+          />
+        )}
         {pager}
       </Panel>
       {canFollowup && followup && (
@@ -370,7 +384,7 @@ export function Enquiries() {
 }
 
 export function Bookings() {
-  const { data, role } = useStudio();
+  const { data, role, recordsPending } = useStudio();
   const scoped = role === 'custom';
   const { session } = useAccount();
   const { query, setQuery, pager } = useSalesList('');
@@ -395,39 +409,49 @@ export function Bookings() {
           value={query}
           onChange={setQuery}
         />
-        {(bookings.length > 0 || query) && (
-          <Rows
-            head={[
-              'Client & Document',
-              'Next Event Date',
-              'Status',
-              ...(!scoped ? ['Amount / Balance Due'] : []),
-            ]}
-            filtered={!!query.trim()}
-            emptyLabel="No bookings yet."
-            rows={bookings.map((b) => [
-              scoped &&
-              !hasNativeAccess(session.access, '/bookings/' + b.id) ? (
-                <strong>{b.name || 'Booking ' + b.id.slice(0, 8)}</strong>
-              ) : (
-                <Link
-                  className="font-semibold hover:underline"
-                  to={'/bookings/' + b.id}
-                >
-                  {b.name || 'Booking ' + b.id.slice(0, 8)}
-                  <small className="quiet block">{b.number}</small>
-                </Link>
-              ),
-              dateLabel(b.date ?? ''),
-              <Chip>{b.status}</Chip>,
-              ...(!scoped && b.duePaise !== undefined
-                ? [money(b.duePaise / 100) + ' due']
-                : []),
-            ])}
+        {recordsPending ? (
+          <LoadingRows
+            label="Loading bookings…"
+            columns={
+              scoped ? ['2fr', '1fr', '1fr'] : ['2fr', '1fr', '1fr', '1fr']
+            }
+            pagination
           />
+        ) : (
+          (bookings.length > 0 || query) && (
+            <Rows
+              head={[
+                'Client & Document',
+                'Next Event Date',
+                'Status',
+                ...(!scoped ? ['Amount / Balance Due'] : []),
+              ]}
+              filtered={!!query.trim()}
+              emptyLabel="No bookings yet."
+              rows={bookings.map((b) => [
+                scoped &&
+                !hasNativeAccess(session.access, '/bookings/' + b.id) ? (
+                  <strong>{b.name || 'Booking ' + b.id.slice(0, 8)}</strong>
+                ) : (
+                  <Link
+                    className="font-semibold hover:underline"
+                    to={'/bookings/' + b.id}
+                  >
+                    {b.name || 'Booking ' + b.id.slice(0, 8)}
+                    <small className="quiet block">{b.number}</small>
+                  </Link>
+                ),
+                dateLabel(b.date ?? ''),
+                <Chip>{b.status}</Chip>,
+                ...(!scoped && b.duePaise !== undefined
+                  ? [money(b.duePaise / 100) + ' due']
+                  : []),
+              ])}
+            />
+          )
         )}
         {pager}
-        {!bookings.length && !query && (
+        {!recordsPending && !bookings.length && !query && (
           <div className="py-6 text-center">
             <h2>No bookings yet</h2>
             {!scoped && (
@@ -446,7 +470,7 @@ export function Bookings() {
 }
 
 export function Estimates() {
-  const { data, role } = useStudio();
+  const { data, role, recordsPending } = useStudio();
   const scoped = role === 'custom';
   const { session } = useAccount();
   const { query, setQuery, filter, setFilter, pager } =
@@ -524,18 +548,30 @@ export function Estimates() {
           onChange={setFilter}
           label="Estimate status"
         />
-        <Rows
-          head={[
-            'Estimate',
-            'Client',
-            'Date',
-            ...(!scoped ? ['Amount'] : []),
-            'Status',
-          ]}
-          filtered={!!query.trim() || filter !== 'All Estimates'}
-          emptyLabel="No estimates yet."
-          rows={rows}
-        />
+        {recordsPending ? (
+          <LoadingRows
+            label="Loading estimates…"
+            columns={
+              scoped
+                ? ['2fr', '1.5fr', '1fr', '1fr']
+                : ['2fr', '1.5fr', '1fr', '1fr', '1fr']
+            }
+            pagination
+          />
+        ) : (
+          <Rows
+            head={[
+              'Estimate',
+              'Client',
+              'Date',
+              ...(!scoped ? ['Amount'] : []),
+              'Status',
+            ]}
+            filtered={!!query.trim() || filter !== 'All Estimates'}
+            emptyLabel="No estimates yet."
+            rows={rows}
+          />
+        )}
         {pager}
       </Panel>
     </>

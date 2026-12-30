@@ -1,3 +1,4 @@
+import { LoadingProfile } from '../../../components/ui/loading/LoadingSkeleton';
 import { useAccount } from '../../auth/account';
 import { useState, useRef, useEffect } from 'react';
 import {
@@ -292,7 +293,13 @@ function FullClientProfile({ verified }: { verified: boolean }) {
     return (
       <>
         {back}
-        <Panel>{status}</Panel>
+        <Panel>
+          {pending ? (
+            <LoadingProfile label="Loading client profile…" />
+          ) : (
+            status
+          )}
+        </Panel>
       </>
     );
   const c = data.client;

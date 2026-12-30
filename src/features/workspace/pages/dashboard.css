@@ -94,3 +94,33 @@
     @apply pb-0 pl-6 pt-0.5;
   }
 }
+
+/* Pending figures share the line box with the number they replace. */
+.crm-metric strong {
+  min-block-size: 1lh;
+}
+
+.crm-metric strong > .loading-skeleton-line,
+.report-figures strong > .loading-skeleton-line {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.crm-dashboard .crm-operations-pending > .panel {
+  min-block-size: 8.5rem;
+}
+
+.crm-dashboard .crm-operations-pending .loading-skeleton-line {
+  margin-block: 0.625rem;
+}
+
+.crm-metrics {
+  container-type: inline-size;
+}
+
+/* Fit totals into the four-card row beside the desktop sidebar. */
+@container (min-width: 42rem) and (max-width: 54rem) {
+  .crm-metric strong {
+    font-size: 1.375rem;
+  }
+}

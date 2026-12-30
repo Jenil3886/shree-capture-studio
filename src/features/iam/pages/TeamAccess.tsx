@@ -1,3 +1,4 @@
+import { LoadingRows } from '../../../components/ui/loading/LoadingSkeleton';
 import { Select, Option, Combobox } from '../../../components/ui/controls';
 import { useState, type FormEvent } from 'react';
 import { studioRequest } from '../../../services/http/api';
@@ -318,7 +319,11 @@ export default function TeamAccess() {
             </p>
           )}
           {directory.loading ? (
-            <p role="status">Loading accounts…</p>
+            <LoadingRows
+              label="Loading accounts…"
+              columns={['2fr', '1fr', '1fr', '1fr']}
+              pagination
+            />
           ) : directory.error ? (
             <p role="alert" className="text-danger">
               {directory.error}{' '}

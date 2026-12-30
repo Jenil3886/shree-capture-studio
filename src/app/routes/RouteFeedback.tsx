@@ -3,19 +3,7 @@ import { Button } from '../../components/ui/controls/Fields';
 import { Component, Suspense, type ReactNode } from 'react';
 import { Panel } from '../../components/ui/ui';
 
-export function RouteLoading() {
-  return (
-    <div className="studio-route-loading" role="status">
-      <span className="sr-only">Loading this page…</span>
-      <div className="studio-skeleton-title" aria-hidden="true" />
-      <div className="studio-skeleton-panel" aria-hidden="true">
-        <div />
-        <div />
-        <div />
-      </div>
-    </div>
-  );
-}
+import { RouteLoading } from './RouteLoading';
 
 export class StudioRouteBoundary extends Component<
   { pathname: string; children: ReactNode },

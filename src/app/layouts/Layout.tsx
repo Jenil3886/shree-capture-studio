@@ -1,3 +1,4 @@
+import { warmWorkspaceRoute } from '../routes/workspacePages';
 import { hasTabDrafts } from '../../features/auth/privateSession';
 import type { SavedIdentity } from '../../features/auth/account';
 import {
@@ -56,6 +57,19 @@ function Navigation({
   access?: AccessGrants;
   onNavigate?: () => void;
 }) {
+  const warmTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(warmTimer.current), []);
+  function stopWarming() {
+    window.clearTimeout(warmTimer.current);
+  }
+  function warmAfterHover(path: string) {
+    stopWarming();
+    if (window.matchMedia('(hover: hover)').matches)
+      warmTimer.current = window.setTimeout(
+        () => warmWorkspaceRoute(path),
+        130,
+      );
+  }
   const sections = studioNavigation(
     owner
       ? 'owner'
@@ -85,7 +99,12 @@ function Navigation({
                   className={({ isActive }) =>
                     'studio-nav-link' + (isActive ? ' is-active' : '')
                   }
-                  onClick={onNavigate}
+                  onPointerEnter={() => warmAfterHover(to)}
+                  onPointerLeave={stopWarming}
+                  onClick={() => {
+                    stopWarming();
+                    onNavigate?.();
+                  }}
                 >
                   <NavIcon path={to} />
                   {title}

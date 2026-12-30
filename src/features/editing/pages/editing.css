@@ -54,6 +54,23 @@
   color: rgb(var(--selected-ink));
   font-weight: 600;
 }
+.ed-list-frame {
+  block-size: clamp(14rem, 40vh, 24rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ed-list-frame .ed-placeholder td {
+  height: 3.5rem;
+}
+.ed-list-frame .ed-placeholder td:nth-child(3)::before {
+  content: none;
+}
+@media print {
+  .ed-list-frame {
+    block-size: auto;
+    overflow: visible;
+  }
+}
 .ed-table {
   width: 100%;
   table-layout: fixed;

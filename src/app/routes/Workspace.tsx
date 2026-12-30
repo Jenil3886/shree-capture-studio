@@ -1,3 +1,4 @@
+import { ActiveRouteQueries } from './ActiveRouteQueries';
 import { emptySettings } from '../../types/model';
 import { salesPath } from '../../features/sales/sales';
 import { Clients } from '../../features/clients/pages/Clients';
@@ -21,7 +22,11 @@ import {
   StudioRequestError,
 } from '../../services/http/api';
 import { StudioContext } from '../../store/store';
-import { type Command, type CommandResult, type WorkspaceRecords } from '../../store/workspaceContracts';
+import {
+  type Command,
+  type CommandResult,
+  type WorkspaceRecords,
+} from '../../store/workspaceContracts';
 import { customHome, hasNativeAccess } from '../../features/iam/accessRoles';
 import type { LegacyEstimateDraft } from '../../store/workspaceContracts';
 import type { EstimateDraft } from '../../features/estimates/estimateDraft';
@@ -35,7 +40,8 @@ import {
   DeliveryPage,
   EditingDetail,
 } from './workspacePages';
-import { StudioRouteBoundary, RouteLoading } from './RouteFeedback';
+import { StudioRouteBoundary } from './RouteFeedback';
+import { RouteLoading } from './RouteLoading';
 
 // Independent screens own their authorized reads. No shared workspace is needed.
 const independentContext = {
@@ -120,14 +126,31 @@ export function Workspace({
   const records =
     source === 'independent'
       ? independentContext
-      : loaded?.scope === scope
+      : loaded?.scope === scope && loaded.source === source
         ? loaded
         : undefined;
+  const recordsPending =
+    !records &&
+    [
+      '/dashboard',
+      '/calendar',
+      '/delivery',
+      '/assignments',
+      '/enquiries',
+      '/bookings',
+      '/estimates',
+      '/expenses',
+    ].includes(route);
   const currentSource = useRef(source);
   useLayoutEffect(() => {
     currentSource.current = source;
   }, [source]);
-  const [loadError, setLoadError] = useState('');
+  const [failedRead, setFailedRead] = useState<{
+    source: string;
+    message: string;
+  }>();
+  const loadError =
+    failedRead?.source === source ? failedRead.message : undefined;
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -178,7 +201,7 @@ export function Workspace({
                 ? { ...result, scope, source }
                 : previous,
             );
-            setLoadError('');
+            setFailedRead(undefined);
             if (pollEnquiries && !document.hidden)
               timer = window.setTimeout(refresh, 30_000);
           }
@@ -193,9 +216,11 @@ export function Workspace({
             [403, 404].includes(cause.status)
           )
             setRecords(undefined);
-          setLoadError(
-            'Could not load the workspace. Check the connection and try again.',
-          );
+          setFailedRead({
+            source,
+            message:
+              'Could not load the workspace. Check the connection and try again.',
+          });
         })
         .finally(() => {
           pending = false;
@@ -328,6 +353,31 @@ export function Workspace({
     }
   }
 
+  function renderWorkspaceRoute({ path, Page }: (typeof screens)[number]) {
+    const startsReads =
+      path === '/assignments' || (path === '/calendar' && role !== 'custom');
+    return (
+      <Route
+        key={path}
+        path={path}
+        element={
+          startsReads ? (
+            <ActiveRouteQueries
+              key={path}
+              route={path}
+              search={search}
+              enabled={verified}
+            >
+              <Page />
+            </ActiveRouteQueries>
+          ) : (
+            <Page />
+          )
+        }
+      />
+    );
+  }
+
   // Clients and package routes already own their scoped reads. Keep draft maps mounted.
   if (clientsRoute || packagesRoute)
     return (
@@ -349,7 +399,7 @@ export function Workspace({
         <Button
           className="btn"
           onClick={() => {
-            setLoadError('');
+            setFailedRead(undefined);
             setAttempt((n) => n + 1);
           }}
         >
@@ -357,12 +407,13 @@ export function Workspace({
         </Button>
       </Panel>
     );
-  if (!records) return <RouteLoading />;
+  if (!records && !recordsPending) return <RouteLoading />;
   return (
     <StudioContext.Provider
       value={{
-        total: records.total,
-        data: records.data,
+        total: records?.total,
+        data: records?.data ?? independentContext.data,
+        recordsPending,
         role,
         estimateDrafts,
         legacyEstimateDrafts,
@@ -381,7 +432,7 @@ export function Workspace({
           <Button
             className="btn"
             onClick={() => {
-              setLoadError('');
+              setFailedRead(undefined);
               setAttempt((n) => n + 1);
             }}
           >
@@ -454,9 +505,7 @@ export function Workspace({
                     hasNativeAccess(accountSession.access, route) &&
                     hasNativeAccess(accountSession.access, path),
                 )
-                .map(({ path, Page }) => (
-                  <Route key={path} path={path} element={<Page />} />
-                ))}
+                .map(renderWorkspaceRoute)}
               {hasNativeAccess(accountSession.access, '/media') && (
                 <Route path="/media" element={<Media />} />
               )}
@@ -525,9 +574,7 @@ export function Workspace({
                     (!path.startsWith('/team-payments') &&
                       path !== '/activity-log'),
                 )
-                .map(({ path, Page }) => (
-                  <Route key={path} path={path} element={<Page />} />
-                ))}
+                .map(renderWorkspaceRoute)}
               <Route path="*" element={<Missing label="Page not found" />} />
             </>
           )}
