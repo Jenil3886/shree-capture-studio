@@ -1,7 +1,16 @@
 import {
-  IndividualAccess,
-  type Personal,
-} from '../components/IndividualAccess';
+  MemberRoles,
+  ReviewRoles,
+  selection,
+  existing,
+  valid,
+  plan,
+  blank,
+  accessRoleInput,
+  type Choice,
+  type Plan,
+} from '../components/MemberRoles';
+import { useAccessDirectory, type AccessDirectory } from '../data/accessRoles';
 import { PageTitle } from '../components/ContextIcon';
 import { FilterBar, choice, updateQuery } from '../components/FilterBar';
 import MemberProfessional from './MemberProfessional';
@@ -9,15 +18,24 @@ import { useAccount } from '../data/account';
 import { resize } from '../data/profilePhoto';
 import TeamPayments from './TeamPayments';
 import { useQuery, professions, businessDay } from '../data/directory';
-import { useState, type FormEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   Link,
   useLocation,
+  useBeforeUnload,
+  useBlocker,
   useNavigate,
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import { studioRequest } from '../data/api';
+import { studioRequest, StudioRequestError } from '../data/api';
 import { useStudio } from '../data/store';
 import { dateLabel } from '../data/model';
 import {
@@ -31,16 +49,7 @@ import { Select, Option, DatePicker } from '../components/controls';
 import { Dialog, DialogActions, Field, Panel } from '../components/ui';
 import PasswordConfirmation from '../components/PasswordConfirmation';
 import WorkspaceIcon from '../components/WorkspaceIcon';
-import {
-  builtInRoleNames,
-  useAccessDirectory,
-  type AccessTemplate,
-} from '../data/accessRoles';
-import {
-  AccessPreview,
-  PermissionMatrix,
-} from '../components/AccessPermissions';
-import { AssignAccessRole } from './AccessRoleManager';
+
 import './members.css';
 
 const types = ['Internal', 'Freelancer', 'External collaborator'];
@@ -70,6 +79,7 @@ type Account = {
   status?: string;
 };
 type MemberInvitation = {
+  accessRoleId?: string;
   id: string;
   email: string;
   role: string;
@@ -78,197 +88,8 @@ type MemberInvitation = {
   delivery?: string;
   expiresAt: string;
 };
-type RoleDraft = Pick<AccessTemplate, 'name' | 'description' | 'grants'>;
-type AccessChoice = {
-  personal?: Personal;
-  value: string;
-  revision?: number;
-  draft?: RoleDraft;
-};
-const defaultAccessChoice = { value: 'editor' };
-
-function accessRoleInput(choice: AccessChoice) {
-  if (choice.personal) return { role: 'custom', personal: choice.personal };
-  if (choice.draft) return { role: 'custom', roleDraft: choice.draft };
-  if (choice.value.startsWith('template/'))
-    return { role: 'custom', templateId: choice.value.slice(9) };
-  if (choice.value.startsWith('custom/'))
-    return {
-      role: 'custom',
-      accessRoleId: choice.value.slice(7),
-      accessRoleRevision: choice.revision,
-    };
-  return { role: choice.value };
-}
-
-function readyToInvite(choice: AccessChoice) {
-  return choice.draft
-    ? !!choice.draft.name.trim()
-    : choice.value !== 'template/custom';
-}
-
-function recommendTemplate(roles: string[], type: string) {
-  const priorities: [string, RegExp][] = [
-    ['co-owner', /\bco[ -]?owner\b/i],
-    ['studio-manager', /\b(studio manager|manager)\b/i],
-    ['accountant', /\b(accountant|accounts|bookkeeper)\b/i],
-    ['portfolio-editor', /\bportfolio editor\b/i],
-    ['video-editor', /\b(video editor|editing|editor)\b/i],
-    ['cinematographer', /\b(cinematograph\w*|videograph\w*|video)\b/i],
-    ['photographer', /\bphotograph\w*\b/i],
-  ];
-  for (const role of roles)
-    for (const [id, pattern] of priorities) if (pattern.test(role)) return id;
-  return type.toLowerCase() === 'freelancer' ? 'freelancer' : undefined;
-}
-
-function AccessRoleField({
-  choice,
-  change,
-  responsibilities,
-  memberType,
-}: {
-  choice: AccessChoice;
-  change: (choice: AccessChoice) => void;
-  responsibilities: string[];
-  memberType: string;
-}) {
-  const directory = useAccessDirectory(true);
-  const inventory = directory.data?.inventory ?? [];
-  const templates = directory.data?.templates ?? [];
-  const saved = (directory.data?.roles ?? []).filter(
-    ({ archived, kind, protected: locked }) =>
-      !archived && kind === 'role' && !locked,
-  );
-  const template = templates.find(
-    ({ id }) => choice.value === 'template/' + id,
-  );
-  const savedRole = saved.find(({ _id }) => choice.value === 'custom/' + _id);
-  const recommended = templates.find(
-    ({ id }) => id === recommendTemplate(responsibilities, memberType),
-  );
-  const source = template ?? savedRole;
-  function pick(value: string) {
-    const selected = saved.find(({ _id }) => value === 'custom/' + _id);
-    const startBlank = value === 'template/custom';
-    change({
-      value,
-      ...(selected && { revision: selected.revision }),
-      ...(startBlank && { draft: { name: '', description: '', grants: {} } }),
-    });
-  }
-  return (
-    <div className="stack">
-      <Field label="Studio access role">
-        <select
-          className="input"
-          value={choice.value}
-          onChange={(event) => pick(event.target.value)}
-        >
-          <optgroup label="Built-in roles">
-            {['editor', 'portfolio-editor', 'manager'].map((role) => (
-              <option key={role} value={role}>
-                {builtInRoleNames[role]}
-              </option>
-            ))}
-          </optgroup>
-          {!!templates.length && (
-            <optgroup label="Role templates">
-              {templates.map(({ id, name }) => (
-                <option key={id} value={'template/' + id}>
-                  {id === 'portfolio-editor' ? name + ' template' : name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {!!saved.length && (
-            <optgroup label="Saved custom roles">
-              {saved.map(({ _id, name }) => (
-                <option key={_id} value={'custom/' + _id}>
-                  {name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
-      </Field>
-      {directory.loading && (
-        <p role="status" className="text-sm text-muted">
-          Loading role templates…
-        </p>
-      )}
-      {directory.error && (
-        <p role="alert" className="text-sm">
-          {directory.error}{' '}
-          <Button type="button" onClick={directory.reload}>
-            Retry
-          </Button>
-        </p>
-      )}
-      {recommended &&
-        !choice.personal &&
-        'template/' + recommended.id !== choice.value && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm text-muted">
-              Recommended for these responsibilities
-            </p>
-            <Button
-              type="button"
-              onClick={() => pick('template/' + recommended.id)}
-            >
-              Use {recommended.name}
-            </Button>
-          </div>
-        )}
-      {source?.description && (
-        <p className="text-sm text-muted">{source.description}</p>
-      )}
-      {savedRole && savedRole.revision !== choice.revision && (
-        <p role="alert">This role changed. Select it again before sending.</p>
-      )}
-      {choice.draft ? (
-        <>
-          <Field label="Custom role name">
-            <Input
-              value={choice.draft.name}
-              maxLength={80}
-              required
-              onChange={(event) =>
-                change({
-                  ...choice,
-                  draft: { ...choice.draft!, name: event.target.value },
-                })
-              }
-            />
-          </Field>
-          <PermissionMatrix
-            inventory={inventory}
-            grants={choice.draft.grants}
-            change={(grants) =>
-              change({ ...choice, draft: { ...choice.draft!, grants } })
-            }
-            reset={() =>
-              change({
-                ...choice,
-                draft: { ...choice.draft!, grants: source?.grants ?? {} },
-              })
-            }
-          />
-        </>
-      ) : source && directory.data ? (
-        <IndividualAccess
-          source={source}
-          directory={directory.data}
-          value={choice.personal}
-          change={(personal) => change({ ...choice, personal })}
-        />
-      ) : (
-        <AccessPreview inventory={inventory} role={choice.value} />
-      )}
-    </div>
-  );
-}
 type Profile = Person & {
+  responsibilities?: Plan;
   unavailable: Period[];
   joined: string;
   revision: number;
@@ -648,159 +469,504 @@ export default function TeamMembers() {
   );
 }
 
-function MemberInvitationControls({
-  member,
+type LeaveGuard = RefObject<((leave: () => void) => void) | null>;
+function MemberAccess({
+  guardRef,
+  member: m,
   done,
 }: {
   member: Profile;
+  guardRef: LeaveGuard;
+  done: () => void;
+}) {
+  const directory = useAccessDirectory(true);
+  const location = useLocation();
+  const [editing, edit] = useState(
+    () => !!location.state?.manageAccess && m.account?.role !== 'owner',
+  );
+  const trigger = useRef<HTMLButtonElement>(null);
+  function closeEditor() {
+    edit(false);
+    requestAnimationFrame(() => trigger.current?.focus());
+  }
+  const a = m.account;
+  const invite = m.invitation;
+  const pending = invite?.status !== 'revoked' ? invite : undefined;
+  const d = directory.data;
+  const close = () => {
+    edit(false);
+    directory.reload();
+    done();
+  };
+  return (
+    <Panel title="Studio access" className="lg:col-span-2">
+      <div className="grid gap-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <strong>
+              {a
+                ? a.status === 'active' || !a.status
+                  ? 'Activated'
+                  : a.status
+                : pending
+                  ? 'Awaiting activation'
+                  : 'Profile only'}
+            </strong>
+            {(a?.email ?? invite?.email) !== m.email && (
+              <span className="break-all">{a?.email ?? invite?.email}</span>
+            )}
+            <span className="text-muted">
+              {invite
+                ? 'Invitation ' + invite.status
+                : a
+                  ? 'No pending invitation'
+                  : 'No invitation'}
+            </span>
+          </div>
+          {a?.role !== 'owner' && !editing && (
+            <button
+              className="btn"
+              ref={trigger}
+              type="button"
+              disabled={!d}
+              onClick={() => edit(true)}
+            >
+              Manage Roles &amp; Access
+            </button>
+          )}
+        </div>
+        {directory.error && (
+          <p role="alert">
+            {directory.error} <Button onClick={directory.reload}>Retry</Button>
+          </p>
+        )}
+        {d &&
+          (!editing ? (
+            <>
+              <MemberRoles
+                directory={d}
+                choice={existing(d, a ?? pending, m.responsibilities)}
+                readOnly
+                change={() => {}}
+                preview={!!(a || pending)}
+              />
+              {!a && !pending && (
+                <p className="text-muted">
+                  Effective Permissions · No Studio access
+                </p>
+              )}
+            </>
+          ) : (
+            <MemberEditor
+              member={m}
+              directory={d}
+              invitation={pending}
+              done={close}
+              onClose={closeEditor}
+              guardRef={guardRef}
+            />
+          ))}
+        {!editing && pending && (
+          <Delivery member={m} invitation={pending} done={done} />
+        )}
+        {a?.role === 'owner' && (
+          <details>
+            <summary>Account linking</summary>
+            <AccountLink member={m} done={close} />
+          </details>
+        )}
+      </div>
+    </Panel>
+  );
+}
+function Delivery({
+  member,
+  invitation,
+  done,
+}: {
+  member: Profile;
+  invitation: MemberInvitation;
   done: () => void;
 }) {
   const { notify } = useAccount();
-  const [choice, choose] = useState<AccessChoice>(defaultAccessChoice);
-  const [adjusting, adjust] = useState(false);
-  const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const invitation = member.invitation;
-  if (!member.active || !member.email)
-    return (
-      <p className="text-sm text-muted">
-        Studio access requires an active profile with an email address.
+  const delivery =
+    invitation.delivery === 'sent'
+      ? 'Accepted by the email provider'
+      : invitation.delivery === 'failed'
+        ? 'Delivery failed'
+        : 'Provider acceptance pending';
+  return (
+    <div className="grid gap-2 text-sm">
+      <p>
+        {delivery} · Expires {new Date(invitation.expiresAt).toLocaleString()}
       </p>
-    );
-  if (invitation && invitation.status !== 'revoked' && !adjusting) {
-    const delivery =
-      invitation.delivery === 'sent'
-        ? 'Accepted by the email provider'
-        : invitation.delivery === 'failed'
-          ? 'Delivery failed'
-          : 'Provider acceptance pending';
-    return (
-      <div className="grid gap-2 text-sm">
-        <p>
-          {invitation.email} ·{' '}
-          {invitation.roleName ?? builtInRoleNames[invitation.role]}
-        </p>
-        <p>
-          {delivery} · Expires {new Date(invitation.expiresAt).toLocaleString()}
-        </p>
-        <Button
-          type="button"
-          disabled={
-            busy ||
-            invitation.email.toLowerCase() !== member.email.trim().toLowerCase()
+      <Button
+        type="button"
+        disabled={
+          busy ||
+          invitation.email.toLowerCase() !== member.email.trim().toLowerCase()
+        }
+        onClick={async () => {
+          setBusy(true);
+          setError('');
+          try {
+            await studioRequest(
+              'team/invitations/' +
+                encodeURIComponent(invitation.id) +
+                '/resend',
+              {},
+            );
+            notify({
+              kind: 'success',
+              text: 'The email provider accepted the invitation.',
+            });
+          } catch (cause) {
+            setError(
+              cause instanceof Error
+                ? cause.message
+                : 'Could not resend the invitation.',
+            );
+          } finally {
+            setBusy(false);
+            done();
           }
-          onClick={async () => {
-            setBusy(true);
-            setError('');
-            try {
-              await studioRequest(
-                'team/invitations/' +
-                  encodeURIComponent(invitation.id) +
-                  '/resend',
-                {},
-              );
-              notify({
-                kind: 'success',
-                text: 'The email provider accepted the invitation.',
-              });
-            } catch (cause) {
-              setError(
-                cause instanceof Error
-                  ? cause.message
-                  : 'Could not resend the invitation.',
-              );
-            } finally {
-              setBusy(false);
-              done();
-            }
-          }}
-        >
-          Resend invitation
+        }}
+      >
+        Resend invitation
+      </Button>
+      {error && (
+        <p role="alert" className="text-danger">
+          {error}
+        </p>
+      )}
+      <Link className="underline" to="/team">
+        Manage invitation
+      </Link>
+    </div>
+  );
+}
+function InlineApproval({
+  title,
+  children,
+  onBack,
+  onConfirm,
+  busy,
+  setBusy,
+}: {
+  title: string;
+  children: ReactNode;
+  onBack: () => void;
+  onConfirm: (password: string) => Promise<void>;
+  busy: boolean;
+  setBusy: (value: boolean) => void;
+}) {
+  const [error, fail] = useState('');
+  const ref = useRef<HTMLFormElement>(null);
+  useLayoutEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+    ref.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const password = String(new FormData(form).get('password') ?? '');
+    form.reset();
+    setBusy(true);
+    fail('');
+    try {
+      await onConfirm(password);
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'Unable to confirm this change.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form
+      aria-label={title}
+      className="iam-approval"
+      tabIndex={-1}
+      ref={ref}
+      onSubmit={submit}
+    >
+      <h3 className="font-semibold">{title}</h3>
+      {children}
+      <Field label="Current password" error={error || undefined}>
+        <Input
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          maxLength={256}
+          required
+          disabled={busy}
+        />
+      </Field>
+      <div className="iam-save">
+        <Button type="button" disabled={busy} onClick={onBack}>
+          Back to editing
         </Button>
+        <Button className="btn primary" type="submit" disabled={busy}>
+          {busy ? 'Saving…' : 'Confirm'}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function MemberEditor({
+  member,
+  directory,
+  invitation,
+  done,
+  onClose,
+  guardRef,
+}: {
+  member: Profile;
+  directory: AccessDirectory;
+  invitation?: MemberInvitation;
+  done: () => void;
+  onClose: () => void;
+  guardRef: LeaveGuard;
+}) {
+  const account = member.account;
+  const { notify, settingsLeaveRef } = useAccount();
+  const [initial] = useState(() =>
+    existing(directory, account ?? invitation, member.responsibilities),
+  );
+  const [choice, choose] = useState(initial);
+  const dirty = JSON.stringify(initial) !== JSON.stringify(choice);
+  const [review, setReview] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, fail] = useState('');
+  const [leave, setLeave] = useState<() => void>();
+  const ref = useRef<HTMLElement>(null);
+  const pending = dirty || busy || review;
+  const blocker = useBlocker(pending);
+  const discarding = !!leave || blocker.state === 'blocked';
+  useBeforeUnload((e) => {
+    if (pending) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+  });
+  useLayoutEffect(() => {
+    function protect(action: () => void) {
+      if (busy) return;
+      if (pending)
+        setLeave(() => () => {
+          onClose();
+          action();
+        });
+      else {
+        onClose();
+        action();
+      }
+    }
+    guardRef.current = protect;
+    if (pending) settingsLeaveRef.current = protect;
+    return () => {
+      guardRef.current = null;
+      if (settingsLeaveRef.current === protect) settingsLeaveRef.current = null;
+    };
+  }, [pending, busy, guardRef, settingsLeaveRef, onClose]);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: 'nearest' });
+  }, []);
+  useLayoutEffect(() => {
+    if (discarding)
+      ref.current
+        ?.querySelector<HTMLButtonElement>('.iam-discard button')
+        ?.focus();
+  }, [discarding]);
+  const eligible =
+    !!account ||
+    (member.active &&
+      !!member.email &&
+      (!invitation ||
+        invitation.email.toLowerCase() === member.email.trim().toLowerCase()));
+  const canPlan =
+    !account &&
+    !invitation &&
+    !choice.legacy &&
+    !choice.draft &&
+    !Object.keys(choice.overrides).length;
+  async function savePlan() {
+    setBusy(true);
+    fail('');
+    try {
+      await studioRequest(
+        'members/' + member.id + '/responsibilities',
+        { revision: member.revision, responsibilities: plan(choice) },
+        undefined,
+        'PUT',
+      );
+      done();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'Unable to save roles.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function confirm(currentPassword: string) {
+    if (account) {
+      await studioRequest(
+        'team/access-roles/assign/' + encodeURIComponent(account.email),
+        { currentPassword, ...selection(choice, directory, true) },
+      );
+      notify({
+        kind: 'success',
+        text: 'Access updated. The account has been signed out.',
+      });
+    } else {
+      const result = await studioRequest<{ status: string }>(
+        'members/' + member.id + '/access',
+        {
+          ...accessRoleInput(choice, directory),
+          currentPassword,
+          ...(invitation && { invitationId: invitation.id }),
+        },
+      ).catch((error: unknown) => {
+        if (error instanceof StudioRequestError && error.status === 503) done();
+        throw error;
+      });
+      notify({
+        kind: 'success',
+        text:
+          result.status === 'linked'
+            ? 'Existing account linked.'
+            : 'The email provider accepted the invitation.',
+      });
+    }
+    done();
+  }
+  return (
+    <section
+      className="iam-editor"
+      ref={ref}
+      tabIndex={-1}
+      aria-label="Manage Roles & Access"
+    >
+      <div className="iam-identity">
+        <WorkspaceIcon name="shield" className="size-4 shrink-0" />
+        <strong>{member.name}</strong>
+        <span className="text-muted">{account?.email || member.email}</span>
+      </div>
+      <div hidden={review} inert={discarding || busy}>
+        <MemberRoles
+          directory={directory}
+          choice={choice}
+          change={choose}
+          preview={eligible}
+          accountRole={account?.role}
+        />
+        {!eligible && (
+          <p>Access requires an active profile with a matching email.</p>
+        )}
+        {!invitation &&
+          !dirty &&
+          account?.role !== 'editor' &&
+          account?.role !== 'custom' && (
+            <details className="my-3">
+              <summary className="cursor-pointer">Account linking</summary>
+              <AccountLink member={member} done={done} />
+            </details>
+          )}
         {error && (
           <p role="alert" className="text-danger">
             {error}
           </p>
         )}
-        <Button
-          type="button"
-          disabled={
-            busy ||
-            invitation.email.toLowerCase() !== member.email.trim().toLowerCase()
-          }
-          onClick={() => adjust(true)}
-        >
-          Change invitation role
-        </Button>
-        <Link className="underline" to="/team">
-          Manage invitation
-        </Link>
       </div>
-    );
-  }
-  return (
-    <div className="grid gap-2">
-      {adjusting && (
-        <p className="text-sm text-muted">
-          Changing the role sends a new invitation and retires the previous
-          link.
-        </p>
-      )}
-      <AccessRoleField
-        choice={choice}
-        change={choose}
-        memberType={member.type}
-        responsibilities={[member.studioRole ?? '', ...memberSkills(member)]}
-      />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          className="btn primary"
-          disabled={!readyToInvite(choice)}
-          onClick={() => setConfirm(true)}
+      {review && !discarding && (
+        <InlineApproval
+          title="Review changes"
+          busy={busy}
+          setBusy={setBusy}
+          onBack={() => setReview(false)}
+          onConfirm={confirm}
         >
-          {adjusting ? 'Review and replace invitation' : 'Enable Studio access'}
-        </Button>
-        {adjusting && (
-          <Button type="button" onClick={() => adjust(false)}>
-            Back to invitation
+          <ReviewRoles
+            directory={directory}
+            previous={account || invitation ? initial : blank}
+            next={choice}
+          />
+          <p className="text-muted">
+            {account
+              ? 'Confirming signs this account out of Studio.'
+              : invitation
+                ? 'The previous invitation link will stop working.'
+                : 'Studio will send an invitation or link a matching account.'}
+          </p>
+        </InlineApproval>
+      )}
+      {discarding ? (
+        <div className="iam-save iam-discard" role="alert">
+          <strong>Discard unsaved changes?</strong>
+          <Button
+            type="button"
+            onClick={() => {
+              setLeave(undefined);
+              blocker.reset?.();
+            }}
+          >
+            Keep editing
           </Button>
-        )}
-      </div>
-      {confirm && (
-        <PasswordConfirmation
-          title={
-            adjusting ? 'Replace Studio invitation' : 'Enable Studio access'
-          }
-          onClose={() => {
-            setConfirm(false);
-            done();
-          }}
-          onConfirm={async (currentPassword) => {
-            const result = await studioRequest<{ status: string }>(
-              'members/' + member.id + '/access',
-              {
-                ...accessRoleInput(choice),
-                currentPassword,
-                ...(adjusting && { invitationId: invitation?.id }),
-              },
-            ).catch((error: unknown) => {
-              done();
-              throw error;
-            });
-            adjust(false);
-            notify({
-              kind: 'success',
-              text:
-                result.status === 'linked'
-                  ? 'Existing account linked.'
-                  : 'The email provider accepted the invitation.',
-            });
-          }}
-        />
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (blocker.state === 'blocked') blocker.proceed();
+              else leave?.();
+            }}
+          >
+            Discard
+          </Button>
+        </div>
+      ) : (
+        !review && (
+          <div className="iam-save">
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => (dirty ? setLeave(() => onClose) : onClose())}
+            >
+              Cancel
+            </Button>
+            {canPlan && (
+              <Button
+                disabled={
+                  busy ||
+                  !dirty ||
+                  (!!choice.baseId && !valid(directory, choice))
+                }
+                type="button"
+                onClick={savePlan}
+              >
+                Save without access
+              </Button>
+            )}
+            {eligible && (
+              <Button
+                type="button"
+                className="btn primary"
+                disabled={
+                  busy || !valid(directory, choice) || (!!account && !dirty)
+                }
+                onClick={() => setReview(true)}
+              >
+                Review Changes
+              </Button>
+            )}
+          </div>
+        )
       )}
-    </div>
+    </section>
   );
 }
 
@@ -808,44 +974,16 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
   const { data, error, reload } = useQuery<Account[]>('team/members');
   const [email, setEmail] = useState('');
   const [confirm, ask] = useState(false);
+  const [busy, setBusy] = useState(false);
   const current = member.account;
-  if (current?.role === 'custom')
-    return (
-      <p>
-        {current.email} · {current.roleName ?? builtInRoleNames[current.role]} ·{' '}
-        {current.status === 'active' || !current.status
-          ? 'Activated'
-          : current.status}
-      </p>
-    );
-  if (current?.role === 'editor')
-    return (
-      <p>
-        {current.email} · Team Member ·{' '}
-        {current.status === 'active' || !current.status
-          ? 'Activated'
-          : current.status}{' '}
-        ·{' '}
-        <Link className="underline" to="/team">
-          Manage access
-        </Link>
-      </p>
-    );
   return (
     <div className="grid gap-2">
-      {current ? (
-        <p>
-          {current.email} · {current.roleName ?? builtInRoleNames[current.role]}{' '}
-          ·{' '}
-          {current.status === 'active' || !current.status
-            ? 'Activated'
-            : current.status}
-        </p>
-      ) : error ? (
+      {current ? null : error ? (
         <State error={error} reload={reload} />
       ) : (
         <Select
           aria-label="Existing account"
+          disabled={confirm}
           value={email}
           onValueChange={setEmail}
         >
@@ -863,7 +1001,7 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
       )}
       <Button
         className="btn justify-self-start"
-        disabled={!current && !email}
+        disabled={confirm || (!current && !email)}
         onClick={() => ask(true)}
       >
         {current ? 'Unlink account' : 'Link account'}
@@ -878,9 +1016,11 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
         .
       </p>
       {confirm && (
-        <PasswordConfirmation
+        <InlineApproval
+          busy={busy}
+          setBusy={setBusy}
           title={current ? 'Unlink account' : 'Link account'}
-          onClose={() => ask(false)}
+          onBack={() => ask(false)}
           onConfirm={async (currentPassword) => {
             await studioRequest('members/' + member.id + '/account', {
               email: current?.email || email,
@@ -896,13 +1036,18 @@ function AccountLink({ member, done }: { member: Profile; done: () => void }) {
           <p>
             Past links remain protected against self-approval and self-payment.
           </p>
-        </PasswordConfirmation>
+        </InlineApproval>
       )}
     </div>
   );
 }
 
 export function MemberProfile() {
+  const guardRef = useRef<LeaveGuard['current']>(null);
+  function switchView(next: () => void) {
+    if (guardRef.current) guardRef.current(next);
+    else next();
+  }
   const current = useCurrentMember();
   const { id } = useParams();
   const location = useLocation();
@@ -953,7 +1098,14 @@ export function MemberProfile() {
           </p>
         </div>
         {canEdit && (
-          <Button className="btn primary" onClick={() => edit(true)}>
+          <Button
+            className="btn primary"
+            onClick={() =>
+              switchView(() => {
+                edit(true);
+              })
+            }
+          >
             Edit Profile
           </Button>
         )}
@@ -972,7 +1124,9 @@ export function MemberProfile() {
         className="profile-tabs"
         label="Member profile"
         value={tab}
-        onChange={setTab}
+        onChange={(next) => {
+          if (next !== tab) switchView(() => setTab(next));
+        }}
         values={[
           'Overview',
           'Availability',
@@ -1001,11 +1155,9 @@ export function MemberProfile() {
               ))}
             </dl>
           </Panel>
-          <Panel title="Professional information">
-            <dl className="grid gap-2">
-              <dt className="text-muted">Studio Role</dt>
-              <dd>{m.studioRole || 'Not provided'}</dd>
-              <dt className="text-muted">Skills &amp; Specializations</dt>
+          <Panel title="Professional Skills">
+            <dl>
+              {' '}
               <dd className="flex flex-wrap gap-1.5">
                 {memberSkills(m).length
                   ? memberSkills(m).map((label) => (
@@ -1021,58 +1173,20 @@ export function MemberProfile() {
             </dl>
           </Panel>
           {role === 'owner' && (
-            <Panel title="Studio account" className="lg:col-span-2">
-              {m.account ? (
-                <div className="stack">
-                  <AccountLink member={m} done={reload} />
-                  {m.account.role === 'owner' && (
-                    <details>
-                      <summary>Review Owner access</summary>
-                      <p>
-                        Owner includes studio management and editing. Another
-                        manager reviews your own work.
-                      </p>
-                      <AccessPreview role="owner" inventory={[]} />
-                    </details>
-                  )}
-                  {m.account.role !== 'owner' && (
-                    <details>
-                      <summary>Manage access role</summary>
-                      <AssignAccessRole
-                        currentRole={m.account.role}
-                        key={m.account.accessRoleId}
-                        email={m.account.email}
-                        current={m.account.accessRoleId}
-                        done={reload}
-                      />
-                    </details>
-                  )}
-                </div>
-              ) : m.invitation ? (
-                <div className="stack">
-                  <p role="status" className="font-semibold">
-                    {m.invitation.status === 'expired'
-                      ? 'Invitation expired'
-                      : m.invitation.status === 'revoked'
-                        ? 'Invitation revoked'
-                        : 'Invitation pending'}
-                  </p>
-                  <MemberInvitationControls
-                    key={m.invitation.id}
-                    member={m}
-                    done={reload}
-                  />
-                </div>
-              ) : (
-                <details>
-                  <summary className="cursor-pointer">
-                    No linked account · Manage access
-                  </summary>
-                  <MemberInvitationControls member={m} done={reload} />
-                  <AccountLink member={m} done={reload} />
-                </details>
-              )}
-            </Panel>
+            <MemberAccess
+              guardRef={guardRef}
+              key={
+                m.id +
+                ':' +
+                m.revision +
+                ':' +
+                m.invitation?.id +
+                ':' +
+                m.account?.accessRoleId
+              }
+              member={m}
+              done={reload}
+            />
           )}
           {m.notes && (
             <Panel title="Private notes">
@@ -1176,19 +1290,23 @@ export function MemberProfile() {
   );
 }
 
-function MemberForm({
+export function MemberForm({
+  invite = false,
+  standalone,
   member: m,
   close,
   saved,
 }: {
+  invite?: boolean;
+  standalone?: () => void;
   member?: Profile;
   close: () => void;
   saved: (id: string) => void;
 }) {
   const { refresh, role } = useStudio();
-  const [enableAccess, setEnableAccess] = useState(false);
-  const [accessChoice, setAccessChoice] =
-    useState<AccessChoice>(defaultAccessChoice);
+  const [enableAccess, setEnableAccess] = useState(invite);
+  const [accessChoice, setAccessChoice] = useState<Choice>(blank);
+  const directory = useAccessDirectory(!m && role === 'owner');
   const [memberType, setMemberType] = useState(m?.type ?? 'Freelancer');
   const [name, setName] = useState(m?.name || '');
   const [photo, setPhoto] = useState<string>();
@@ -1204,6 +1322,7 @@ function MemberForm({
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState('');
   const [processing, processPhoto] = useState(false);
+  const [review, setReview] = useState<FormData>();
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (processing || busy || updating) return;
@@ -1217,6 +1336,14 @@ function MemberForm({
       fail('Choose valid unavailable dates.');
       return;
     }
+    if (enableAccess) {
+      setReview(f);
+      return;
+    }
+    await persist(f);
+  }
+  async function persist(f: FormData, currentPassword?: string) {
+    const value = (key: string) => String(f.get(key) || '').trim();
     setBusy(true);
     fail('');
     try {
@@ -1232,6 +1359,12 @@ function MemberForm({
               ? value('active') === 'active'
               : (m?.active ?? true),
           ...professional,
+          ...(!m &&
+            role === 'owner' &&
+            !enableAccess &&
+            (accessChoice.templates.length || accessChoice.baseId) && {
+              responsibilities: plan(accessChoice),
+            }),
           joined: own ? m?.joined || '' : value('joined'),
           notes: value('notes'),
           photo,
@@ -1248,8 +1381,8 @@ function MemberForm({
           const access = await studioRequest<{ status: string }>(
             'members/' + result.id + '/access',
             {
-              ...accessRoleInput(accessChoice),
-              currentPassword: f.get('accessPassword'),
+              ...accessRoleInput(accessChoice, directory.data!),
+              currentPassword,
             },
           );
           notify({
@@ -1285,12 +1418,22 @@ function MemberForm({
   const currentPhoto = photo ?? m?.photo;
   return (
     <Dialog
-      title={m ? 'Edit team member' : 'Add Team Member'}
+      title={
+        m ? 'Edit team member' : invite ? 'Invite User' : 'Add Team Member'
+      }
       size="default"
       busy={busy || updating}
       onClose={close}
     >
       <form className="grid min-w-0 gap-4" onSubmit={save}>
+        {standalone &&
+          !name &&
+          !accessChoice.templates.length &&
+          !accessChoice.baseId && (
+            <Button type="button" onClick={standalone}>
+              Invite without a profile
+            </Button>
+          )}
         {!own && (
           <div className="flex flex-wrap items-center gap-3">
             <input
@@ -1495,37 +1638,40 @@ function MemberForm({
             <label className="flex items-center gap-2">
               <Checkbox
                 checked={enableAccess}
-                onChange={(event) => setEnableAccess(event.target.checked)}
+                onChange={(event) => {
+                  setEnableAccess(event.target.checked);
+                  if (!event.target.checked)
+                    setAccessChoice({
+                      ...blank,
+                      templates: accessChoice.templates,
+                      baseId: accessChoice.baseId,
+                      revision: accessChoice.revision,
+                    });
+                }}
               />
               Enable Studio access
             </label>
-            {enableAccess && (
-              <>
-                <AccessRoleField
-                  choice={accessChoice}
-                  change={setAccessChoice}
-                  memberType={memberType}
-                  responsibilities={[
-                    professional.studioRole,
-                    ...professional.roles,
-                    ...professional.skills,
-                  ]}
-                />
-                <Field label="Your current password">
-                  <Input
-                    name="accessPassword"
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                  />
-                </Field>
-                <p className="text-sm text-muted">
-                  Studio will send a password setup invitation to the member’s
-                  email, or link their existing account if it already has the
-                  selected role.
-                </p>
-              </>
+            {directory.data && (
+              <MemberRoles
+                directory={directory.data}
+                choice={accessChoice}
+                change={setAccessChoice}
+                preview={enableAccess}
+              />
             )}
+            {directory.error && (
+              <p role="alert">
+                {directory.error}{' '}
+                <Button type="button" onClick={directory.reload}>
+                  Retry
+                </Button>
+              </p>
+            )}
+            <input
+              type="hidden"
+              readOnly
+              value={JSON.stringify(accessChoice)}
+            />
           </fieldset>
         )}
         {error && (
@@ -1539,14 +1685,35 @@ function MemberForm({
               busy ||
               processing ||
               updating ||
-              (enableAccess && !readyToInvite(accessChoice))
+              (enableAccess && !valid(directory.data, accessChoice))
             }
             className="btn primary"
           >
-            {busy ? 'Saving…' : m ? 'Save changes' : 'Save member'}
+            {busy
+              ? 'Saving…'
+              : m
+                ? 'Save changes'
+                : enableAccess
+                  ? 'Review & Save'
+                  : 'Save member'}
           </Button>
         </DialogActions>
       </form>
+      {review && directory.data && (
+        <PasswordConfirmation
+          title="Enable Studio access"
+          onClose={() => setReview(undefined)}
+          onConfirm={(password) => persist(review, password)}
+        >
+          <p>
+            {name} · {String(review.get('email'))}
+          </p>
+          <ReviewRoles directory={directory.data} next={accessChoice} />
+          <p className="text-sm text-muted">
+            Sends an invitation or links a matching account.
+          </p>
+        </PasswordConfirmation>
+      )}
     </Dialog>
   );
 }

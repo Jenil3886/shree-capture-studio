@@ -1,7 +1,4 @@
-import {
-  IndividualAccess,
-  type Personal,
-} from '../components/IndividualAccess';
+import { Select, Option, Combobox } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { Button, Input, Textarea } from '../components/controls/Fields';
 import PasswordConfirmation from '../components/PasswordConfirmation';
@@ -14,6 +11,7 @@ import {
 } from '../data/accessRoles';
 import {
   AccessPreview,
+  AccessChanges,
   PermissionMatrix,
 } from '../components/AccessPermissions';
 
@@ -28,137 +26,6 @@ const empty = (kind: Draft['kind']): Draft => ({
   description: '',
   grants: {},
 });
-
-export function AssignAccessRole({
-  email,
-  current,
-  currentRole,
-  done,
-}: {
-  email: string;
-  current?: string;
-  currentRole: string;
-  done: () => void;
-}) {
-  const directory = useAccessDirectory(true);
-  const [personal, customize] = useState<Personal>();
-  const [selection, select] = useState(current ?? '');
-  const [confirm, setConfirm] = useState(false);
-  const roles =
-    directory.data?.roles.filter(
-      (role) =>
-        role.kind === 'role' &&
-        !role.archived &&
-        (!role.protected || role._id === current),
-    ) ?? [];
-  const templates =
-    directory.data?.templates?.filter(({ id }) => id !== 'custom') ?? [];
-  const selectedRole = roles.find(({ _id }) => _id === selection);
-  const selectedTemplate = templates.find(
-    ({ id }) => 'template/' + id === selection,
-  );
-  const snapshot = selectedRole?.personal;
-  const reconnect =
-    snapshot?.base && !snapshot.liveId
-      ? roles.find((r) => !r.protected && r._id === snapshot.baseId)
-      : undefined;
-  const source = selectedRole ?? selectedTemplate;
-  return (
-    <div className="stack">
-      <Field label="Access role or template">
-        <select
-          className="input"
-          value={selection}
-          onChange={(event) => {
-            customize(undefined);
-            select(event.target.value);
-          }}
-        >
-          <option value="">
-            {current ? 'Restore built-in Team Member access' : 'Choose a role'}
-          </option>
-          {templates.map((template) => (
-            <option key={template.id} value={'template/' + template.id}>
-              {template.name} template
-            </option>
-          ))}
-          {roles.map((role) => (
-            <option key={role._id} value={role._id}>
-              {role.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-      {directory.error && <p role="alert">{directory.error}</p>}
-      {reconnect && snapshot && (
-        <Button
-          type="button"
-          onClick={() => {
-            select(reconnect._id);
-            customize({
-              baseId: reconnect._id,
-              revision: reconnect.revision,
-              templates: snapshot.templates,
-              overrides: snapshot.overrides,
-            });
-          }}
-        >
-          Review shared role with existing individual choices
-        </Button>
-      )}
-      {source && directory.data && (
-        <IndividualAccess
-          key={selection}
-          source={source}
-          directory={directory.data}
-          value={personal}
-          change={customize}
-        />
-      )}
-      {!selection && (
-        <AccessPreview
-          inventory={directory.data?.inventory ?? []}
-          role={current ? 'editor' : currentRole}
-        />
-      )}
-      <Button
-        type="button"
-        className="btn"
-        disabled={
-          directory.loading ||
-          !!directory.error ||
-          (!personal && selection === (current ?? ''))
-        }
-        onClick={() => setConfirm(true)}
-      >
-        Change access role
-      </Button>
-      {confirm && (
-        <PasswordConfirmation
-          title="Change access role and sign out this account"
-          onClose={() => setConfirm(false)}
-          onConfirm={async (currentPassword) => {
-            await studioRequest(
-              'team/access-roles/assign/' + encodeURIComponent(email),
-              {
-                currentPassword,
-                ...(personal
-                  ? { personal }
-                  : selectedTemplate
-                    ? { templateId: selectedTemplate.id }
-                    : {
-                        roleId: selection || null,
-                        roleRevision: selectedRole?.revision,
-                      }),
-              },
-            );
-            done();
-          }}
-        />
-      )}
-    </div>
-  );
-}
 
 type Impact = {
   people: {
@@ -282,18 +149,17 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
           <details>
             <summary>Protected built-in roles</summary>
             <Field label="Review built-in role">
-              <select
-                className="input"
+              <Select
                 value={builtIn}
-                onChange={(event) => setBuiltIn(event.target.value)}
+                onValueChange={(value) => setBuiltIn(value)}
               >
-                <option value="">Choose a built-in role</option>
+                <Option value="">Choose a built-in role</Option>
                 {directory.data?.builtIns.map(({ id }) => (
-                  <option key={id} value={id}>
+                  <Option key={id} value={id}>
                     {builtInRoleNames[id]}
-                  </option>
+                  </Option>
                 ))}
-              </select>
+              </Select>
             </Field>
             {builtIn && <AccessPreview inventory={inventory} role={builtIn} />}
           </details>
@@ -416,11 +282,9 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
               </div>
               {!!sources.length && (
                 <Field label="Apply preset or template">
-                  <select
-                    className="input"
+                  <Combobox
                     value={source}
-                    onChange={(event) => {
-                      const value = event.target.value;
+                    onValueChange={(value) => {
                       const selected = sources.find(
                         (item) => item.value === value,
                       );
@@ -435,18 +299,19 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
                         });
                     }}
                   >
-                    <option value="">Choose a template or preset</option>
+                    <Option value="">Choose a template or preset</Option>
                     {sources.map((item) => (
-                      <option key={item.value} value={item.value}>
+                      <Option key={item.value} value={item.value}>
                         {item.name}
-                      </option>
+                      </Option>
                     ))}
-                  </select>
+                  </Combobox>
                 </Field>
               )}
               <PermissionMatrix
                 inventory={inventory}
                 grants={draft.grants}
+                defaults={applied?.grants ?? initial?.grants}
                 change={(grants) => setDraft({ ...draft, grants })}
                 reset={() =>
                   setDraft({
@@ -461,7 +326,7 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
                   className="btn primary"
                   disabled={directory.loading || !!directory.error}
                 >
-                  Save {kind}
+                  Review &amp; Save
                 </Button>
               </DialogActions>
             </fieldset>
@@ -474,6 +339,13 @@ export default function AccessRoleManager({ kind }: { kind: Draft['kind'] }) {
           onClose={() => setConfirmation(undefined)}
           onConfirm={confirmation.run}
         >
+          {draft && (
+            <AccessChanges
+              inventory={inventory}
+              before={initial?.grants ?? {}}
+              after={draft.grants}
+            />
+          )}
           {confirmation.impact && (
             <section className="stack text-sm [overflow-wrap:anywhere]">
               <strong>

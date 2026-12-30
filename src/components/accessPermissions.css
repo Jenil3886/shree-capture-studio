@@ -28,8 +28,538 @@
   flex-shrink: 0;
 }
 
-.iam-preview-scroll {
-  max-height: 29rem;
-  overflow: auto;
-  scrollbar-gutter: stable;
+.iam-picker {
+  width: min(23rem, calc(100vw - 2.5rem));
+  display: grid;
+  gap: 0.2rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.iam-picker label {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-weight: 550;
+}
+.iam-picker small,
+.iam-line small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.iam-picker small {
+  color: rgb(var(--muted));
+  margin-top: 0.14rem;
+}
+.iam-picker label:hover,
+.iam-line button:hover,
+.iam-summary summary:hover {
+  background: rgb(var(--surface-hover));
+}
+.iam-picker label:has(:checked),
+.iam-tag,
+.iam-summary summary b {
+  background: rgb(var(--selected));
+  color: rgb(var(--selected-ink));
+}
+.iam-picker label:has(:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.iam-picker label:focus-within {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: -2px;
+}
+.iam-picker input[type='checkbox'] {
+  flex: none;
+}
+.iam-picker > .input,
+.iam-picker > .btn {
+  position: sticky;
+  z-index: 1;
+}
+.iam-picker > .input {
+  top: 0;
+  background: rgb(var(--elevated));
+}
+.iam-picker > .btn {
+  bottom: 0;
+}
+.iam-tag,
+.iam-summary summary b {
+  display: inline-block;
+  border-radius: 0.4rem;
+  padding: 0.16rem 0.46rem;
+  font-size: 0.79rem;
+  font-weight: 500;
+}
+.iam-summary {
+  font-size: 0.875rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.iam-summary summary,
+.iam-bulk summary {
+  padding: 0.65rem 0.25rem;
+  cursor: pointer;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.iam-summary summary b {
+  margin-left: 0.25rem;
+}
+.iam-summary details {
+  border-top: 1px solid rgb(var(--line));
+}
+.iam-summary .iam-sub {
+  margin-left: 0.6rem;
+  padding-bottom: 0.25rem;
+}
+.iam-summary .iam-sub li {
+  padding: 0.15rem 0;
+}
+.iam-summary .iam-advanced[open] {
+  padding-bottom: 0.8rem;
+}
+.iam-advanced[open] ~ details {
+  margin-top: 0.3rem;
+}
+.iam-permission-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 32%);
+  gap: 0.55rem;
+}
+.iam-module-group {
+  min-width: 0;
+  container-type: inline-size;
+}
+.iam-module-group h3 {
+  padding: 0.55rem 0;
+}
+.iam-row {
+  border-top: 1px solid rgb(var(--line));
+  font-size: 0.875rem;
+}
+.iam-line {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 10rem;
+  gap: 0.5rem;
+  padding: 0.32rem 0;
+}
+.iam-line button:first-child {
+  min-height: 42px;
+  display: grid;
+  align-items: center;
+  gap: 0.45rem;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  text-align: left;
+  font-weight: 550;
+  padding: 0.25rem;
+  border-radius: 0.4rem;
+  overflow-wrap: anywhere;
+}
+.iam-count {
+  font-weight: 400;
+  color: rgb(var(--muted));
+  font-size: 0.8rem;
+}
+.iam-detail {
+  padding: 0.6rem 0.4rem 1rem;
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+}
+.iam-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  width: 100%;
+  gap: 0.2rem 0.8rem;
+}
+.iam-action {
+  min-height: 40px;
+  padding-block: 0.5rem;
+  cursor: pointer;
+}
+.iam-action:has(:disabled) {
+  color: rgb(var(--muted));
+  cursor: not-allowed;
+}
+.iam-bulk {
+  font-size: 0.875rem;
+}
+.iam-roles,
+.iam-roles > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio-dialog:has(.iam-roles) .dialog-subtitle {
+  overflow-wrap: anywhere;
+}
+@container (width < 29rem) {
+  .iam-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+    padding-bottom: 0.5rem;
+  }
+}
+@media (max-width: 540px) {
+  .iam-permission-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .iam-permission-stats > span {
+    padding: 0.45rem;
+    font-size: 0.8rem;
+  }
+  .studio-dialog:has(.iam-roles) .dialog-actions {
+    gap: 0.35rem;
+  }
+  .studio-dialog:has(.iam-roles) .dialog-actions .btn {
+    padding-inline: 0.6rem;
+    font-size: 0.8rem;
+  }
+}
+.iam-editor,
+.iam-approval {
+  min-width: 0;
+  outline: none;
+  scroll-margin-block: 1rem calc(1rem + var(--tabs-height, 0px));
+}
+.iam-editor {
+  container: access / inline-size;
+}
+.iam-identity,
+.iam-save {
+  position: sticky;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  z-index: 6;
+  background: rgb(var(--surface));
+  padding: 0.7rem 0;
+  flex-wrap: wrap;
+}
+.iam-identity {
+  top: 0;
+  border-bottom: 1px solid rgb(var(--line));
+  margin-bottom: 0.75rem;
+}
+.iam-save {
+  bottom: var(--tabs-height, 0px);
+  border-top: 1px solid rgb(var(--line));
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+.iam-discard strong {
+  margin-right: auto;
+}
+.iam-editor [hidden] {
+  display: none;
+}
+.iam-editor .iam-roles > .control-trigger {
+  max-width: 34rem;
+}
+.iam-editor .iam-roles strong,
+.iam-editor .iam-roles button,
+.iam-editor summary {
+  scroll-margin-block: 6rem 10rem;
+}
+.iam-editor .iam-roles button[aria-label^='Remove role'] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.iam-approval {
+  display: grid;
+  gap: 0.85rem;
+  padding-top: 0.5rem;
+}
+.iam-approval .studio-field {
+  max-width: 26rem;
+}
+.iam-approval .iam-summary li {
+  line-height: 1.65;
+}
+.iam-editor .iam-advanced > summary,
+.iam-editor .iam-roles > .iam-summary > details > summary {
+  font-size: 0.95rem;
+  padding-block: 0.9rem;
+}
+.iam-groups,
+.iam-groups .iam-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.iam-groups .iam-module-group {
+  min-width: 0;
+}
+.iam-groups .iam-row {
+  container-type: inline-size;
+  min-width: 0;
+  border: 1px solid rgb(var(--line));
+  border-radius: 0.75rem;
+  padding: 0.8rem 1rem;
+  background: rgb(var(--surface));
+}
+.iam-groups .iam-line {
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(9rem, 10rem);
+}
+.iam-module-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+.iam-module-title small {
+  margin-top: 0.15rem;
+}
+.iam-module-title .iam-count {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+.iam-groups .iam-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.5rem 0 0;
+  gap: 0 0.95rem;
+}
+.iam-groups .iam-checks {
+  order: -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0 0.9rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgb(var(--line));
+}
+.iam-groups .iam-detail p {
+  width: 100%;
+  padding: 0.25rem 0;
+}
+.iam-groups .iam-action {
+  align-items: start;
+  line-height: 1.45;
+  min-height: 40px;
+}
+.iam-sensitive {
+  margin-left: 0.4rem;
+  font-size: 0.68rem;
+  color: rgb(var(--muted));
+  border: 1px solid rgb(var(--line));
+  border-radius: 0.3rem;
+  padding: 0.06rem 0.24rem;
+}
+.iam-link {
+  min-height: 36px;
+  font-size: 0.8rem;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.iam-groups .control-trigger,
+.iam-permission-tools .control-trigger {
+  width: 100%;
+  min-width: 0;
+}
+.iam-groups .iam-row:has(.iam-line [aria-expanded='true']) {
+  border-color: rgb(var(--focus));
+}
+.iam-editor .iam-permission-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  color: rgb(var(--muted));
+}
+.iam-editor .iam-permission-stats > span {
+  padding: 0;
+  border: none;
+}
+@media (min-width: 1024px) {
+  @container access (min-width:40rem) {
+    .iam-groups,
+    .iam-groups .iam-rows {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .iam-groups .iam-module-group:has(.iam-row:nth-child(2)) {
+      grid-column: 1/-1;
+    }
+    .iam-groups .iam-module-group:not(:has(.iam-row:nth-child(2))) .iam-rows {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+@container (max-width:32rem) {
+  .iam-groups .iam-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .iam-groups .iam-row {
+    padding: 0.8rem;
+  }
+}
+@container access (max-width:30rem) {
+  .iam-identity {
+    font-size: 0.8rem;
+    gap: 0.25rem 0.5rem;
+  }
+  .iam-identity span {
+    width: 100%;
+  }
+  .iam-save {
+    gap: 0.4rem;
+  }
+  .iam-save .btn {
+    padding-inline: 0.55rem;
+    font-size: 0.8rem;
+  }
+  .iam-save .btn:nth-last-child(2):nth-child(2) {
+    order: -1;
+    width: 100%;
+  }
+  .iam-discard strong {
+    width: 100%;
+  }
+  .iam-permission-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .iam-groups .iam-checks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.iam-editor .iam-module-group {
+  scroll-margin-top: 5rem;
+}
+.iam-editor .iam-module-title {
+  min-width: 0;
+}
+.iam-editor .iam-identity {
+  overflow-wrap: anywhere;
+}
+.iam-editor .iam-action:has(input:focus-visible) {
+  outline: 2px solid rgb(var(--focus));
+  border-radius: 0.35rem;
+}
+.iam-editor:has(input:focus) .iam-save {
+  bottom: 0;
+}
+.iam-editor .iam-roles input {
+  scroll-margin-block: 6rem 10rem;
+}
+.iam-editor .iam-roles .iam-picker input {
+  scroll-margin-block: 3rem;
+}
+.iam-editor .iam-roles .iam-picker button {
+  scroll-margin-block: 0;
+}
+
+/* Record visibility stays separate from granular action permissions. */
+.iam-row .iam-line {
+  grid-template-columns: minmax(0, 1fr);
+}
+.access-scope {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
+  gap: 3px;
+  padding: 3px;
+  margin-top: 0.65rem;
+  border-radius: 0.6rem;
+  background: rgb(var(--surface-muted));
+}
+.access-scope-segment {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+.access-scope-segment input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.access-scope-segment > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 42px;
+  padding: 0.3rem 0.2rem;
+  box-sizing: border-box;
+  border-radius: 0.4rem;
+  color: rgb(var(--muted));
+  font-size: 0.75rem;
+  font-weight: 500;
+  transition:
+    background-color 170ms,
+    color 170ms;
+}
+.access-scope-segment svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  visibility: hidden;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.access-scope-segment {
+  --scope-color: var(--danger);
+}
+.access-scope-segment[data-scope='own'] {
+  --scope-color: var(--tone-purple);
+}
+.access-scope-segment[data-scope='assigned'] {
+  --scope-color: var(--progress);
+}
+.access-scope-segment[data-scope='all'] {
+  --scope-color: var(--success);
+}
+.access-scope-segment input:checked + span {
+  color: rgb(var(--scope-color));
+  background: color-mix(
+    in srgb,
+    rgb(var(--scope-color)) 12%,
+    rgb(var(--surface))
+  );
+}
+.access-scope-segment input:checked + span svg {
+  visibility: visible;
+}
+.access-scope-segment input:focus-visible + span {
+  outline: 2px solid rgb(var(--focus));
+  outline-offset: 1px;
+}
+.access-scope-segment:hover input:not(:checked) + span {
+  background: rgb(var(--surface-hover));
+}
+.access-scope-short {
+  display: none;
+}
+@container (max-width: 32rem) {
+  .access-scope {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .access-scope:has(.access-scope-segment:nth-child(3)):not(
+      :has(.access-scope-segment:nth-child(4))
+    ) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .access-scope-full {
+    display: none;
+  }
+  .access-scope-short {
+    display: inline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .access-scope-segment > span {
+    transition: none;
+  }
 }

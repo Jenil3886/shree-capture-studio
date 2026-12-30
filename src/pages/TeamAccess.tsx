@@ -1,9 +1,11 @@
+import { Select, Option, Combobox } from '../components/controls';
 import { useState, type FormEvent } from 'react';
 import { studioRequest } from '../data/api';
 import { useAccount } from '../data/account';
 import { useQuery } from '../data/directory';
 import { builtInRoleNames, useAccessDirectory } from '../data/accessRoles';
-import { Link, useSearchParams } from 'react-router-dom';
+import { MemberForm } from './TeamMembers';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { SearchBox, updateQuery } from '../components/FilterBar';
 import PasswordConfirmation from '../components/PasswordConfirmation';
 import { Dialog, DialogActions, Field, Heading } from '../components/ui';
@@ -11,7 +13,7 @@ import { DropdownMenu } from '../components/controls/Popup';
 import WorkspaceIcon from '../components/WorkspaceIcon';
 import { StatusBadge } from '../components/ui';
 import { Button, Input } from '../components/controls/Fields';
-import AccessRoleManager, { AssignAccessRole } from './AccessRoleManager';
+import AccessRoleManager from './AccessRoleManager';
 import './teamAccess.css';
 
 const roles = {
@@ -56,9 +58,11 @@ export default function TeamAccess() {
     page = Number(params.get('page') || 1);
   const update = (patch: Record<string, string>) =>
     setParams(updateQuery(params, patch), { replace: !patch.page });
+  const navigate = useNavigate();
+  const [onboard, setOnboard] = useState(false);
   const [invite, setInvite] = useState(false);
   const [edit, setEdit] = useState<Row>();
-  const [assign, setAssign] = useState<Row>();
+
   const [section, setSection] = useState<
     'users' | 'invitations' | 'roles' | 'permissions' | 'sessions'
   >('users');
@@ -159,7 +163,8 @@ export default function TeamAccess() {
             <Button
               className="btn primary"
               onClick={() => {
-                setInvite(true);
+                if (session.role === 'owner') setOnboard(true);
+                else setInvite(true);
                 setError('');
               }}
             >
@@ -272,34 +277,32 @@ export default function TeamAccess() {
               onChange={(q) => update({ q })}
               maxLength={200}
             />
-            <select
-              className="input"
+            <Select
               aria-label="Filter by role"
               value={role}
-              onChange={(e) => update({ role: e.target.value })}
+              onValueChange={(value) => update({ role: value })}
             >
-              <option value="">All roles</option>
+              <Option value="">All roles</Option>
               {Object.entries(roles).map(([k, v]) => (
-                <option key={k} value={k}>
+                <Option key={k} value={k}>
                   {v}
-                </option>
+                </Option>
               ))}
-            </select>
-            <select
-              className="input"
+            </Select>
+            <Select
               aria-label="Filter by status"
               value={status}
-              onChange={(e) => update({ status: e.target.value })}
+              onValueChange={(value) => update({ status: value })}
             >
-              <option value="">All statuses</option>
+              <Option value="">All statuses</Option>
               {['active', 'invited', 'expired', 'suspended', 'deactivated'].map(
                 (k) => (
-                  <option key={k} value={k}>
+                  <Option key={k} value={k}>
                     {k[0].toUpperCase() + k.slice(1)}
-                  </option>
+                  </Option>
                 ),
               )}
-            </select>
+            </Select>
           </div>
           {error && !invite && (
             <p role="alert" className="text-danger">
@@ -469,14 +472,21 @@ export default function TeamAccess() {
                                     <>
                                       {m.role !== 'owner' &&
                                         m.role !== 'custom' &&
-                                        option('Edit Permissions', () =>
-                                          setEdit(m),
+                                        option(
+                                          m.memberId && session.role === 'owner'
+                                            ? 'Legacy account settings'
+                                            : 'Edit Permissions',
+                                          () => setEdit(m),
                                         )}
                                       {session.role === 'owner' &&
                                         m.role !== 'owner' &&
                                         m.memberId &&
-                                        option('Assign custom role', () =>
-                                          setAssign(m),
+                                        option('Manage Roles & Access', () =>
+                                          navigate(
+                                            '/team-members/' +
+                                              encodeURIComponent(m.memberId!),
+                                            { state: { manageAccess: true } },
+                                          ),
                                         )}
                                       {option(
                                         'Send Password Reset Link',
@@ -550,21 +560,16 @@ export default function TeamAccess() {
           )}
         </section>
       )}
-      {assign && (
-        <Dialog
-          title={'Access role for ' + assign.email}
-          onClose={() => setAssign(undefined)}
-        >
-          <AssignAccessRole
-            currentRole={assign.role}
-            email={assign.email}
-            current={assign.role === 'custom' ? assign.accessRoleId : undefined}
-            done={() => {
-              setAssign(undefined);
-              directory.reload();
-            }}
-          />
-        </Dialog>
+      {onboard && (
+        <MemberForm
+          invite
+          close={() => setOnboard(false)}
+          saved={(id) => navigate('/team-members/' + id)}
+          standalone={() => {
+            setOnboard(false);
+            setInvite(true);
+          }}
+        />
       )}
       {(section === 'users' || section === 'invitations') &&
         (total > 25 || page > 1) && (
@@ -609,21 +614,19 @@ export default function TeamAccess() {
               </Field>
             )}
             <Field label="Role">
-              <select
-                className="input"
+              <Select
                 name="role"
                 defaultValue={edit?.role ?? 'editor'}
-                onChange={(e) => {
-                  if (edit)
-                    setEdit({ ...edit, role: e.target.value as Row['role'] });
+                onValueChange={(value) => {
+                  if (edit) setEdit({ ...edit, role: value as Row['role'] });
                 }}
               >
-                <option value="editor">Team Member</option>
-                {admin && <option value="manager">Admin</option>}
+                <Option value="editor">Team Member</Option>
+                {admin && <Option value="manager">Admin</Option>}
                 {edit && (
-                  <option value="portfolio-editor">Portfolio Editor</option>
+                  <Option value="portfolio-editor">Portfolio Editor</Option>
                 )}
-              </select>
+              </Select>
             </Field>
             {edit?.role === 'manager' && (
               <label>
@@ -642,24 +645,23 @@ export default function TeamAccess() {
             )}
             {edit?.role === 'editor' && (
               <Field label="Assigned team record">
-                <select
-                  className="input"
+                <Combobox
                   key={String(roster.loading)}
                   name="member"
                   disabled={rosterPending}
                   defaultValue={edit.memberId}
                 >
-                  <option value="">No assignment</option>
+                  <Option value="">No assignment</Option>
                   {edit.memberId &&
                     !roster.data?.some((m) => m.id === edit.memberId) && (
-                      <option value={edit.memberId}>Current assignment</option>
+                      <Option value={edit.memberId}>Current assignment</Option>
                     )}
                   {(roster.data ?? []).map((m) => (
-                    <option key={m.id} value={m.id}>
+                    <Option key={m.id} value={m.id}>
                       {m.name}
-                    </option>
+                    </Option>
                   ))}
-                </select>
+                </Combobox>
               </Field>
             )}
             {error && (

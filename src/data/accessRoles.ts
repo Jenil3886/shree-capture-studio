@@ -311,8 +311,8 @@ export function studioNavigation(
 
 export const scopeLabels: Record<AccessScope, string> = {
   none: 'No access',
-  own: 'Own records',
-  assigned: 'Assigned projects and work',
+  own: 'My records',
+  assigned: 'Assigned work',
   all: 'All records',
 };
 

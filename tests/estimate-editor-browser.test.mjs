@@ -1102,16 +1102,19 @@ test(
         });
         try {
           await page.goto(origin + '/team-members/member');
-          await page.getByText('No linked account · Manage access').click();
+          await page.getByText('Manage Roles & Access').click();
+          await page.getByRole('button', { name: 'Choose roles' }).click();
           await page
-            .getByRole('button', { name: 'Enable Studio access' })
+            .getByRole('checkbox', { name: 'Team Member', exact: true })
+            .check();
+          await page.keyboard.press('Escape');
+          await page
+            .getByRole('button', { name: 'Review Changes' })
             .scrollIntoViewIfNeeded();
           await capture('iam-member-before-invitation');
-          await page
-            .getByRole('button', { name: 'Enable Studio access' })
-            .click();
-          const confirmation = page.getByRole('dialog', {
-            name: 'Enable Studio access',
+          await page.getByRole('button', { name: 'Review Changes' }).click();
+          const confirmation = page.getByRole('form', {
+            name: 'Review changes',
           });
           await confirmation
             .getByLabel('Current password', { exact: true })
@@ -1696,25 +1699,30 @@ test(
         await page.goto(origin + '/team');
         await button('Roles').click();
         await button('New role').click();
+        await page.getByText('Bulk actions').click();
         await button('Select all modules').click();
-        await field('Clients record scope').waitFor();
-        assert.equal(
-          await field('Clients record scope').inputValue(),
-          'assigned',
+        const scope = field('Clients record scope');
+        assert.ok(
+          await scope
+            .getByRole('radio', { name: 'Assigned work', exact: true })
+            .isChecked(),
         );
-        assert.equal(
-          await field('Start and submit own shoot work').isChecked(),
-          true,
-        );
+        await button('Actions for Work Assignments').click();
+        assert.ok(await field('Start and submit own shoot work').isChecked());
         await button('Clear all').click();
-        assert.equal(await field('Clients record scope').inputValue(), 'none');
-        assert.equal(
-          await field('Start and submit own shoot work').isChecked(),
-          false,
+        assert.ok(
+          await scope
+            .getByRole('radio', { name: 'No access', exact: true })
+            .isChecked(),
         );
+        assert.equal(await field('Start and submit own shoot work').count(), 0);
         await button('Select all modules').click();
         await button('Reset').click();
-        assert.equal(await field('Clients record scope').inputValue(), 'none');
+        assert.ok(
+          await scope
+            .getByRole('radio', { name: 'No access', exact: true })
+            .isChecked(),
+        );
         const roleEditor = page.getByRole('dialog', { name: 'New role' });
         assert.equal(
           await roleEditor

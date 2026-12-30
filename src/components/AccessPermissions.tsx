@@ -13,12 +13,15 @@ import {
   type AccessScope,
 } from '../data/accessRoles';
 import { Button, Checkbox, Input } from './controls/Fields';
-import { Field } from './ui';
+import { Select, Option } from './controls';
+import AccessScopeSelector from './AccessScopeSelector';
+import WorkspaceIcon, { iconForLabel } from './WorkspaceIcon';
 
 type Module = AccessDirectory['inventory'][number];
 const emptyGrant: AccessGrant = { scope: 'none', export: false };
 const moduleGroups = [
-  ['Workspace', 'dashboard', 'media'],
+  ['Overview', 'dashboard'],
+  ['Website', 'media'],
   ['Clients & bookings', 'enquiries', 'clients', 'estimates', 'bookings'],
   ['Shoot work', 'calendar', 'assignments', 'delivery', 'members'],
   [
@@ -96,6 +99,102 @@ function exportLabel(module: Module) {
   if (module.summaryExport !== false) return 'Export authorized summaries';
 }
 
+const shortLabels: Record<string, string> = {
+  'View the native estimate list': 'View estimates',
+  'Create legacy estimate drafts': 'Create estimates',
+  'Issue an immutable legacy quotation': 'Issue quotation',
+  'View legacy estimate details and prices': 'View estimate pricing',
+  'Save legacy estimate revisions': 'Revise estimates',
+  'Record acceptance of an issued legacy quotation':
+    'Record quotation acceptance',
+  'Access detailed proposals and their client snapshots':
+    'View detailed proposals and client snapshots',
+  'View the native booking list': 'View bookings',
+  'View the native team ledger': 'View team ledger',
+  'Open the native payments ledger and authorized balances':
+    'View payments and balances',
+  'Record a refund against an existing receipt': 'Refund a receipt',
+  'Generate and rotate secure quotation links': 'Manage secure quotation links',
+  'View the full work assignment schedule and operational plans':
+    'View schedules and work plans',
+  'Create a professional profile without granting Studio access':
+    'Add profiles without login access',
+  'Update the linked contact when saving an estimate':
+    'Update contacts from estimates',
+  'Create a booking from a recorded estimate acceptance':
+    'Book an accepted estimate',
+  'Create standalone editing jobs with authorized clients':
+    'Create editing jobs',
+  'View authorized professional profiles and contact details':
+    'View profiles and contacts',
+  'View contents of authorized document snapshots': 'View saved documents',
+  'Download authorized PDFs or use the Studio print action':
+    'Download or print PDFs',
+};
+export function actionLabel(label: string) {
+  const brief = shortLabels[label] ?? label;
+  return brief !== label && label.includes('legacy')
+    ? brief + ' (classic)'
+    : brief;
+}
+const finance = [
+  'payments',
+  'documents',
+  'team-payments',
+  'expenses',
+  'profit-loss',
+];
+export function sensitiveAction(key: string) {
+  return ['refund', 'approve', 'cancel', 'pay', 'manage', 'export'].includes(
+    key,
+  );
+}
+function enabled(m: Module, g: AccessGrants) {
+  const grant = g[m.key];
+  if (!grant || grant.scope === 'none') return [];
+  return [
+    ...(m.actions ?? []).filter(
+      (a) => grant[a.key] && !externalRequirement(m, a, g),
+    ),
+    ...(grant.export && exportLabel(m)
+      ? [{ key: 'export' as const, label: exportLabel(m)! }]
+      : []),
+  ];
+}
+export function AccessChanges({
+  inventory,
+  before,
+  after,
+}: {
+  inventory: Module[];
+  before: AccessGrants;
+  after: AccessGrants;
+}) {
+  const rows = inventory.flatMap((m) => {
+    const from = before[m.key]?.scope ?? 'none',
+      to = after[m.key]?.scope ?? 'none';
+    const prev = enabled(m, before).map((a) => actionLabel(a.label)),
+      next = enabled(m, after).map((a) => actionLabel(a.label));
+    const added = next.filter((a) => !prev.includes(a)),
+      removed = prev.filter((a) => !next.includes(a));
+    if (from === to && !added.length && !removed.length) return [];
+    return [
+      <li key={m.key} className="border-t border-line py-2">
+        <strong>{m.label}</strong> ·{' '}
+        {from !== to && <>{scopeLabels[from]} → </>}
+        {scopeLabels[to]}
+        {added.length > 0 && <p>Added · {added.join(', ')}</p>}
+        {removed.length > 0 && <p>Removed · {removed.join(', ')}</p>}
+      </li>,
+    ];
+  });
+  return rows.length ? (
+    <details open={rows.length <= 4}>
+      <summary>Permission changes ({rows.length})</summary>
+      <ul className="text-sm">{rows}</ul>
+    </details>
+  ) : null;
+}
 export function AccessPreview({
   inventory,
   grants,
@@ -105,7 +204,7 @@ export function AccessPreview({
   inventory: Module[];
   grants?: AccessGrants;
   role?: string;
-  sourceFor?: (key: string, action?: AccessAction) => string;
+  sourceFor?: (key: string, action?: AccessAction | 'export') => string;
 }) {
   const sidebar = studioNavigation(role, grants);
   if (role !== 'custom') {
@@ -169,72 +268,77 @@ export function AccessPreview({
     ({ key }) => !grants?.[key] || grants[key].scope === 'none',
   );
   return (
-    <div className="grid items-start gap-3 lg:grid-cols-[2fr_1fr]">
-      <section
-        className="iam-preview-card iam-preview-scroll stack"
-        aria-label="Module access"
-        tabIndex={0}
-      >
-        <h3>Effective module access</h3>
-        {allowed.map((module) => {
-          const grant = grants![module.key];
-          const actions =
-            module.actions
-              ?.filter(
-                (action) =>
-                  grant[action.key] === true &&
-                  !externalRequirement(module, action, grants ?? {}),
-              )
-              .map(({ label, key }) =>
-                sourceFor
-                  ? label + ' (' + sourceFor(module.key, key) + ')'
-                  : label,
+    <div className="iam-summary">
+      <section aria-label="Module access">
+        <details>
+          <summary>
+            Accessible modules <b>{allowed.length}</b>
+          </summary>
+          {allowed.map((m) => {
+            const grant = grants![m.key],
+              actions = enabled(m, grants!);
+            const blocked =
+              m.actions?.filter(
+                (a) => grant[a.key] && externalRequirement(m, a, grants!),
               ) ?? [];
-          const summary = [
-            hasNativeAccess(grants, nativeModulePath(module.key))
-              ? 'View in Studio'
-              : 'View authorized summaries',
-            ...actions,
-            ...(grant.export && exportLabel(module)
-              ? [exportLabel(module)]
-              : []),
-          ];
-          const unavailable =
-            module.actions?.filter(
-              (action) =>
-                grant[action.key] &&
-                externalRequirement(module, action, grants ?? {}),
-            ) ?? [];
-          return (
-            <div key={module.key} className="border-b border-line pb-2">
-              <strong>{module.label}</strong>
-              <p className="text-sm text-muted">
-                {scopeLabels[grant.scope]}
-                {sourceFor && ' · ' + sourceFor(module.key)}
-              </p>
-              <p className="text-sm">{summary.join(' · ')}</p>
-              {unavailable.map((action) => (
-                <p key={action.key} className="text-sm text-muted">
-                  {action.label} ·{' '}
-                  {externalRequirement(module, action, grants ?? {})}
+            return (
+              <details key={m.key} className="iam-sub">
+                <summary>
+                  {m.label} · {scopeLabels[grant.scope]}{' '}
+                  <span className="text-muted">
+                    ·{' '}
+                    {actions.length
+                      ? actions.length +
+                        (actions.length === 1 ? ' action' : ' actions')
+                      : 'View only'}
+                  </span>
+                </summary>
+                <p>
+                  {hasNativeAccess(grants, nativeModulePath(m.key))
+                    ? 'View in Studio'
+                    : 'View summaries'}{' '}
+                  {sourceFor && '· ' + sourceFor(m.key)}
                 </p>
-              ))}
-            </div>
-          );
-        })}
-        <p className="text-sm">
-          <strong>Personal Settings</strong> · Own account profile, appearance
-          and password
-        </p>
-        <p className="text-sm text-muted">
-          <strong>No access</strong> ·{' '}
-          {[
-            ...denied.map(({ label }) => label),
-            'Team & Access',
-            'Backup & Recovery',
-            'Owner security and business settings',
-          ].join(', ')}
-        </p>
+                <ul>
+                  {actions.map((a) => (
+                    <li key={a.key} title={a.label}>
+                      {actionLabel(a.label)}{' '}
+                      <span className="text-muted">
+                        {sourceFor && '· ' + sourceFor(m.key, a.key)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {blocked.map((a) => (
+                  <p key={a.key}>
+                    {actionLabel(a.label)} ·{' '}
+                    {externalRequirement(m, a, grants!)}
+                  </p>
+                ))}
+              </details>
+            );
+          })}
+          <p className="py-2 text-muted">
+            Personal settings are always available.
+          </p>
+        </details>
+        <details>
+          <summary>
+            Restricted modules <b>{denied.length + 3}</b>
+          </summary>
+          <div className="flex flex-wrap gap-1 py-2">
+            {[
+              ...denied.map((m) => m.label),
+              'Team & Access',
+              'Backup & Recovery',
+              'Owner security and business settings',
+            ].map((name) => (
+              <span className="iam-tag" key={name}>
+                {name}
+              </span>
+            ))}
+          </div>
+        </details>
       </section>
       <SidebarPreview sidebar={sidebar} />
     </div>
@@ -247,27 +351,32 @@ function SidebarPreview({
   sidebar: ReturnType<typeof studioNavigation>;
 }) {
   return (
-    <section
-      className="iam-preview-card stack"
-      aria-label="Sidebar preview"
-      tabIndex={0}
-    >
-      <h3>Studio sidebar preview</h3>
-      {sidebar.map(({ label, links }) => (
-        <div key={label}>
-          <h4 className="eyebrow">{label}</h4>
-          <ul className="mt-1 grid gap-1 text-sm">
-            {links.map(([title, path]) => (
-              <li key={path}>{title}</li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <section aria-label="Sidebar preview" className="iam-summary">
+      <details>
+        <summary>Studio sidebar preview</summary>
+        {sidebar.map(({ label, links }) => (
+          <div key={label} className="py-2">
+            <h4 className="eyebrow">{label}</h4>
+            <ul className="mt-1 flex flex-wrap gap-1">
+              {links.map(([title, path]) => (
+                <li className="iam-tag" key={path}>
+                  {title}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </details>
     </section>
   );
 }
 
 export function PermissionMatrix({
+  embedded = false,
+  direct = embedded,
+  defaults = {},
+  customized,
+  restore,
   inventory,
   grants,
   change,
@@ -276,6 +385,11 @@ export function PermissionMatrix({
   inventory: Module[];
   grants: AccessGrants;
   change: (grants: AccessGrants) => void;
+  embedded?: boolean;
+  direct?: boolean;
+  defaults?: AccessGrants;
+  customized?: string[];
+  restore?: (key: string) => void;
   reset: () => void;
 }) {
   const [query, setQuery] = useState('');
@@ -285,24 +399,41 @@ export function PermissionMatrix({
     ({ key }) => grants[key] && grants[key].scope !== 'none',
   );
   const count = selected.reduce(
-    (total, { key }) =>
-      total +
-      1 +
-      Number(grants[key].export) +
-      accessActions.filter((action) => grants[key][action]).length,
+    (total, m) => total + 1 + enabled(m, grants).length,
     0,
   );
-  const matches = inventory.filter(
-    ({ key, label, detail, actions }) =>
-      [label, detail, ...(actions ?? []).map((action) => action.label)]
+  function changed(key: string) {
+    if (customized) return customized.includes(key);
+    const a = grants[key] ?? emptyGrant,
+      b = defaults[key] ?? emptyGrant;
+    return (
+      a.scope !== b.scope ||
+      !!a.export !== !!b.export ||
+      accessActions.some((k) => !!a[k] !== !!b[k])
+    );
+  }
+  const matches = inventory.filter((m) => {
+    const active = !!grants[m.key] && grants[m.key].scope !== 'none';
+    return (
+      [
+        m.label,
+        m.detail,
+        ...(m.actions ?? []).flatMap((a) => [a.label, actionLabel(a.label)]),
+      ]
         .join(' ')
         .toLowerCase()
         .includes(query.trim().toLowerCase()) &&
       (filter === 'all' ||
-        (filter === 'selected'
-          ? selected.some((module) => module.key === key)
-          : moduleGroups[3].includes(key))),
-  );
+        (filter === 'selected' && active) ||
+        (filter === 'none' && !active) ||
+        (filter === 'custom' && changed(m.key)) ||
+        (filter === 'financial' && finance.includes(m.key)) ||
+        (filter === 'sensitive' &&
+          active &&
+          (finance.includes(m.key) ||
+            enabled(m, grants).some((a) => sensitiveAction(a.key)))))
+    );
+  });
   const known = moduleGroups.flatMap(([, ...keys]) => keys);
   const groups = [
     ...moduleGroups,
@@ -320,139 +451,162 @@ export function PermissionMatrix({
           <strong>
             {selected.length} / {inventory.length}
           </strong>{' '}
-          configurable modules
+          modules enabled
         </span>
         <span>
           {count} {count === 1 ? 'permission' : 'permissions'} selected
         </span>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          aria-pressed={!preview}
-          onClick={() => setPreview(false)}
-        >
-          Configure permissions
-        </Button>
-        <Button
-          type="button"
-          aria-pressed={preview}
-          onClick={() => setPreview(true)}
-        >
-          Preview access
-        </Button>
-        {!preview && (
+        {!embedded && (
           <>
+            {' '}
             <Button
               type="button"
-              onClick={() => {
-                const selectedScopes: AccessGrants = Object.fromEntries(
-                  inventory.map((module) => [
-                    module.key,
-                    {
-                      scope:
-                        grants[module.key]?.scope &&
-                        grants[module.key].scope !== 'none'
-                          ? grants[module.key].scope
-                          : module.scopes[0],
-                      export: !!exportLabel(module),
-                    },
-                  ]),
-                );
-                change(
-                  Object.fromEntries(
-                    inventory.map((module) => {
-                      const { scope, export: canExport } =
-                        selectedScopes[module.key];
-                      return [
-                        module.key,
-                        {
-                          scope,
-                          export: canExport,
-                          ...selectedActions(module, scope, (key) => {
-                            const action = module.actions?.find(
-                              (item) => item.key === key,
-                            );
-                            return (
-                              key !== 'refund' &&
-                              !!action &&
-                              !externalRequirement(module, action, {
-                                ...selectedScopes,
-                                clients: {
-                                  ...selectedScopes.clients,
-                                  edit: selectedScopes.clients?.scope === 'all',
-                                },
-                              })
-                            );
-                          }),
-                        },
-                      ];
-                    }),
-                  ),
-                );
-              }}
+              aria-pressed={!preview}
+              onClick={() => setPreview(false)}
             >
-              Select all modules
+              Configure permissions
             </Button>
-            <Button type="button" onClick={() => change({})}>
-              Clear all
-            </Button>
-            <Button type="button" onClick={reset}>
-              Reset
+            <Button
+              type="button"
+              aria-pressed={preview}
+              onClick={() => setPreview(true)}
+            >
+              Preview access
             </Button>
           </>
+        )}{' '}
+        {!preview && (
+          <details className="iam-bulk">
+            <summary>Bulk actions</summary>
+            <div className="flex flex-wrap gap-2 py-2">
+              <Button
+                type="button"
+                onClick={() => {
+                  const selectedScopes: AccessGrants = Object.fromEntries(
+                    inventory.map((module) => [
+                      module.key,
+                      {
+                        scope:
+                          grants[module.key]?.scope &&
+                          grants[module.key].scope !== 'none'
+                            ? grants[module.key].scope
+                            : module.scopes[0],
+                        export: !!exportLabel(module),
+                      },
+                    ]),
+                  );
+                  change(
+                    Object.fromEntries(
+                      inventory.map((module) => {
+                        const { scope, export: canExport } =
+                          selectedScopes[module.key];
+                        return [
+                          module.key,
+                          {
+                            scope,
+                            export: canExport,
+                            ...selectedActions(module, scope, (key) => {
+                              const action = module.actions?.find(
+                                (item) => item.key === key,
+                              );
+                              return (
+                                key !== 'refund' &&
+                                !!action &&
+                                !externalRequirement(module, action, {
+                                  ...selectedScopes,
+                                  clients: {
+                                    ...selectedScopes.clients,
+                                    edit:
+                                      selectedScopes.clients?.scope === 'all',
+                                  },
+                                })
+                              );
+                            }),
+                          },
+                        ];
+                      }),
+                    ),
+                  );
+                }}
+              >
+                Select all modules
+              </Button>
+              <Button type="button" onClick={() => change({})}>
+                Clear all
+              </Button>
+              <Button type="button" onClick={reset}>
+                {embedded ? 'Reset to role defaults' : 'Reset'}
+              </Button>
+            </div>
+          </details>
         )}
       </div>
       {preview ? (
         <AccessPreview inventory={inventory} grants={grants} />
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Search permissions">
-              <Input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </Field>
-            <Field label="Filter permissions">
-              <select
-                className="input"
-                value={filter}
-                onChange={(event) => setFilter(event.target.value)}
-              >
-                <option value="all">All modules</option>
-                <option value="selected">Selected modules</option>
-                <option value="financial">Financial records</option>
-              </select>
-            </Field>
+          <div className="iam-permission-tools">
+            <Input
+              aria-label="Search permissions"
+              placeholder="Search modules or actions"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <Select
+              aria-label="Filter permissions"
+              value={filter}
+              onValueChange={setFilter}
+            >
+              <Option value="all">All modules</Option>
+              <Option value="selected">Enabled</Option>
+              <Option value="none">No access</Option>
+              <Option value="custom">Customized</Option>
+              <Option value="sensitive">Sensitive permissions</Option>
+              <Option value="financial">Financial records</Option>
+            </Select>
           </div>
           {!matches.length && <p role="status">No matching permissions.</p>}
-          {groups.map(([title, ...keys]) => {
-            const modules = matches.filter(({ key }) => keys.includes(key));
-            if (!modules.length) return null;
-            return (
-              <section
-                key={title}
-                className="iam-module-group grid gap-3"
-                aria-label={title}
-              >
-                <h3 className="eyebrow">{title}</h3>
-                <div className="grid items-start gap-3 lg:grid-cols-2">
-                  {modules.map((module) => (
-                    <ModuleFields
-                      key={module.key}
-                      module={module}
-                      grants={grants}
-                      grant={grants[module.key] ?? emptyGrant}
-                      change={(grant) =>
-                        change({ ...grants, [module.key]: grant })
-                      }
-                    />
-                  ))}
-                </div>
-              </section>
-            );
-          })}
+          <div className={direct ? 'iam-groups' : 'stack'}>
+            {groups.map(([title, ...keys]) => {
+              const modules = matches.filter(({ key }) => keys.includes(key));
+              if (!modules.length) return null;
+              return (
+                <section
+                  key={title}
+                  className="iam-module-group"
+                  aria-label={title}
+                >
+                  <h3 className="eyebrow">{title}</h3>
+                  <div className="iam-rows">
+                    {modules.map((module) => (
+                      <ModuleFields
+                        key={module.key}
+                        module={module}
+                        custom={changed(module.key)}
+                        individual={embedded}
+                        direct={direct}
+                        restore={() => {
+                          if (restore) return restore(module.key);
+                          const next = { ...grants };
+                          if (defaults[module.key])
+                            next[module.key] = defaults[module.key];
+                          else delete next[module.key];
+                          change(next);
+                        }}
+                        grants={grants}
+                        grant={grants[module.key] ?? emptyGrant}
+                        change={(grant) =>
+                          change({ ...grants, [module.key]: grant })
+                        }
+                      />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
           <p className="text-sm text-muted">
             Personal Settings are available to all members. Team &amp; Access,
             security settings and Backup &amp; Recovery require Owner access.
@@ -464,12 +618,20 @@ export function PermissionMatrix({
 }
 
 function ModuleFields({
+  direct,
+  custom,
+  individual,
+  restore,
   module,
   grant,
   grants,
   change,
 }: {
   module: Module;
+  custom: boolean;
+  individual: boolean;
+  direct: boolean;
+  restore: () => void;
   grant: AccessGrant;
   grants: AccessGrants;
   change: (grant: AccessGrant) => void;
@@ -477,112 +639,189 @@ function ModuleFields({
   const hintId = useId();
   const { scope } = grant;
   const label = exportLabel(module);
+  const [open, toggle] = useState(false);
+  const total = enabled(module, grants).length;
+  const reasons = new Map<string, string[]>();
+  const actions = module.actions?.map((action) => {
+    const prerequisite = module.actions?.find(
+      (a) =>
+        a.key ===
+        (personalWork(module, action.key, scope) ? 'details' : action.requires),
+    );
+    const reason = !allows(module, action, scope)
+      ? 'Available for ' +
+        (action.scopes ?? module.scopes).map((s) => scopeLabels[s]).join(' or ')
+      : prerequisite && !grant[prerequisite.key]
+        ? 'Requires ' + actionLabel(prerequisite.label)
+        : externalRequirement(module, action, grants);
+    if (reason)
+      reasons.set(reason, [
+        ...(reasons.get(reason) ?? []),
+        actionLabel(action.label),
+      ]);
+    return { action, reason };
+  });
+  const heading = (
+    <>
+      {' '}
+      <WorkspaceIcon
+        className="size-4 shrink-0"
+        name={iconForLabel(module.label) ?? 'shield'}
+      />
+      <span>
+        {module.label}
+        {(custom || individual) && (
+          <small className={custom ? 'text-selected-ink' : 'text-muted'}>
+            {custom ? 'Customized' : 'Inherited'}
+          </small>
+        )}
+      </span>
+      <span className="iam-count">
+        {scope === 'none'
+          ? '—'
+          : total
+            ? total + (total === 1 ? ' action' : ' actions')
+            : 'View only'}
+      </span>
+    </>
+  );
+  const canAct = (module.actions?.length ?? 0) > 0 || !!label;
   return (
-    <fieldset className="iam-preview-card grid gap-2">
-      <legend className="px-1 font-semibold">{module.label}</legend>
-      <p className="text-sm text-muted">{module.detail}</p>
-      <Field label={module.label + ' record scope'}>
-        <select
-          className="input"
-          value={scope}
-          onChange={(event) => {
-            const scope =
-              (['none', ...module.scopes] as AccessScope[]).find(
-                (value) => value === event.target.value,
-              ) ?? 'none';
-            change({
-              scope,
-              export: scope !== 'none' && grant.export,
-              ...selectedActions(module, scope, (key) => grant[key] === true),
-            });
-          }}
-        >
-          {(['none', ...module.scopes] as const).map((value) => (
-            <option key={value} value={value}>
-              {scopeLabels[value]}
-            </option>
-          ))}
-        </select>
-      </Field>
-      {((module.actions?.length ?? 0) > 0 || label) && (
-        <Button
-          type="button"
-          className="justify-self-start"
-          disabled={scope === 'none'}
-          onClick={() =>
-            change({
-              scope,
-              export: !!label,
-              ...selectedActions(module, scope, (key) => {
-                const action = module.actions?.find((item) => item.key === key);
-                return !!action && !externalRequirement(module, action, grants);
-              }),
-            })
-          }
-        >
-          Select all for this scope
-        </Button>
-      )}
-      {label && (
-        <label className="iam-action">
-          <Checkbox
-            disabled={scope === 'none'}
-            checked={grant.export}
-            onChange={(event) =>
-              change({ ...grant, export: event.target.checked })
-            }
-          />
-          <span>{label}</span>
-        </label>
-      )}
-      {module.actions?.map((action) => {
-        const prerequisite = module.actions?.find(
-          ({ key }) =>
-            key ===
-            (personalWork(module, action.key, scope)
-              ? 'details'
-              : action.requires),
-        );
-        const explanation =
-          scope === 'none'
-            ? 'Choose a record scope.'
-            : !allows(module, action, scope)
-              ? 'Available for ' +
-                (action.scopes ?? module.scopes)
-                  .map((value) => scopeLabels[value])
-                  .join(' or ') +
-                '.'
-              : prerequisite && !grant[prerequisite.key]
-                ? 'Requires ' + prerequisite.label + '.'
-                : externalRequirement(module, action, grants);
-        const descriptionId = hintId + '-' + action.key;
-        return (
-          <div key={action.key}>
-            <label className="iam-action">
-              <Checkbox
-                aria-describedby={explanation ? descriptionId : undefined}
-                checked={grant[action.key] === true}
-                disabled={!!explanation && !grant[action.key]}
-                onChange={(event) => {
-                  const checked = event.target.checked;
-                  change({
-                    ...grant,
-                    ...selectedActions(module, scope, (key) =>
-                      key === action.key ? checked : grant[key] === true,
-                    ),
-                  });
-                }}
-              />
-              <span>{action.label}</span>
-            </label>
-            {explanation && (
-              <p id={descriptionId} className="ml-6 text-xs text-muted">
-                {explanation}
+    <div
+      className="iam-row"
+      role="group"
+      aria-label={module.label + ' permissions'}
+    >
+      <div className="iam-line">
+        {direct ? (
+          <div className="iam-module-title">{heading}</div>
+        ) : (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => toggle(!open)}
+            aria-label={'Actions for ' + module.label}
+          >
+            {heading} <span aria-hidden>{open ? '▴' : '▾'}</span>
+          </button>
+        )}
+      </div>
+      <AccessScopeSelector
+        label={module.label + ' record scope'}
+        scopes={module.scopes}
+        value={scope}
+        onChange={(scope) =>
+          change({
+            scope,
+            export: scope !== 'none' && grant.export,
+            ...selectedActions(module, scope, (key) => grant[key] === true),
+          })
+        }
+      />
+      {(direct ? custom || (scope !== 'none' && canAct) : open) && (
+        <div className="iam-detail">
+          {custom && (
+            <Button
+              type="button"
+              aria-label={'Restore ' + module.label + ' defaults'}
+              className={direct ? 'iam-link' : 'btn'}
+              onClick={restore}
+            >
+              Restore defaults
+            </Button>
+          )}
+          {scope === 'none' ? (
+            direct ? null : (
+              <p className="text-muted">
+                Choose which records this person can see to enable actions.
               </p>
-            )}
-          </div>
-        );
-      })}
-    </fieldset>
+            )
+          ) : (
+            <>
+              {!direct && <p className="text-muted">{module.detail}</p>}
+              {canAct && (
+                <Button
+                  type="button"
+                  className={direct ? 'iam-link' : 'justify-self-start'}
+                  onClick={() =>
+                    change({
+                      scope,
+                      export: !!label,
+                      ...selectedActions(module, scope, (key) => {
+                        const action = module.actions?.find(
+                          (item) => item.key === key,
+                        );
+                        return (
+                          !!action &&
+                          !externalRequirement(module, action, grants)
+                        );
+                      }),
+                    })
+                  }
+                >
+                  {direct ? 'Select all actions' : 'Select all for this scope'}
+                </Button>
+              )}
+              <div className="iam-checks">
+                {label && (
+                  <label className="iam-action">
+                    <Checkbox
+                      checked={grant.export}
+                      onChange={(event) =>
+                        change({ ...grant, export: event.target.checked })
+                      }
+                    />
+                    <span>{label}</span>
+                  </label>
+                )}
+                {actions?.map(({ action, reason: explanation }) => {
+                  const descriptionId =
+                    hintId + '-' + [...reasons.keys()].indexOf(explanation);
+                  return (
+                    <div key={action.key}>
+                      <label className="iam-action">
+                        <Checkbox
+                          aria-describedby={
+                            explanation ? descriptionId : undefined
+                          }
+                          checked={grant[action.key] === true}
+                          disabled={!!explanation && !grant[action.key]}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            change({
+                              ...grant,
+                              ...selectedActions(module, scope, (key) =>
+                                key === action.key
+                                  ? checked
+                                  : grant[key] === true,
+                              ),
+                            });
+                          }}
+                        />
+                        <span title={action.label}>
+                          {actionLabel(action.label)}
+                          {direct && sensitiveAction(action.key) && (
+                            <small className="iam-sensitive">Sensitive</small>
+                          )}
+                        </span>
+                      </label>
+                    </div>
+                  );
+                })}
+              </div>
+              {[...reasons].map(([reason, labels], i) => (
+                <p
+                  key={reason}
+                  id={hintId + '-' + i}
+                  className="text-xs text-muted"
+                >
+                  {reason} · {labels.join(', ')}
+                </p>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

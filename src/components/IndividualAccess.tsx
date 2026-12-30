@@ -5,8 +5,12 @@ import {
   type AccessTemplate,
   scopeLabels,
 } from '../data/accessRoles';
-import { AccessPreview, PermissionMatrix } from './AccessPermissions';
-import { Checkbox, Button } from './controls/Fields';
+import {
+  AccessPreview,
+  PermissionMatrix,
+  actionLabel,
+  sensitiveAction,
+} from './AccessPermissions';
 
 export type Personal = {
   templates: string[];
@@ -25,19 +29,11 @@ export function initialPersonal(source: Source): Personal {
   };
 }
 
-export function IndividualAccess({
-  source,
-  directory,
-  value,
-  change,
-}: {
-  source: Source;
-  directory: AccessDirectory;
-  value?: Personal;
-  change: (next: Personal) => void;
-}) {
-  const saved = 'personal' in source ? source.personal : undefined;
-  const personal = value ?? initialPersonal(source);
+export function compose(
+  directory: AccessDirectory,
+  source: Source,
+  personal: Personal,
+) {
   const { templates, overrides } = personal;
   const base =
     'id' in source
@@ -79,6 +75,30 @@ export function IndividualAccess({
       inherited[key] = next;
     }
   const grants = { ...inherited, ...overrides };
+
+  return { base, roles, inherited, grants };
+}
+export function IndividualAccess({
+  source,
+  directory,
+  value,
+  change,
+  readOnly = false,
+}: {
+  readOnly?: boolean;
+  source: Source;
+  directory: AccessDirectory;
+  value?: Personal;
+  change: (next: Personal) => void;
+}) {
+  const saved = 'personal' in source ? source.personal : undefined;
+  const personal = value ?? initialPersonal(source);
+  const { overrides } = personal;
+  const { base, roles, inherited, grants } = compose(
+    directory,
+    source,
+    personal,
+  );
   const { inventory } = directory;
   const changes: string[] = [];
   const sensitive: string[] = [];
@@ -100,7 +120,7 @@ export function IndividualAccess({
             (g[a.key] ? 'Added · ' : 'Restricted · ') +
               m.label +
               ' · ' +
-              a.label,
+              actionLabel(a.label),
           );
       }
     }
@@ -117,109 +137,85 @@ export function IndividualAccess({
       sensitive.push(m.label + ' · ' + scopeLabels[g.scope]);
     if (g.export) sensitive.push(m.label + ' · Export');
     for (const a of m.actions ?? [])
-      if (
-        g[a.key] &&
-        ['refund', 'approve', 'cancel', 'pay', 'manage'].includes(a.key)
-      )
-        sensitive.push(m.label + ' · ' + a.label);
+      if (g[a.key] && sensitiveAction(a.key))
+        sensitive.push(m.label + ' · ' + actionLabel(a.label));
   }
   return (
-    <div className="stack min-w-0">
-      <fieldset className="iam-preview-card stack">
-        <legend className="font-semibold">Additional responsibilities</legend>
-        <p className="text-sm">
-          Assigned roles · {roles.map((r) => r.name).join(' + ')}
-        </p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {choices
-            .filter((t) => base || t.id !== templates[0])
-            .map((t) => (
-              <label key={t.id} className="iam-action">
-                <Checkbox
-                  checked={templates.includes(t.id)}
-                  onChange={(e) =>
-                    change({
-                      ...personal,
-                      templates: e.target.checked
-                        ? [...templates, t.id]
-                        : templates.filter((id) => id !== t.id),
-                    })
-                  }
-                />
-                {t.name}
-              </label>
-            ))}
-        </div>
-        <p className="text-sm text-muted">
-          Only this person changes. Starting and submitting work always requires
-          their own assignment. Another manager must review it. Members cannot
-          approve or pay their own compensation.
-        </p>
-      </fieldset>
-      <details className="iam-preview-card">
-        <summary className="cursor-pointer font-semibold">
-          Customize individual permissions
-        </summary>
-        <p className="my-2 text-sm">
-          {saved?.base && !saved.liveId
-            ? 'Earlier personal copy. Shared changes do not apply. Select the shared role again and review all restrictions before switching.'
-            : base
-              ? 'Shared role updates apply automatically. Individual restrictions take priority.'
-              : 'Responsibilities use built-in templates.'}{' '}
-          Reset restores role defaults for this person.
-        </p>
-        <PermissionMatrix
-          inventory={inventory}
-          grants={grants}
-          reset={() => change({ ...personal, overrides: {} })}
-          change={(next) => {
-            const edits = { ...overrides };
-            for (const { key } of inventory) {
-              if (next[key] === grants[key]) continue;
-              edits[key] = next[key] ?? { scope: 'none', export: false };
-            }
-            change({ ...personal, overrides: edits });
-          }}
-        />
-      </details>
-      <details open className="iam-preview-card">
-        <summary className="cursor-pointer font-semibold">
-          Review effective access
-        </summary>
-        <div className="stack mt-3 text-sm">
-          <p>
-            <strong>Individual additions & restrictions</strong> ·{' '}
-            {changes.join(' • ') || 'None'}
-          </p>
+    <div className="iam-summary">
+      {!readOnly && (
+        <details className="iam-advanced">
+          <summary>Customize individual permissions</summary>
+          {base && (
+            <p className="mb-2 text-sm text-muted">
+              {saved?.base && !saved.liveId
+                ? 'Personal copy · Shared updates are off.'
+                : 'Shared updates apply. Individual restrictions take priority.'}
+            </p>
+          )}
+          <PermissionMatrix
+            embedded
+            customized={Object.keys(overrides)}
+            restore={(key) => {
+              const edits = { ...overrides };
+              delete edits[key];
+              change({ ...personal, overrides: edits });
+            }}
+            inventory={inventory}
+            grants={grants}
+            reset={() => change({ ...personal, overrides: {} })}
+            change={(next) => {
+              const edits = { ...overrides };
+              for (const { key } of inventory) {
+                if (next[key] === grants[key]) continue;
+                edits[key] = next[key] ?? { scope: 'none', export: false };
+              }
+              change({ ...personal, overrides: edits });
+            }}
+          />
+        </details>
+      )}
+      <details open={!readOnly}>
+        <summary>Effective Permissions</summary>
+        <div className="iam-summary">
+          {Object.keys(overrides).length > 0 && (
+            <details>
+              <summary>
+                Individual changes <b>{Object.keys(overrides).length}</b>
+              </summary>
+              <ul>
+                {changes.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+              {!readOnly &&
+                inventory
+                  .filter((m) => overrides[m.key])
+                  .map((m) => (
+                    <button
+                      type="button"
+                      key={m.key}
+                      className="mr-3 min-h-9 underline"
+                      onClick={() => {
+                        const edits = { ...overrides };
+                        delete edits[m.key];
+                        change({ ...personal, overrides: edits });
+                      }}
+                    >
+                      Restore {m.label} defaults
+                    </button>
+                  ))}
+            </details>
+          )}
           <details>
-            <summary className="cursor-pointer font-semibold">
-              Sensitive permissions ({sensitive.length})
+            <summary>
+              Sensitive permissions <b>{sensitive.length}</b>
             </summary>
-            <ul className="grid gap-1 sm:grid-cols-2">
+            <ul className="grid gap-1 py-2 sm:grid-cols-2">
               {sensitive.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           </details>
-          {Object.keys(overrides).length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {inventory
-                .filter((m) => overrides[m.key])
-                .map((m) => (
-                  <Button
-                    key={m.key}
-                    type="button"
-                    onClick={() => {
-                      const edits = { ...overrides };
-                      delete edits[m.key];
-                      change({ ...personal, overrides: edits });
-                    }}
-                  >
-                    Restore {m.label} defaults
-                  </Button>
-                ))}
-            </div>
-          )}
           <AccessPreview
             grants={grants}
             inventory={inventory}

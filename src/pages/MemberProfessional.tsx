@@ -23,7 +23,6 @@ const key = (s: string) => clean(s).toLowerCase();
 const names = (o: Entry) => [o.label, o.profession || o.label].map(key);
 
 function Picker({
-  kind,
   options,
   selected,
   toggle,
@@ -31,7 +30,6 @@ function Picker({
   busy,
   disabled,
 }: {
-  kind: Entry['kind'];
   options: Entry[];
   selected: Entry[];
   toggle: (item: Entry) => void;
@@ -47,9 +45,9 @@ function Picker({
   const [index, highlight] = useState(0);
   const [error, fail] = useState('');
   const [manage, setManage] = useState(false);
-  const multi = kind === 'skill';
-  const label = multi ? 'Skills & Specializations' : 'Studio Role';
-  const action = 'Add Custom ' + (multi ? 'Skill' : 'Role');
+  const kind = 'skill';
+  const label = 'Skills & Specializations';
+  const action = 'Add Custom Skill';
   const match = (o: Entry) => names(o).some((n) => n.includes(key(query)));
   const results = options.filter((o) => !o.archived && match(o));
   const duplicate = options.find((o) => names(o).includes(key(query)));
@@ -62,14 +60,11 @@ function Picker({
     fail('');
     setManage(false);
   };
-  function choose(o: Entry, close: () => void) {
+  function choose(o: Entry) {
     if (busy) return;
     toggle(o);
-    if (!multi) close();
-    else {
-      search.current?.focus();
-      fail('');
-    }
+    search.current?.focus();
+    fail('');
   }
   async function submit(close: () => void) {
     if (busy) return;
@@ -105,9 +100,7 @@ function Picker({
         onOpen={reset}
         trigger={
           <>
-            <span className="truncate">
-              {multi ? 'Select skills' : selected[0]?.label || 'Select role'}
-            </span>
+            <span className="truncate">Select skills</span>
             <span aria-hidden>▾</span>
           </>
         }
@@ -140,7 +133,7 @@ function Picker({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
-                  if (!manage && active) choose(active, close);
+                  if (!manage && active) choose(active);
                 }
                 if (
                   !manage &&
@@ -160,15 +153,6 @@ function Picker({
                 }
               }}
             />
-            {!manage && !multi && selected.length > 0 && (
-              <button
-                type="button"
-                className="control-option text-muted"
-                onClick={() => choose({ kind: 'role', label: '' }, close)}
-              >
-                Clear studio role
-              </button>
-            )}
             {manage ? (
               <div className="max-h-[30dvh] overflow-y-auto">
                 {options
@@ -226,7 +210,7 @@ function Picker({
                   role="listbox"
                   aria-label={label}
                   id={id + '-list'}
-                  aria-multiselectable={multi}
+                  aria-multiselectable
                   className="grid max-h-[min(220px,30dvh)] gap-0.5 overflow-y-auto overscroll-contain"
                 >
                   {results.map((o, i) => (
@@ -240,7 +224,7 @@ function Picker({
                       data-highlighted={i === index}
                       className="control-option flex items-center justify-between gap-2"
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => choose(o, close)}
+                      onClick={() => choose(o)}
                     >
                       {o.label}
                       {chosen(o) && <span aria-hidden>✓</span>}
@@ -314,13 +298,6 @@ export default function MemberProfessional({
       selected.push(option);
   }
   function toggle(o: Entry) {
-    if (o.kind === 'role') {
-      change({
-        ...value,
-        studioRole: o.label,
-      });
-      return;
-    }
     // Leave old tags in their original arrays unless the user explicitly removes a chip.
     const keep = (s: string) => !names(o).includes(key(s));
     if (selected.some((s) => key(s.label) === key(o.label)))
@@ -353,18 +330,10 @@ export default function MemberProfessional({
   return (
     <div className="grid min-w-0 gap-2">
       <input type="hidden" value={JSON.stringify(value)} readOnly />
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <div>
         <Picker
           {...shared}
-          kind="role"
-          options={options.filter((o) => o.kind === 'role')}
-          selected={
-            value.studioRole ? [{ kind: 'role', label: value.studioRole }] : []
-          }
-        />
-        <Picker
-          {...shared}
-          kind="skill"
+
           options={skillOptions}
           selected={selected}
         />
@@ -403,9 +372,6 @@ export default function MemberProfessional({
           )}
         </div>
       )}
-      <p className="text-xs text-muted">
-        Studio role and skills do not grant account access.
-      </p>
     </div>
   );
 }
