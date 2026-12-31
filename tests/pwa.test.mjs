@@ -630,7 +630,8 @@ test(
           name: 'Settings categories',
         });
         await navigation.waitFor();
-        assert.equal(await navigation.getByRole('link').count(), 11);
+        assert.equal(await navigation.getByRole('link').count(), 12);
+        await navigation.getByText('Business Settings').waitFor();
         await navigation
           .getByRole('link', { name: 'Backup & Recovery' })
           .waitFor();

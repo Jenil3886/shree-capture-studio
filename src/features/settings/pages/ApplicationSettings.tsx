@@ -4,7 +4,9 @@ import { lazy, useSyncExternalStore } from 'react';
 import { version } from '../../../../package.json';
 import { Avatar } from '../../../app/layouts/ProfileMenu';
 import { useAccount, displayName } from '../../auth/account';
-import WorkspaceIcon, { type WorkspaceIconName } from '../../../components/ui/WorkspaceIcon';
+import WorkspaceIcon, {
+  type WorkspaceIconName,
+} from '../../../components/ui/WorkspaceIcon';
 import PersonalProfile from './PersonalProfile';
 import './settings.css';
 import { Appearance } from '../components/AppearanceSettings';
@@ -44,6 +46,12 @@ const personal: Item[] = [
 ];
 
 const business: Item[] = [
+  [
+    'business',
+    'Business Settings',
+    'studio',
+    'Manage the contact information shown on the public website.',
+  ],
   [
     'details',
     'Studio Details',
@@ -222,9 +230,10 @@ export default function ApplicationSettings() {
             {id === 'install' && <ApplicationPanel />}
             {owner && id === 'system-health' && <SystemHealth />}
             {owner && id === 'backups' && <Backups />}
-            {owner && ['details', 'documents', 'packages'].includes(id) && (
-              <BusinessSettings title={active[1]} category={id} />
-            )}
+            {owner &&
+              ['details', 'business', 'documents', 'packages'].includes(id) && (
+                <BusinessSettings title={active[1]} category={id} />
+              )}
             {owner && id === 'team' && (
               <div className="grid gap-1">
                 {[

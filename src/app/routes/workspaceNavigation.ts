@@ -33,7 +33,7 @@ export function operationsPath(path: string, search: string) {
       return 'billing?' + q;
     }
     case 'settings':
-      return ['details', 'documents', 'packages'].includes(id)
+      return ['details', 'business', 'documents', 'packages'].includes(id)
         ? 'operations/inventory'
         : '';
     default:

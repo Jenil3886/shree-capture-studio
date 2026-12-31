@@ -1,7 +1,13 @@
+import BusinessContactFields from './BusinessContactFields';
+import { validContact } from './businessContact';
 import { ContextIcon } from '../../../components/ui/ContextIcon';
 import SettingsFooter from './SettingsFooter';
 import { useRef, useState } from 'react';
-import { Input, Textarea, Button } from '../../../components/ui/controls/Fields';
+import {
+  Input,
+  Textarea,
+  Button,
+} from '../../../components/ui/controls/Fields';
 import { NumberInput } from '../../../components/ui/controls/NumberInput';
 import { numericDraftError } from '../../../utils/numericInput';
 import { uid, type Settings } from '../../../types/model';
@@ -51,20 +57,22 @@ export default function BusinessSettings({
         quotationValidityDays: data.settings.quotationValidityDays ?? undefined,
       });
   const valid =
-    category === 'packages'
-      ? !invalidPrice && draft.packages.every((p) => p.name.trim())
-      : category === 'details'
-        ? !!draft.name.trim()
-        : [
-            draft.estimatePrefix,
-            draft.orderPrefix,
-            draft.receiptPrefix,
-            draft.billPrefix,
-          ].every((v) => v?.trim()) &&
-          (settings.quotationValidityDays === undefined ||
-            (Number.isInteger(settings.quotationValidityDays) &&
-              settings.quotationValidityDays >= 1 &&
-              settings.quotationValidityDays <= 365));
+    category === 'business'
+      ? !!draft.businessContact && validContact(draft.businessContact)
+      : category === 'packages'
+        ? !invalidPrice && draft.packages.every((p) => p.name.trim())
+        : category === 'details'
+          ? !!draft.name.trim()
+          : [
+              draft.estimatePrefix,
+              draft.orderPrefix,
+              draft.receiptPrefix,
+              draft.billPrefix,
+            ].every((v) => v?.trim()) &&
+            (settings.quotationValidityDays === undefined ||
+              (Number.isInteger(settings.quotationValidityDays) &&
+                settings.quotationValidityDays >= 1 &&
+                settings.quotationValidityDays <= 365));
   function reset() {
     update({});
     setPackagePrices({});
@@ -97,6 +105,17 @@ export default function BusinessSettings({
       }}
     >
       <fieldset className="grid min-w-0 gap-4" disabled={saving || state.busy}>
+        {category === 'business' &&
+          (draft.businessContact ? (
+            <BusinessContactFields
+              contact={draft.businessContact}
+              change={(businessContact) => set({ businessContact })}
+            />
+          ) : (
+            <p role="status">
+              Business contact settings are unavailable. Reload to try again.
+            </p>
+          ))}
         {category === 'details' && (
           <div className="grid gap-4 md:grid-cols-2">
             {(

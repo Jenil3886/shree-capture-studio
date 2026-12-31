@@ -235,7 +235,15 @@ export type Expense = {
   date: string;
 };
 
+export type BusinessContact = {
+  calling: string;
+  whatsapp: string;
+  email: string;
+  template: string;
+  followUp: boolean;
+};
 export type Settings = {
+  businessContact?: BusinessContact;
   name: string;
   contacts: string;
   email: string;
