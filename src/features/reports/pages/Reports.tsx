@@ -1,3 +1,8 @@
+import {
+  LoadingCards,
+  LoadingRows,
+  SkeletonLine,
+} from '../../../components/ui/loading/LoadingSkeleton';
 import { studioRequest } from '../../../services/http/api';
 import { useAccount } from '../../auth/account';
 import { ContextIcon, PageTitle } from '../../../components/ui/ContextIcon';
@@ -28,22 +33,24 @@ const margin = (p: Project) =>
 const details = (p: Project) =>
   p.reasons.join(' · ') || (p.date ? 'Closed' : 'In progress');
 
-function Figures({ items }: { items: [string, number | null][] }) {
+function Figures({ items }: { items: [string, number | null | undefined][] }) {
   return (
     <div className="report-figures">
       {items.map(([k, v]) => (
         <div key={k}>
           <span>{k}</span>
-          <strong className={v !== null && v < 0 ? 'text-danger' : ''}>
-            {inr(v)}
+          <strong
+            className={typeof v === 'number' && v < 0 ? 'text-danger' : ''}
+          >
+            {v === undefined ? <SkeletonLine width="4rem" /> : inr(v)}
           </strong>
         </div>
       ))}
     </div>
   );
 }
-function Trend({ series }: { series: FinancialOverview['series'] }) {
-  const points = series.slice(-6);
+function Trend({ series }: { series?: FinancialOverview['series'] }) {
+  const points = series?.slice(-6) ?? [];
   const max = Math.max(
     1,
     ...points.flatMap((p) => [Math.abs(p.profit), p.revenue]),
@@ -53,7 +60,13 @@ function Trend({ series }: { series: FinancialOverview['series'] }) {
       <p>
         Revenue <span> / </span> Profit · latest active periods
       </p>
-      {!points.length && <small>No recorded activity in this period.</small>}
+      {!series ? (
+        <small>
+          <SkeletonLine width="12rem" />
+        </small>
+      ) : (
+        !points.length && <small>No recorded activity in this period.</small>
+      )}
       {points.map((p) => (
         <div key={p.period}>
           <span>{p.period}</span>
@@ -76,26 +89,29 @@ function Trend({ series }: { series: FinancialOverview['series'] }) {
     </div>
   );
 }
-function Overview({ s }: { s: FinancialOverview }) {
-  const t = s.totals;
+function Overview({ s }: { s?: FinancialOverview }) {
+  const t = s?.totals;
   return (
     <>
       <Figures
         items={[
-          ['Recognized revenue', t.revenue],
-          ['Net collections', t.collections],
-          ['Vendor + overhead', t.vendor + t.overhead],
-          ['Team costs', t.team],
-          [s.review ? 'Provisional profit' : 'Net profit', t.profit],
-          ['Cash flow', t.cash],
+          ['Recognized revenue', t?.revenue],
+          ['Net collections', t?.collections],
+          ['Vendor + overhead', t ? t.vendor + t.overhead : undefined],
+          ['Team costs', t?.team],
+          [s?.review ? 'Provisional profit' : 'Net profit', t?.profit],
+          ['Cash flow', t?.cash],
         ]}
       />
-      {s.review > 0 && (
-        <p className="text-warning text-sm">
-          {s.review} {s.review === 1 ? 'record needs' : 'records need'} review.
-          Missing prices or dates and unmatched costs may affect results.
-        </p>
-      )}
+      <div className="dashboard-finance-review">
+        {!!s?.review && (
+          <p className="text-warning text-sm">
+            {s.review} {s.review === 1 ? 'record needs' : 'records need'}{' '}
+            review. Missing prices or dates and unmatched costs may affect
+            results.
+          </p>
+        )}
+      </div>
     </>
   );
 }
@@ -190,7 +206,6 @@ export function DashboardFinance() {
   const { data: s, error } = useQuery<FinancialOverview>(
     'reports?view=overview',
   );
-  if (!s) return <p>{error || 'Loading financial overview…'}</p>;
   return (
     <Panel
       title="Studio finances · all dates"
@@ -200,14 +215,20 @@ export function DashboardFinance() {
         </Link>
       }
     >
+      {error && <p role="alert">{error}</p>}
+      {!s && !error && (
+        <span className="sr-only" role="status">
+          Loading financial overview…
+        </span>
+      )}
       <Overview s={s} />
       <div className="report-pair">
-        <Trend series={s.series} />
+        <Trend series={s?.series} />
         <Figures
           items={[
-            ['Client balances', s.balances.due],
-            ['Team payable', s.balances.team],
-            ['Vendor payable', s.balances.vendor],
+            ['Client balances', s?.balances.due],
+            ['Team payable', s?.balances.team],
+            ['Vendor payable', s?.balances.vendor],
           ]}
         />
       </div>
@@ -295,13 +316,62 @@ export function Reports({ legacy }: { legacy: () => void }) {
   const [exporting, setExporting] = useState(false);
   const canExport =
     session.role === 'owner' || session.access?.['profit-loss']?.export;
+  const toolbar = (
+    <div className="pl-toolbar">
+      <div className="pl-tabs" role="group" aria-label="Report scope">
+        {['Combined', 'Photography', 'Editing'].map((k) => (
+          <button
+            key={k}
+            aria-pressed={kind === k}
+            onClick={() => {
+              setKind(k);
+              select('');
+              setFilters({});
+            }}
+          >
+            {k === 'Combined' ? 'Overview' : k}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <DateRangePicker
+          value={range}
+          onValueChange={(r) => {
+            setRange(r);
+            select('');
+            setFilters({});
+          }}
+          presets={[['All dates', '', '']]}
+        />
+        <button
+          className="btn"
+          title="Refresh report"
+          aria-label="Refresh report"
+          onClick={reload}
+        >
+          <WorkspaceIcon name="refresh" className="size-4" />
+        </button>
+      </div>
+    </div>
+  );
   if (!response || !data || !s)
     return (
-      <div>
-        <p>{error || 'Loading financial report…'}</p>
-        <button className="btn" onClick={reload}>
-          Retry
-        </button>
+      <div className="stack report-view min-w-0">
+        <header className="page-heading">
+          <PageTitle icon="chart">Profit &amp; Loss</PageTitle>
+        </header>
+        {toolbar}
+        {error ? (
+          <p role="alert">{error}</p>
+        ) : (
+          <>
+            <LoadingCards label="Loading financial report…" count={4} />
+            <LoadingRows
+              label="Loading report rows…"
+              columns={['2fr', '1fr', '1fr', '1fr', '1fr']}
+            />
+          </>
+        )}
       </div>
     );
 
@@ -507,42 +577,7 @@ export function Reports({ legacy }: { legacy: () => void }) {
         </div>
       </header>
       {exportError && <p role="alert">{exportError}</p>}
-      <div className="pl-toolbar">
-        <div className="pl-tabs" role="group" aria-label="Report scope">
-          {['Combined', 'Photography', 'Editing'].map((k) => (
-            <button
-              key={k}
-              aria-pressed={kind === k}
-              onClick={() => {
-                setKind(k);
-                select('');
-                setFilters({});
-              }}
-            >
-              {k === 'Combined' ? 'Overview' : k}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <DateRangePicker
-            value={range}
-            onValueChange={(r) => {
-              setRange(r);
-              select('');
-              setFilters({});
-            }}
-            presets={[['All dates', '', '']]}
-          />
-          <button
-            className="btn"
-            title="Refresh report"
-            aria-label="Refresh report"
-            onClick={reload}
-          >
-            <WorkspaceIcon name="refresh" className="size-4" />
-          </button>
-        </div>
-      </div>
+      {toolbar}
       {loading && <p role="status">Updating report…</p>}
       <div className="pl-kpis" aria-busy={loading}>
         {kpis.map(([title, value, icon, caption, color]) => (

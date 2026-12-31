@@ -9,7 +9,6 @@
 @import '../features/packages/pages/package-editor-layout.css';
 @import '../features/estimates/pages/estimate-editor-layout.css';
 @import '../components/ui/specialized-tables.css';
-@import '../app/routes/route-loading.css';
 @import '../features/documents/pages/document-register.css';
 @import '../components/navigation/record-pagination.css';
 @import '../features/estimates/pages/structured-navigation.css';

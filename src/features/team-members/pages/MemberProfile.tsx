@@ -1,3 +1,4 @@
+import { LoadingProfile } from '../../../components/ui/loading/LoadingSkeleton';
 import { PageTitle } from '../../../components/ui/ContextIcon';
 import { useAccount } from '../../auth/account';
 import TeamPayments from '../../team-payments/pages/TeamPayments';
@@ -46,7 +47,12 @@ export function MemberProfile() {
       m?.revision !== undefined);
   const [tab, setTab] = useState('Overview');
   const [editing, edit] = useState(false);
-  if (!m || m.id !== id) return <State error={error} reload={reload} />;
+  if (!m || m.id !== id)
+    return error ? (
+      <State error={error} reload={reload} />
+    ) : (
+      <LoadingProfile label="Loading team member profile…" />
+    );
   const upcoming = tab === 'Upcoming Assignments';
   const rows = m.work.filter((w) =>
     upcoming

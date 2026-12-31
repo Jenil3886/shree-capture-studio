@@ -1,3 +1,12 @@
+import { sessionScope } from '../../auth/privateSession';
+import {
+  cachedClientPreview,
+  rememberClientPreview,
+  shareWorkspaceRead,
+  workspaceReadGeneration,
+} from '../../../services/http/workspaceReads';
+import { SkeletonLine } from '../../../components/ui/loading/LoadingSkeleton';
+import { LoadingRows } from '../../../components/ui/loading/LoadingSkeleton';
 import { useEffect, useRef, useState } from 'react';
 import {
   Link,
@@ -10,7 +19,11 @@ import { studioRequest, StudioRequestError } from '../../../services/http/api';
 import { money } from '../../../utils/currency';
 import { type Client } from '../../../types/model';
 import { SearchBox } from '../../../components/navigation/FilterBar';
-import { Button, Input, Textarea } from '../../../components/ui/controls/Fields';
+import {
+  Button,
+  Input,
+  Textarea,
+} from '../../../components/ui/controls/Fields';
 import {
   Dialog,
   DialogActions,
@@ -35,19 +48,31 @@ export function useClientRead<T>(
   path: string,
   verified: boolean,
   read: (path: string, signal: AbortSignal) => Promise<T>,
+  scope?: string,
 ) {
   const [attempt, retry] = useState(0);
-  const [response, set] = useState<{ key: string; data?: T; error?: string }>();
-  const key = path + '#' + attempt;
+  const [response, set] = useState<{
+    key: string;
+    data?: T;
+    error?: string;
+    generation?: number;
+  }>();
+  const key = JSON.stringify([scope, path, attempt]);
   useEffect(() => {
     if (!verified) return;
     const controller = new AbortController();
     const { signal } = controller;
     queueMicrotask(() => {
       if (signal.aborted) return;
-      read(path, signal)
+      const generation = workspaceReadGeneration();
+      (scope
+        ? shareWorkspaceRead(scope, path, signal, (shared) =>
+            read(path, shared),
+          )
+        : read(path, signal)
+      )
         .then((data) => {
-          if (!signal.aborted) set({ key, data });
+          if (!signal.aborted) set({ key, data, generation });
         })
         .catch((error) => {
           if (!signal.aborted)
@@ -61,13 +86,14 @@ export function useClientRead<T>(
         });
     });
     return () => controller.abort();
-  }, [key, path, verified, read]);
+  }, [key, path, verified, read, scope]);
   const reload = () => retry((i) => i + 1);
   const pending = response?.key !== key || !verified;
   const error = !pending && response?.error;
   return {
-    data: response?.data,
+    data: pending ? undefined : response?.data,
     pending,
+    generation: pending ? undefined : response?.generation,
     reload,
     status: error ? (
       <div role="alert">
@@ -94,12 +120,24 @@ export function Clients({ verified }: { verified: boolean }) {
   const q = params.get('q') || '',
     after = params.get('after') || '';
   const previous: string[] = state?.previous ?? [];
-  const { data, pending, status, reload } = useClientRead<Directory>(
+  // Assigned-client access can change with work reservations. Those accounts
+  // always wait for the server to confirm the current directory.
+  const scope =
+    session.role === 'owner' || session.role === 'manager'
+      ? sessionScope(session)
+      : undefined;
+  const path =
     'clients?' +
-      new URLSearchParams({ ...(q && { q }), ...(after && { after }) }),
-    verified,
-    readDirectory,
-  );
+    new URLSearchParams({ ...(q && { q }), ...(after && { after }) });
+  const { data, pending, status, reload, generation } =
+    useClientRead<Directory>(path, verified, readDirectory, scope);
+  useEffect(() => {
+    if (data && verified && scope && generation !== undefined)
+      rememberClientPreview(scope, path, generation, data);
+  }, [data, verified, scope, path, generation]);
+  const preview =
+    scope && verified && pending ? cachedClientPreview(scope, path) : undefined;
+  const rows = data?.items ?? preview?.items;
   const [add, setAdd] = useState(false),
     [busy, save] = useState(false),
     [error, fail] = useState('');
@@ -158,8 +196,19 @@ export function Clients({ verified }: { verified: boolean }) {
           maxLength={300}
           onChange={(value) => move(value, '', [], true)}
         />
-        {status}
-        {data && !pending && (
+        {pending && !preview ? (
+          <LoadingRows
+            label="Loading clients…"
+            columns={['2fr', '1fr', '1fr', '1fr']}
+          />
+        ) : pending ? (
+          <span className="sr-only" role="status">
+            Refreshing clients and current balances…
+          </span>
+        ) : (
+          status
+        )}
+        {rows && (
           <Rows
             head={[
               'Client & Contact',
@@ -169,27 +218,41 @@ export function Clients({ verified }: { verified: boolean }) {
             ]}
             filtered={!!q}
             emptyLabel="No clients yet."
-            rows={data.items.map((c) => [
-              <Link
-                className="font-semibold hover:underline"
-                to={'/clients/' + encodeURIComponent(c.id)}
-                state={{ search, previous }}
-              >
-                {c.name}
-                {(c.phone || c.address) && (
-                  <small className="quiet block">
-                    {[c.phone, c.address].filter(Boolean).join(' · ')}
-                  </small>
-                )}
-              </Link>,
-              ...(!scoped
-                ? [
-                    c.bookingCount,
-                    money(c.receivedPaise / 100),
-                    money(c.outstandingPaise / 100),
-                  ]
-                : []),
-            ])}
+            rows={rows.map((c, i) => {
+              const current = data?.items[i];
+              return [
+                <Link
+                  className="font-semibold hover:underline"
+                  to={'/clients/' + encodeURIComponent(c.id)}
+                  state={{ search, previous }}
+                >
+                  {c.name}
+                  {current && (current.phone || current.address) && (
+                    <small className="quiet block">
+                      {[current.phone, current.address]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  )}
+                </Link>,
+                ...(!scoped && current
+                  ? [
+                      current.bookingCount,
+                      money(current.receivedPaise / 100),
+                      money(current.outstandingPaise / 100),
+                    ]
+                  : !scoped
+                    ? ['bookings', 'payments', 'balance'].map((label) => (
+                        <span
+                          key={label}
+                          aria-label={'Loading current ' + label}
+                        >
+                          <SkeletonLine width="4rem" />
+                        </span>
+                      ))
+                    : []),
+              ];
+            })}
           />
         )}
         {(after || data?.next) && (

@@ -1,4 +1,8 @@
 import {
+  LoadingCards,
+  LoadingRows,
+} from '../../../components/ui/loading/LoadingSkeleton';
+import {
   BillingInvoices,
   DocumentLink,
   PaymentHistory,
@@ -129,11 +133,122 @@ export function Billing({
     ? [scoped.client]
     : (fetched?.clients ?? studio!.data.clients);
   const loading = scoped ? scoped.pending : waiting;
+  const listInvoices =
+    tab === 'Outstanding invoices' || tab === 'Partial payments';
+  const balances = tab === 'Project balances';
+  const toolbar = (
+    <>
+      {main && (
+        <Tabs
+          label="Payment views"
+          values={[
+            'All payments',
+            'Photography',
+            'Editing',
+            'Outstanding invoices',
+            'Partial payments',
+            'Unallocated advances',
+            'Project balances',
+          ]}
+          value={tab}
+          onChange={(s) => {
+            patch({ tab: s, mode: '' });
+          }}
+        />
+      )}
+      <FilterBar
+        label="Search payments"
+        placeholder="Client, project, reference"
+        values={{ q, who, key, mode, from: period.start, to: period.end }}
+        onChange={(patch) => {
+          if (scoped) {
+            const values: Record<string, string> = {
+              payments: '',
+              invoices: '',
+              events: '',
+              projects: '',
+            };
+            for (const [k, v] of Object.entries(patch))
+              if (k !== 'who') values[k === 'key' ? 'project' : k] = v;
+            scoped.patch(values);
+            return;
+          }
+          setParams(updateQuery(params, patch), { replace: true });
+        }}
+        fields={[
+          ...(main
+            ? [
+                {
+                  ...namedChoice('who', 'Client', clients),
+                  control: (value: string, change: (v: string) => void) => (
+                    <ClientPicker
+                      purpose={role === 'custom' ? 'payments' : undefined}
+                      value={value}
+                      label="Client"
+                      empty="All"
+                      onChange={(item) => change(item?.id || '')}
+                    />
+                  ),
+                },
+              ]
+            : []),
+          ...(!job
+            ? [
+                {
+                  key: 'key',
+                  label: 'Project',
+                  searchable: true,
+                  parent: 'who',
+                  control: main
+                    ? (
+                        v: string,
+                        change: (s: string) => void,
+                        draft: Record<string, string>,
+                      ) => (
+                        <FinanceOptions
+                          value={v}
+                          change={change}
+                          who={draft.who}
+                        />
+                      )
+                    : undefined,
+                  options: (l?.projects ?? [])
+                    .filter((x) => !clientId || x.client === clientId)
+                    .map((x) => ({
+                      value: x.id,
+                      label: x.name,
+                      parent: x.client,
+                    })),
+                },
+              ]
+            : []),
+          ...(!listInvoices && !balances
+            ? [choice('mode', 'Method', ['Cash', 'UPI', 'Bank Transfer'])]
+            : []),
+          ...(!balances ? range() : []),
+        ]}
+      />
+    </>
+  );
   if (error || !l)
     return (
-      <div role="status">
-        {error || 'Loading balances…'}{' '}
-        {error && <Button onClick={reload}>Retry</Button>}
+      <div className="stack min-w-0">
+        <h2 className="text-xl">
+          {main ? 'Payments & Outstanding' : 'Billing & Payments'}
+        </h2>
+        {!error && <LoadingCards label="Loading current balances…" count={6} />}
+        {toolbar}
+        {error ? (
+          <div role="alert">
+            {error} <Button onClick={reload}>Retry</Button>
+          </div>
+        ) : (
+          <LoadingRows
+            label="Loading payment history…"
+            columns={['1fr', '2fr', '1fr', '1fr', '1fr']}
+            pagination
+          />
+        )}
         {close && <Button onClick={close}>Close</Button>}
       </div>
     );
@@ -269,9 +384,6 @@ export function Billing({
         {label}
       </Button>
     ) : null;
-  const listInvoices =
-    tab === 'Outstanding invoices' || tab === 'Partial payments';
-  const balances = tab === 'Project balances';
   const filteredProjects = projects.filter((x) =>
     filter(
       [x.name, name(x.client), x.reference, x.number].filter(Boolean).join(' '),
@@ -476,96 +588,7 @@ export function Billing({
           )}
         </Panel>
       )}
-      {main && (
-        <Tabs
-          label="Payment views"
-          values={[
-            'All payments',
-            'Photography',
-            'Editing',
-            'Outstanding invoices',
-            'Partial payments',
-            'Unallocated advances',
-            'Project balances',
-          ]}
-          value={tab}
-          onChange={(s) => {
-            patch({ tab: s, mode: '' });
-          }}
-        />
-      )}
-      <FilterBar
-        label="Search payments"
-        placeholder="Client, project, reference"
-        values={{ q, who, key, mode, from: period.start, to: period.end }}
-        onChange={(patch) => {
-          if (scoped) {
-            const values: Record<string, string> = {
-              payments: '',
-              invoices: '',
-              events: '',
-              projects: '',
-            };
-            for (const [k, v] of Object.entries(patch))
-              if (k !== 'who') values[k === 'key' ? 'project' : k] = v;
-            scoped.patch(values);
-            return;
-          }
-          setParams(updateQuery(params, patch), { replace: true });
-        }}
-        fields={[
-          ...(main
-            ? [
-                {
-                  ...namedChoice('who', 'Client', clients),
-                  control: (value: string, change: (v: string) => void) => (
-                    <ClientPicker
-                      purpose={role === 'custom' ? 'payments' : undefined}
-                      value={value}
-                      label="Client"
-                      empty="All"
-                      onChange={(item) => change(item?.id || '')}
-                    />
-                  ),
-                },
-              ]
-            : []),
-          ...(!job
-            ? [
-                {
-                  key: 'key',
-                  label: 'Project',
-                  searchable: true,
-                  parent: 'who',
-                  control: main
-                    ? (
-                        v: string,
-                        change: (s: string) => void,
-                        draft: Record<string, string>,
-                      ) => (
-                        <FinanceOptions
-                          value={v}
-                          change={change}
-                          who={draft.who}
-                        />
-                      )
-                    : undefined,
-                  options: l.projects
-                    .filter((x) => !clientId || x.client === clientId)
-                    .map((x) => ({
-                      value: x.id,
-                      label: x.name,
-                      parent: x.client,
-                    })),
-                },
-              ]
-            : []),
-          ...(!listInvoices && !balances
-            ? [choice('mode', 'Method', ['Cash', 'UPI', 'Bank Transfer'])]
-            : []),
-          ...(!balances ? range() : []),
-        ]}
-      />
+      {toolbar}
       {(clientId || balances) && (
         <Panel title="Project balances">
           {projectRows}

@@ -1,3 +1,4 @@
+import { LoadingRows } from '../../../components/ui/loading/LoadingSkeleton';
 import { apiUrl } from '../../../services/http/request';
 import { useAccount } from '../../auth/account';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -66,7 +67,11 @@ export default function DocumentRegister() {
         {error ? (
           <p role="alert">{error}</p>
         ) : loading || !data ? (
-          <p role="status">Loading documents…</p>
+          <LoadingRows
+            label="Loading documents…"
+            columns={['1.4fr', '2fr', '1fr']}
+            pagination
+          />
         ) : (
           <>
             <Rows

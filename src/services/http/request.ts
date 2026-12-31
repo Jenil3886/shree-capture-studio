@@ -1,3 +1,4 @@
+import { clearWorkspaceReads } from './workspaceReads';
 import {
   connectionRetryDelays,
   isServiceStarting,
@@ -16,6 +17,7 @@ export const sessionCheckEvent = 'shree-session-check';
 export const sessionUnavailableEvent = 'shree-session-unavailable';
 
 export function announceSessionChange() {
+  clearWorkspaceReads();
   try {
     localStorage.setItem(sessionChangeKey, crypto.randomUUID());
   } catch {
@@ -84,9 +86,9 @@ export async function requestJson<T>(
       cache: anonymous ? options?.cache : 'no-store',
       signal,
     });
-    if (checkSession && response.status === 401)
+    if (checkSession && response.status === 401) {
       window.dispatchEvent(new Event(sessionCheckEvent));
-    else if (recheckOnFailure && [502, 503, 504].includes(response.status))
+    } else if (recheckOnFailure && [502, 503, 504].includes(response.status))
       window.dispatchEvent(new Event(sessionUnavailableEvent));
     if (response.status === 204) return undefined as T;
     const isJson = /^application\/(?:json|[\w.+-]+\+json)(?:\s*;|$)/i.test(

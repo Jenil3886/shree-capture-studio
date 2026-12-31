@@ -79,6 +79,10 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.report-view .studio-panel-header > .list-tools {
+  flex: 0 0 auto;
+  max-inline-size: 100%;
+}
 .report-view summary {
   cursor: pointer;
   color: rgb(var(--accent));
@@ -321,7 +325,6 @@
   }
 }
 
-
 .report-figures .report-figure-label {
   display: flex;
   min-width: 0;
@@ -336,4 +339,8 @@
 .report-figure-label .context-icon > svg {
   width: 14px;
   height: 14px;
+}
+
+.dashboard-finance-review {
+  min-block-size: 1.25rem;
 }

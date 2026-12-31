@@ -1,3 +1,5 @@
+import { useRouteQuery } from '../../../hooks/useRouteQuery';
+import { LoadingRows } from '../../../components/ui/loading/LoadingSkeleton';
 import { PageTitle } from '../../../components/ui/ContextIcon';
 import {
   FilterBar,
@@ -33,7 +35,7 @@ import { Pending } from '../components/AssignmentFeedback';
 export default function Assignments() {
   const [params, set] = useSearchParams(),
     nav = useNavigate();
-  const { data, role } = useStudio();
+  const { data, role, recordsPending } = useStudio();
   const scoped = role === 'custom';
   const { session } = useAccount();
   const projects = [
@@ -50,7 +52,7 @@ export default function Assignments() {
     error,
     loading,
     reload,
-  } = useQuery<{
+  } = useRouteQuery<{
     items: Assignment[];
     total: number;
     roles: string[];
@@ -92,7 +94,11 @@ export default function Assignments() {
           </p>
         </div>
         {(!scoped || session.access?.assignments?.plan) && (
-          <Button className="btn primary" onClick={() => show(true)}>
+          <Button
+            className="btn primary"
+            disabled={recordsPending}
+            onClick={() => show(true)}
+          >
             New assignment
           </Button>
         )}
@@ -104,7 +110,7 @@ export default function Assignments() {
           error={roster.error}
         />
       )}
-      {open && (
+      {open && !recordsPending && (
         <Plan
           mode="create"
           close={() => show(false)}
@@ -183,8 +189,14 @@ export default function Assignments() {
           <span>Schedule / venue</span>
           <span>Status</span>
         </div>
-        {loading || error || !list ? (
-          <Pending error={loading ? undefined : error} reload={reload} />
+        {error ? (
+          <Pending error={error} reload={reload} />
+        ) : loading || !list ? (
+          <LoadingRows
+            label="Loading assignments…"
+            columns={['2fr', '1fr', '1fr', '1fr', '1fr']}
+            pagination
+          />
         ) : !list.total ? (
           <p className="p-6 text-center text-muted">
             {filtered

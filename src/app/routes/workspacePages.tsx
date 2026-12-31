@@ -1,10 +1,11 @@
+import { Dashboard } from '../../features/workspace/pages/Workspace';
 import {
   Enquiries,
   Bookings,
   Estimates,
 } from '../../features/sales/pages/Directory';
 import { useEffect, useState } from 'react';
-import { RouteLoading } from './RouteFeedback';
+import { RouteLoading } from './RouteLoading';
 
 const estimates = () => import('../../features/estimates/pages/Estimates');
 
@@ -12,15 +13,13 @@ const editing = () => import('../../features/editing/pages/Editing');
 
 const calendar = () => import('../../features/calendar/pages/Calendar');
 
+const assignments = () =>
+  import('../../features/assignments/pages/Assignments');
+
 const teamPayments = () =>
   import('../../features/team-payments/pages/TeamPayments');
 
 const finance = () => import('../../features/finance/pages/Finance');
-
-const workspace = () => import('../../features/workspace/pages/Workspace');
-
-const assignments = () =>
-  import('../../features/assignments/pages/Assignments');
 
 const members = () => import('../../features/team-members/pages/TeamMembers');
 
@@ -114,10 +113,6 @@ const ProfitLoss = routePage(async () => ({
   default: (await finance()).ProfitLoss,
 }));
 
-const Dashboard = routePage(async () => ({
-  default: (await workspace()).Dashboard,
-}));
-
 export const ApplicationSettings = routePage(
   () => import('../../features/settings/pages/ApplicationSettings'),
 );
@@ -201,3 +196,11 @@ export const screens = [
   { path: '/documents', title: 'Document register', Page: DocumentRegister },
   { path: '/documents/:id', title: 'Document Preview', Page: Documents },
 ];
+
+export function warmWorkspaceRoute(path: string) {
+  const page = screens.find((screen) => screen.path === path)?.Page;
+  if (page && 'prepare' in page && typeof page.prepare === 'function')
+    void page.prepare().catch(() => {
+      // Navigation's route boundary handles a failed import.
+    });
+}

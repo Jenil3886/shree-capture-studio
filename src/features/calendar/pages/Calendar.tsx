@@ -1,3 +1,4 @@
+import { useRouteQuery } from '../../../hooks/useRouteQuery';
 import { useAccount } from '../../auth/account';
 import { ClientPicker } from '../../sales/sales';
 import WorkspaceIcon from '../../../components/ui/WorkspaceIcon';
@@ -5,7 +6,6 @@ import { productionContext } from '../../../app/layouts/studioContext';
 import { ContextIcon, PageTitle } from '../../../components/ui/ContextIcon';
 import { BookingOperations } from '../../bookings/pages/BookingOperations';
 import { Crew } from '../../assignments/components/AssignmentCrew';
-import { useQuery } from '../../../hooks/useQuery';
 import { businessDay } from '../../../utils/businessDay';
 import { crewText, current, type Schedule } from '../../workspace/work';
 import {
@@ -156,7 +156,7 @@ function CrewForm({ shoot, onClose }: { shoot: Shoot; onClose: () => void }) {
 }
 
 export function Calendar() {
-  const { data, run, role } = useStudio();
+  const { data, run, role, recordsPending } = useStudio();
   const scoped = role === 'custom';
   const { session } = useAccount();
   const canCreate =
@@ -192,14 +192,14 @@ export function Calendar() {
     set(next, { replace: true });
   }
   const selectDate = (date: string) => update({ date });
-  const schedule = useQuery<Schedule>(
+  const schedule = useRouteQuery<Schedule>(
     scoped ? '' : 'assignments/schedule?month=' + month,
   );
   const items = schedule.data?.items || [];
   const selected = data.settings.team.find((m) => m.id === member);
   const scheduled = allShoots(data);
   const standalone = new Set(data.shoots.map((e) => e.id));
-  const editing = useQuery<{
+  const editing = useRouteQuery<{
     deadlines: {
       job: string;
       id: string;
@@ -359,11 +359,18 @@ export function Calendar() {
             type="button"
             className="btn primary"
             onClick={() => setAdd(true)}
+            disabled={recordsPending}
           >
             Add Shoot
           </Button>
         )}
       </header>
+      {editing.error && (
+        <p role="alert">
+          {editing.error}{' '}
+          <Button onClick={editing.reload}>Retry editing deadlines</Button>
+        </p>
+      )}
       {schedule.error && (
         <p role="alert">
           {schedule.error} <Button onClick={schedule.reload}>Retry</Button>
@@ -405,9 +412,16 @@ export function Calendar() {
             ]}
           />
         </div>
-        <ShootMonth date={date} select={selectDate} entriesFor={entriesFor} />
+        <ShootMonth
+          date={date}
+          select={selectDate}
+          entriesFor={entriesFor}
+          pending={
+            recordsPending || (!scoped && (schedule.loading || editing.loading))
+          }
+        />
       </section>
-      {canCreate && add && (
+      {canCreate && add && !recordsPending && (
         <Dialog
           size="default"
           title="Add Shoot"

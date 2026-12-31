@@ -1,3 +1,4 @@
+import { LoadingCards } from '../../../components/ui/loading/LoadingSkeleton';
 import PackageTransfer from '../components/PackageTransfer';
 import { privateStorage } from '../../auth/privateSession';
 import { useAccount } from '../../auth/account';
@@ -230,7 +231,7 @@ export default function SamplePackages() {
           </Button>
         </Panel>
       ) : !library?.data || (key && !sharing && !detail?.data) ? (
-        <p role="status">Loading packages…</p>
+        <LoadingCards label="Loading photography packages…" count={6} />
       ) : editing && !library.data.categories.length ? (
         <Panel title="Add a category for your first package">
           {owner ? (

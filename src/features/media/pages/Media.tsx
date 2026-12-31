@@ -1,7 +1,13 @@
+import { LoadingCards } from '../../../components/ui/loading/LoadingSkeleton';
 import { portfolioReturn } from '../portfolioReturn';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Input } from '../../../components/ui/controls/Fields';
-import { Dialog, DialogActions, Field, Heading } from '../../../components/ui/ui';
+import {
+  Dialog,
+  DialogActions,
+  Field,
+  Heading,
+} from '../../../components/ui/ui';
 import { useAccount } from '../../auth/account';
 import { photoRequest } from '../../../services/http/api';
 import { portfolioUrl } from '../../auth/pages/SignIn';
@@ -369,9 +375,7 @@ export default function Media() {
           </Button>
         </div>
       ) : !photos ? (
-        <div className="studio-loading" role="status">
-          Loading website photos…
-        </div>
+        <LoadingCards label="Loading website photos…" count={6} />
       ) : !visible.length ? (
         <div className="empty-state" role="status">
           {photos.length
