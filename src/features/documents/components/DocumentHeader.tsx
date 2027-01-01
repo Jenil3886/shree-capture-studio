@@ -1,7 +1,9 @@
+import { apiUrl } from '../../../services/http/request';
 import { dateLabel } from '../../../utils/dates';
 
 export function DocumentHeader({
   studioName,
+  logo,
   title,
   number,
   date,
@@ -9,6 +11,7 @@ export function DocumentHeader({
   validUntil,
 }: {
   studioName: string;
+  logo?: string;
   title: string;
   number: string;
   date: string;
@@ -20,7 +23,11 @@ export function DocumentHeader({
       <div className="min-w-0">
         <img
           className="h-auto w-[42mm] max-w-full object-contain"
-          src="/brand/shree-capture-dark.png"
+          src={
+            logo?.startsWith('/api/branding/assets/')
+              ? apiUrl(logo.slice(4))
+              : (logo ?? '/brand/shree-capture-dark.png')
+          }
           alt={studioName}
         />
         <p className="eyebrow mt-0.5 text-[9px] leading-tight">
@@ -28,7 +35,7 @@ export function DocumentHeader({
         </p>
       </div>
       <div className="min-w-0 text-right">
-        <h1 className="font-display text-[23px] leading-tight uppercase">
+        <h1 className="font-display text-[23px] uppercase leading-tight">
           {title}
         </h1>
         <p className="mt-1 text-xs leading-snug">

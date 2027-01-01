@@ -18,7 +18,7 @@
   z-index: -1;
   top: 561.5px; /* Center of the first A4 sheet in the continuous preview. */
   left: 50%;
-  width: 55%;
+  width: var(--watermark-screen, 55%);
   height: auto;
   transform: translate(-50%, -50%);
   opacity: 0.06;
@@ -46,6 +46,9 @@
        page margins are symmetric, so the print area shares its center. */
     position: fixed;
     top: 50%;
-    width: 115.5mm; /* 55% of A4's 210mm width, including margins. */
+    width: var(
+      --watermark-print,
+      115.5mm
+    ); /* 55% of A4's 210mm width, including margins. */
   }
 }

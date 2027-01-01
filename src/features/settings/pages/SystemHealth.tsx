@@ -293,7 +293,7 @@ export default function SystemHealth() {
             {percent !== undefined && (
               <>
                 <div className="mt-3 flex flex-wrap justify-between gap-1">
-                  <span>Filesystem usage</span>
+                  <span>Volume containing the document archive</span>
                   <strong>
                     {size(documents.usedBytes)} of {size(documents.totalBytes)}{' '}
                     · {percent.toFixed(1)}%

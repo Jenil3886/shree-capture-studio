@@ -235,7 +235,73 @@ export type Expense = {
   date: string;
 };
 
+export type BusinessContact = {
+  calling: string;
+  whatsapp: string;
+  email: string;
+  template: string;
+  followUp: boolean;
+  alternateCalling?: string;
+  useCallingForWhatsApp?: boolean;
+  disclosure?: Partial<
+    Record<'calling' | 'email' | 'whatsapp' | 'alternateCalling', boolean>
+  >;
+  backup?: {
+    calling?: string;
+    email?: string;
+    approved: boolean;
+    expiresAt: string;
+  };
+};
+export type BusinessProfile = {
+  legalName?: string;
+  tagline?: string;
+  description?: string;
+  foundingYear?: number;
+  city?: string;
+  state?: string;
+  country?: string;
+  postalCode?: string;
+  serviceLocations?: string;
+  maps?: string;
+  instagram?: string;
+  facebook?: string;
+  youtube?: string;
+  branding?: Partial<
+    Record<
+      | 'logo'
+      | 'alternateLogo'
+      | 'favicon'
+      | 'icon'
+      | 'socialImage'
+      | 'documentLogo'
+      | 'watermark',
+      string
+    >
+  > & {
+    watermarkEnabled?: boolean;
+    watermarkOpacity?: number;
+    watermarkSize?: number;
+  };
+  disclosure?: Partial<
+    Record<
+      | 'address'
+      | 'maps'
+      | 'instagram'
+      | 'facebook'
+      | 'youtube'
+      | 'tagline'
+      | 'description'
+      | 'serviceLocations'
+      | 'foundingYear',
+      boolean
+    >
+  >;
+  useBusinessContactOnDocuments?: boolean;
+};
 export type Settings = {
+  businessProfile?: BusinessProfile;
+  businessContact?: BusinessContact;
   name: string;
   contacts: string;
   email: string;
@@ -285,6 +351,13 @@ export type DocumentRecord = {
   subtotal?: number;
   client: Client;
   studio: Settings;
+  brand?: {
+    logo?: string;
+    watermark?: string;
+    watermarkEnabled?: boolean;
+    watermarkOpacity?: number;
+    watermarkSize?: number;
+  };
   date: string;
   events: Shoot[];
   deliverables: string[];
@@ -384,6 +457,25 @@ export { money, toPaise } from '../utils/currency';
 
 export { today, dateLabel } from '../utils/dates';
 
-export { allShoots, hasEventTimes, eventBounds, overlap, nextDay, scheduleDateLabel, scheduleTimeLabel, scheduleLabel, compareSchedules } from '../features/calendar/eventSchedule';
+export {
+  allShoots,
+  hasEventTimes,
+  eventBounds,
+  overlap,
+  nextDay,
+  scheduleDateLabel,
+  scheduleTimeLabel,
+  scheduleLabel,
+  compareSchedules,
+} from '../features/calendar/eventSchedule';
 
-export { splits, paymentRows, quoteTotal, netReceived, expensesPaid, expensesFor, outstanding, onMilestone } from '../features/finance/workspaceMoney';
+export {
+  splits,
+  paymentRows,
+  quoteTotal,
+  netReceived,
+  expensesPaid,
+  expensesFor,
+  outstanding,
+  onMilestone,
+} from '../features/finance/workspaceMoney';

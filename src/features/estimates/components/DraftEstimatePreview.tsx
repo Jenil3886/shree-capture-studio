@@ -31,6 +31,15 @@ export function DraftEstimatePreview({
     crewLayout: 1,
     client,
     studio: data.settings,
+    brand: {
+      logo: data.settings.businessProfile?.branding?.documentLogo,
+      watermark: data.settings.businessProfile?.branding?.watermark,
+      watermarkEnabled:
+        data.settings.businessProfile?.branding?.watermarkEnabled,
+      watermarkOpacity:
+        data.settings.businessProfile?.branding?.watermarkOpacity,
+      watermarkSize: data.settings.businessProfile?.branding?.watermarkSize,
+    },
     date: version.date,
     events: version.events,
     deliverables: version.deliverables,

@@ -4,7 +4,9 @@ import { lazy, useSyncExternalStore } from 'react';
 import { version } from '../../../../package.json';
 import { Avatar } from '../../../app/layouts/ProfileMenu';
 import { useAccount, displayName } from '../../auth/account';
-import WorkspaceIcon, { type WorkspaceIconName } from '../../../components/ui/WorkspaceIcon';
+import WorkspaceIcon, {
+  type WorkspaceIconName,
+} from '../../../components/ui/WorkspaceIcon';
 import PersonalProfile from './PersonalProfile';
 import './settings.css';
 import { Appearance } from '../components/AppearanceSettings';
@@ -46,10 +48,17 @@ const personal: Item[] = [
 const business: Item[] = [
   [
     'details',
-    'Studio Details',
+    'Business Information',
     'studio',
-    'Contact information for your studio.',
+    'Manage your business identity and choose which details are public.',
   ],
+  [
+    'business',
+    'Contact & Social Links',
+    'studio',
+    'Manage the contact information shown on the public website.',
+  ],
+  ['branding', 'Branding', 'studio', 'Choose approved brand assets.'],
   [
     'documents',
     'Documents',
@@ -68,6 +77,9 @@ const business: Item[] = [
     'package',
     'Reuse pricing and deliverables in new estimates.',
   ],
+];
+
+const system: Item[] = [
   ['system-health', 'System Health', 'session', ''],
   ['backups', 'Backup & Recovery', 'history', ''],
   [
@@ -108,12 +120,12 @@ export default function ApplicationSettings() {
   const groups: [string, Item[]][] = [
     ['Personal', desktop ? [profile, ...personal] : personal],
   ];
-  if (owner) groups.push(['Studio', business]);
+  if (owner) groups.push(['Business', business], ['System', system]);
   groups.push(['Device', [install]]);
   const active = [
     profile,
     ...personal,
-    ...(owner ? business : []),
+    ...(owner ? [...business, ...system] : []),
     install,
   ].find((item) => item[0] === id);
   if (id && !active) return <Navigate replace to="/settings" />;
@@ -222,9 +234,16 @@ export default function ApplicationSettings() {
             {id === 'install' && <ApplicationPanel />}
             {owner && id === 'system-health' && <SystemHealth />}
             {owner && id === 'backups' && <Backups />}
-            {owner && ['details', 'documents', 'packages'].includes(id) && (
-              <BusinessSettings title={active[1]} category={id} />
-            )}
+            {owner &&
+              [
+                'details',
+                'business',
+                'branding',
+                'documents',
+                'packages',
+              ].includes(id) && (
+                <BusinessSettings title={active[1]} category={id} />
+              )}
             {owner && id === 'team' && (
               <div className="grid gap-1">
                 {[

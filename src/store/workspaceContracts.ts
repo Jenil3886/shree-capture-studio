@@ -1,4 +1,13 @@
-import type { Client, DeliverableSelection, Delivery, Payment, QuoteVersion, Settings, Shoot, StudioData } from '../types/model';
+import type {
+  Client,
+  DeliverableSelection,
+  Delivery,
+  Payment,
+  QuoteVersion,
+  Settings,
+  Shoot,
+  StudioData,
+} from '../types/model';
 
 type ClientInput = Omit<Client, 'id'>;
 
@@ -34,7 +43,12 @@ export type Command =
       advancePayments?: string[];
       advanceException?: string;
     }
-  | { type: 'quote.issue'; id: string; version: number; separateBookingConfirmation?: true }
+  | {
+      type: 'quote.issue';
+      id: string;
+      version: number;
+      separateBookingConfirmation?: true;
+    }
   | {
       type: 'booking.change';
       id: string;
@@ -77,10 +91,15 @@ export type Command =
 
 export type CommandResult = { id?: string; clientId?: string };
 
-export type WorkspaceRecords = { total?:number; revision: number; data: StudioData };
+export type WorkspaceRecords = {
+  total?: number;
+  capabilities?: { centralizedBusinessSettings?: boolean };
+  revision: number;
+  data: StudioData;
+};
 
 export type LegacyEstimateDraft = {
-  selectedClientId?:string;
+  selectedClientId?: string;
   client: Client;
   version: QuoteVersion;
   pricing: Record<'price' | 'extras' | 'discount', string>;

@@ -18,6 +18,13 @@ type Paper = {
   references?: string[];
   number: string;
   studio: { name: string; email: string; contacts: string; address: string };
+  brand?: {
+    logo?: string;
+    watermark?: string;
+    watermarkEnabled?: boolean;
+    watermarkOpacity?: number;
+    watermarkSize?: number;
+  };
   member: string;
   phone: string;
   date: string;
@@ -71,9 +78,16 @@ export function TeamDocument() {
         </p>
       </div>
       <DocumentViewport key={id}>
-        <DocumentPaper className="document-a4-paper mx-auto min-h-[1123px] w-[794px] bg-surface px-12 py-10 text-[13px] leading-relaxed text-ink shadow-md [overflow-wrap:anywhere]">
+        <DocumentPaper
+          watermark={d.brand?.watermark}
+          watermarkEnabled={d.brand?.watermarkEnabled}
+          watermarkOpacity={d.brand?.watermarkOpacity}
+          watermarkSize={d.brand?.watermarkSize}
+          className="document-a4-paper mx-auto min-h-[1123px] w-[794px] bg-surface px-12 py-10 text-[13px] leading-relaxed text-ink shadow-md [overflow-wrap:anywhere]"
+        >
           <DocumentHeader
             studioName={d.studio.name}
+            logo={d.brand?.logo}
             title={d.title}
             number={d.number}
             date={d.issuedOn ?? d.date}

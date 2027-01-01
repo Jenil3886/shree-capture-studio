@@ -1,7 +1,19 @@
+import BrandFields from './BrandFields';
+import {
+  BusinessIdentityFields,
+  ContactPolicyFields,
+  DocumentIdentityFields,
+} from './BusinessProfileFields';
+import BusinessContactFields from './BusinessContactFields';
+import { hasEditableContactShape, validContact } from './businessContact';
 import { ContextIcon } from '../../../components/ui/ContextIcon';
 import SettingsFooter from './SettingsFooter';
 import { useRef, useState } from 'react';
-import { Input, Textarea, Button } from '../../../components/ui/controls/Fields';
+import {
+  Input,
+  Textarea,
+  Button,
+} from '../../../components/ui/controls/Fields';
 import { NumberInput } from '../../../components/ui/controls/NumberInput';
 import { numericDraftError } from '../../../utils/numericInput';
 import { uid, type Settings } from '../../../types/model';
@@ -17,12 +29,27 @@ export default function BusinessSettings({
   category: string;
   title: string;
 }) {
-  const { data, run, saving } = useStudio();
+  const { data, run, saving, refresh, centralizedBusinessSettings } =
+    useStudio();
+  const [uploading, setUploading] = useState(false);
   const [patch, update] = useState<Partial<Settings>>({});
   const [packagePrices, setPackagePrices] = useState<Record<string, string>>(
     {},
   );
   const draft = { ...data.settings, ...patch };
+  const centralizedCategory = ['details', 'business', 'branding'].includes(
+    category,
+  );
+  const contact = hasEditableContactShape(draft.businessContact)
+    ? draft.businessContact
+    : undefined;
+  const unavailable = !centralizedCategory
+    ? undefined
+    : centralizedBusinessSettings !== true
+      ? 'Backend update required'
+      : !contact
+        ? 'Unable to load business contact information'
+        : undefined;
   // Compare effective values, ignoring cleared optional validity and removed package drafts.
   const settings = {
     ...draft,
@@ -51,20 +78,26 @@ export default function BusinessSettings({
         quotationValidityDays: data.settings.quotationValidityDays ?? undefined,
       });
   const valid =
-    category === 'packages'
-      ? !invalidPrice && draft.packages.every((p) => p.name.trim())
-      : category === 'details'
-        ? !!draft.name.trim()
-        : [
-            draft.estimatePrefix,
-            draft.orderPrefix,
-            draft.receiptPrefix,
-            draft.billPrefix,
-          ].every((v) => v?.trim()) &&
-          (settings.quotationValidityDays === undefined ||
-            (Number.isInteger(settings.quotationValidityDays) &&
-              settings.quotationValidityDays >= 1 &&
-              settings.quotationValidityDays <= 365));
+    !unavailable &&
+    (category === 'business'
+      ? hasEditableContactShape(draft.businessContact) &&
+        validContact(draft.businessContact)
+      : category === 'packages'
+        ? !invalidPrice && draft.packages.every((p) => p.name.trim())
+        : category === 'branding'
+          ? true
+          : category === 'details'
+            ? !!draft.name.trim()
+            : [
+                draft.estimatePrefix,
+                draft.orderPrefix,
+                draft.receiptPrefix,
+                draft.billPrefix,
+              ].every((v) => v?.trim()) &&
+              (settings.quotationValidityDays === undefined ||
+                (Number.isInteger(settings.quotationValidityDays) &&
+                  settings.quotationValidityDays >= 1 &&
+                  settings.quotationValidityDays <= 365)));
   function reset() {
     update({});
     setPackagePrices({});
@@ -72,6 +105,7 @@ export default function BusinessSettings({
   const formRef = useRef<HTMLFormElement>(null);
   const state = usePendingSettings({
     formRef,
+    preparing: uploading,
     dirty,
     valid,
     discard: reset,
@@ -86,6 +120,20 @@ export default function BusinessSettings({
     update((prev) => ({ ...prev, ...fields }));
     state.clear();
   }
+  if (unavailable)
+    return (
+      <section className="settings-notice stack" role="alert">
+        <strong>{unavailable}</strong>
+        <p>
+          {centralizedBusinessSettings
+            ? 'Studio could not open the saved contact information.'
+            : 'Start the current backend, then check again.'}
+        </p>
+        <Button type="button" className="btn self-start" onClick={refresh}>
+          Check again
+        </Button>
+      </section>
+    );
   return (
     <form
       id="settings"
@@ -96,27 +144,28 @@ export default function BusinessSettings({
         if (!saving) void state.save();
       }}
     >
-      <fieldset className="grid min-w-0 gap-4" disabled={saving || state.busy}>
+      <fieldset
+        className="grid min-w-0 gap-4"
+        disabled={saving || state.saving}
+      >
+        {category === 'business' && contact && (
+          <>
+            <BusinessContactFields
+              contact={contact}
+              change={(businessContact) => set({ businessContact })}
+            />
+            <ContactPolicyFields
+              contact={contact}
+              profile={draft.businessProfile ?? {}}
+              set={set}
+            />
+          </>
+        )}
         {category === 'details' && (
-          <div className="grid gap-4 md:grid-cols-2">
-            {(
-              [
-                ['name', 'Studio Name'],
-                ['contacts', 'Studio Contacts'],
-                ['email', 'Studio Email'],
-                ['address', 'Address'],
-              ] as const
-            ).map(([key, label]) => (
-              <Field key={key} label={label}>
-                <Input
-                  required={key === 'name'}
-                  type={key === 'email' ? 'email' : 'text'}
-                  value={draft[key] ?? ''}
-                  onChange={(e) => set({ [key]: e.target.value })}
-                />
-              </Field>
-            ))}
-          </div>
+          <BusinessIdentityFields draft={draft} set={set} />
+        )}
+        {category === 'branding' && (
+          <BrandFields draft={draft} set={set} onUploading={setUploading} />
         )}
         {category === 'documents' && (
           <>
@@ -140,6 +189,13 @@ export default function BusinessSettings({
                 </Field>
               ))}
             </div>
+            <DocumentIdentityFields
+              draft={draft}
+              set={set}
+              canUseBusinessDetails={
+                centralizedBusinessSettings === true && !!contact
+              }
+            />
             <Field label="Quotation validity (days, optional)">
               <NumberInput
                 min={1}

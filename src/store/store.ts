@@ -9,6 +9,7 @@ import {
 
 export const StudioContext = createContext<{
   total?: number;
+  centralizedBusinessSettings?: boolean;
   data: StudioData;
   recordsPending?: boolean;
   legacyEstimateDrafts: Map<string, LegacyEstimateDraft>;
