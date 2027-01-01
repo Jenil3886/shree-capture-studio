@@ -7,7 +7,7 @@ import MyShoots from '../../features/calendar/pages/MyShoots';
 import { useAccount, useAccountGuard } from '../../features/auth/account';
 import WorkspaceIcon from '../../components/ui/WorkspaceIcon';
 import { Button } from '../../components/ui/controls/Fields';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Navigate,
   Route,
@@ -42,6 +42,8 @@ import {
 } from './workspacePages';
 import { StudioRouteBoundary } from './RouteFeedback';
 import { RouteLoading } from './RouteLoading';
+
+const Website = lazy(() => import('../../features/website/pages/Website'));
 
 // Independent screens own their authorized reads. No shared workspace is needed.
 const independentContext = {
@@ -219,7 +221,9 @@ export function Workspace({
           setFailedRead({
             source,
             message:
-              'Could not load the workspace. Check the connection and try again.',
+              cause instanceof StudioRequestError && cause.status === 403
+                ? 'Permission denied. This account cannot open these settings or records.'
+                : 'Could not load the workspace. Check the connection and try again.',
           });
         })
         .finally(() => {
@@ -412,6 +416,10 @@ export function Workspace({
     <StudioContext.Provider
       value={{
         total: records?.total,
+        centralizedBusinessSettings:
+          records && 'capabilities' in records
+            ? records.capabilities?.centralizedBusinessSettings
+            : undefined,
         data: records?.data ?? independentContext.data,
         recordsPending,
         role,
@@ -491,6 +499,11 @@ export function Workspace({
               />
             }
           />
+          {(role === 'owner' ||
+            (role === 'custom' &&
+              hasNativeAccess(accountSession.access, route))) && (
+            <Route path="/website/*" element={<Website key={accountEmail} />} />
+          )}
           <Route path="/profile" element={<ApplicationSettings />} />
           <Route
             path="/settings/:category?"

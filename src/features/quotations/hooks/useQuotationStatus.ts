@@ -1,18 +1,27 @@
 import { useEffect, useState } from 'react';
 import { api } from '../quotationModels';
 
-export function useQuotationsEnabled() {
-  const [enabled, setEnabled] = useState(false);
+export function useQuotationsAvailability() {
+  const [status, setStatus] = useState<
+    'loading' | 'enabled' | 'disabled' | 'unavailable'
+  >('loading');
   useEffect(() => {
     const abort = new AbortController();
     void api<{ enabled: boolean }>('status', undefined, abort.signal)
       .then((result) => {
-        if (!abort.signal.aborted) setEnabled(result.enabled);
+        if (!abort.signal.aborted)
+          setStatus(result.enabled ? 'enabled' : 'disabled');
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!abort.signal.aborted) setStatus('unavailable');
+      });
     return () => abort.abort();
   }, []);
-  return enabled;
+  return status;
+}
+
+export function useQuotationsEnabled() {
+  return useQuotationsAvailability() === 'enabled';
 }
 
 export function useQuotationStates() {

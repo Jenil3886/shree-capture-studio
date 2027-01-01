@@ -32,6 +32,7 @@ export class ApiError extends Error {
     public readonly requestId?: string,
     public readonly retryAfter?: number,
     public readonly serviceNotReady = false,
+    public readonly details?: unknown,
   ) {
     super(message);
   }
@@ -67,11 +68,13 @@ export async function requestJson<T>(
     recheckOnFailure = checkSession,
     timeout = 8_000,
     anonymous = false,
+    includeErrorDetails = false,
   }: {
     checkSession?: boolean;
     recheckOnFailure?: boolean;
     timeout?: number;
     anonymous?: boolean;
+    includeErrorDetails?: boolean;
   } = {},
 ): Promise<T> {
   const deadline = AbortSignal.timeout(timeout);
@@ -115,6 +118,7 @@ export async function requestJson<T>(
         response.headers.get('X-Request-ID') ?? undefined,
         readRetryAfter(retry),
         isServiceStarting(response.status, retry, payload),
+        includeErrorDetails && response.status < 500 ? payload : undefined,
       );
     }
     if (payload == null) throw new ApiConnectionError('response');

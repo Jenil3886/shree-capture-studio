@@ -47,17 +47,18 @@ const personal: Item[] = [
 
 const business: Item[] = [
   [
+    'details',
+    'Business Information',
+    'studio',
+    'Manage your business identity and choose which details are public.',
+  ],
+  [
     'business',
-    'Business Settings',
+    'Contact & Social Links',
     'studio',
     'Manage the contact information shown on the public website.',
   ],
-  [
-    'details',
-    'Studio Details',
-    'studio',
-    'Contact information for your studio.',
-  ],
+  ['branding', 'Branding', 'studio', 'Choose approved brand assets.'],
   [
     'documents',
     'Documents',
@@ -76,6 +77,9 @@ const business: Item[] = [
     'package',
     'Reuse pricing and deliverables in new estimates.',
   ],
+];
+
+const system: Item[] = [
   ['system-health', 'System Health', 'session', ''],
   ['backups', 'Backup & Recovery', 'history', ''],
   [
@@ -116,12 +120,12 @@ export default function ApplicationSettings() {
   const groups: [string, Item[]][] = [
     ['Personal', desktop ? [profile, ...personal] : personal],
   ];
-  if (owner) groups.push(['Studio', business]);
+  if (owner) groups.push(['Business', business], ['System', system]);
   groups.push(['Device', [install]]);
   const active = [
     profile,
     ...personal,
-    ...(owner ? business : []),
+    ...(owner ? [...business, ...system] : []),
     install,
   ].find((item) => item[0] === id);
   if (id && !active) return <Navigate replace to="/settings" />;
@@ -231,7 +235,13 @@ export default function ApplicationSettings() {
             {owner && id === 'system-health' && <SystemHealth />}
             {owner && id === 'backups' && <Backups />}
             {owner &&
-              ['details', 'business', 'documents', 'packages'].includes(id) && (
+              [
+                'details',
+                'business',
+                'branding',
+                'documents',
+                'packages',
+              ].includes(id) && (
                 <BusinessSettings title={active[1]} category={id} />
               )}
             {owner && id === 'team' && (

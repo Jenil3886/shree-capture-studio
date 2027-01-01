@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { uid } from '../../../types/model';
 import { structuredRequest } from '../structuredEstimate';
 
-export function useStructuredEnabled() {
-  const [enabled, setEnabled] = useState(false);
+export function useStructuredAvailability() {
+  const [status, setStatus] = useState<
+    'loading' | 'enabled' | 'disabled' | 'unavailable'
+  >('loading');
   useEffect(() => {
     const abort = new AbortController();
     void structuredRequest<{ enabled: boolean }>(
@@ -12,11 +14,20 @@ export function useStructuredEnabled() {
       undefined,
       abort.signal,
     )
-      .then((status) => setEnabled(status.enabled))
-      .catch(() => {});
+      .then((result) => {
+        if (!abort.signal.aborted)
+          setStatus(result.enabled ? 'enabled' : 'disabled');
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setStatus('unavailable');
+      });
     return () => abort.abort();
   }, []);
-  return enabled;
+  return status;
+}
+
+export function useStructuredEnabled() {
+  return useStructuredAvailability() === 'enabled';
 }
 
 export function useRead<T>(path?: string, attempt = 0, fromPackage = false) {

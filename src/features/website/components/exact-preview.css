@@ -1,0 +1,22 @@
+.cms-exact-preview {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.cms-exact-preview:fullscreen {
+  padding: 1rem;
+  overflow: auto;
+  background: var(--surface, #f8f5ef);
+}
+.cms-exact-viewport {
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid var(--border, #c8bfb3);
+  border-radius: 0.5rem;
+}
+.cms-exact-viewport iframe {
+  display: block;
+  transform-origin: top left;
+  border: 0;
+  background: #f5f0e7;
+}

@@ -4,9 +4,9 @@ import {
 } from '../../quotations/pages/QuotationSetup';
 import { Equipment } from '../../bookings/pages/Equipment';
 import { QuotationConfiguration } from '../../quotations/components/QuotationConfiguration';
-import { useQuotationsEnabled } from '../../quotations/hooks/useQuotationStatus';
+import { useQuotationsAvailability } from '../../quotations/hooks/useQuotationStatus';
 import { EstimateCatalog } from '../../estimates/pages/EstimateCatalog';
-import { useStructuredEnabled } from '../../estimates/pages/StructuredEstimates';
+import { useStructuredAvailability } from '../../estimates/hooks/useStructuredEstimate';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
@@ -64,8 +64,10 @@ export default function SettingsTools({ category }: { category: string }) {
   const backLabel = returnTo?.startsWith('/estimates/packages')
     ? 'Return to package'
     : 'Return to estimate';
-  const quotations = useQuotationsEnabled();
-  const structured = useStructuredEnabled();
+  const quotationStatus = useQuotationsAvailability();
+  const structuredStatus = useStructuredAvailability();
+  const quotations = quotationStatus === 'enabled';
+  const structured = structuredStatus === 'enabled';
   return (
     <>
       {category === 'documents' && (
@@ -89,8 +91,23 @@ export default function SettingsTools({ category }: { category: string }) {
         (structured ? (
           <EstimateCatalog initial="proposal" />
         ) : (
-          <p>Structured estimates are disabled in this workspace.</p>
+          <p role="status">
+            {structuredStatus === 'loading'
+              ? 'Checking structured estimate availability…'
+              : structuredStatus === 'disabled'
+                ? 'Structured estimates are disabled in this workspace.'
+                : 'Studio could not check structured estimate availability.'}
+          </p>
         ))}
+      {category === 'quotations' &&
+        quotationStatus !== 'enabled' &&
+        quotationStatus !== 'loading' && (
+          <p role="status">
+            {quotationStatus === 'disabled'
+              ? 'Quotation rendering is disabled in this workspace.'
+              : 'Studio could not check quotation rendering availability.'}
+          </p>
+        )}
       {category === 'quotations' && quotations && (
         <Tool title="Quotation Policies" direct={tool === 'quotation-policies'}>
           {returnTo && tool === 'quotation-policies' && (

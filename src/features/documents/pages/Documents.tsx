@@ -33,9 +33,16 @@ function FinancialPaper({ d }: { d: DocumentRecord }) {
   const { data } = useStudio();
   const voided = data.finance?.some((e) => e.type === 'void' && e.doc === d.id);
   return (
-    <DocumentPaper className="document-a4-paper mx-auto min-h-[1123px] w-[794px] bg-surface px-12 py-10 text-[13px] leading-relaxed text-ink shadow-md [overflow-wrap:anywhere]">
+    <DocumentPaper
+      watermark={d.brand?.watermark}
+      watermarkEnabled={d.brand?.watermarkEnabled}
+      watermarkOpacity={d.brand?.watermarkOpacity}
+      watermarkSize={d.brand?.watermarkSize}
+      className="document-a4-paper mx-auto min-h-[1123px] w-[794px] bg-surface px-12 py-10 text-[13px] leading-relaxed text-ink shadow-md [overflow-wrap:anywhere]"
+    >
       <DocumentHeader
         studioName={d.studio.name}
+        logo={d.brand?.logo}
         title={`${voided ? 'VOID · ' : ''}${documentTitle(d)}`}
         number={d.number}
         date={d.issuedOn ?? d.date}
@@ -258,9 +265,16 @@ export function A4Document({ document: d }: { document: DocumentRecord }) {
   if (d.financial) return <FinancialPaper d={d} />;
   if (d.kind === 'Expense Voucher')
     return (
-      <DocumentPaper className="document-a4-paper mx-auto min-h-[1123px] w-[794px] bg-surface px-12 py-10 text-ink shadow-md">
+      <DocumentPaper
+        watermark={d.brand?.watermark}
+        watermarkEnabled={d.brand?.watermarkEnabled}
+        watermarkOpacity={d.brand?.watermarkOpacity}
+        watermarkSize={d.brand?.watermarkSize}
+        className="document-a4-paper mx-auto min-h-[1123px] w-[794px] bg-surface px-12 py-10 text-ink shadow-md"
+      >
         <DocumentHeader
           studioName={d.studio.name}
+          logo={d.brand?.logo}
           title={d.kind}
           number={d.number}
           date={d.issuedOn ?? d.date}
@@ -332,11 +346,16 @@ export function A4Document({ document: d }: { document: DocumentRecord }) {
   );
   return (
     <DocumentPaper
+      watermark={d.brand?.watermark}
+      watermarkEnabled={d.brand?.watermarkEnabled}
+      watermarkOpacity={d.brand?.watermarkOpacity}
+      watermarkSize={d.brand?.watermarkSize}
       paperRef={paperRef}
       className={`document-a4-paper document-a4-flex mx-auto flex min-h-[1123px] w-[794px] flex-col bg-surface px-[52px] pb-12 pt-8 text-[13px] text-ink shadow-md${longDocument ? 'document-a4-multipage' : ''}${newQuotation ? 'quotation-client-layout' : ''}${orderForm && d.issuedOn ? 'numbered-booking-order' : ''}`}
     >
       <DocumentHeader
         studioName={d.studio.name}
+        logo={d.brand?.logo}
         title={`${voided ? 'VOID · ' : ''}${documentTitle(d)}`}
         number={d.number}
         date={d.issuedOn ?? d.date}

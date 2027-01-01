@@ -602,12 +602,20 @@ test(
           email: '',
           terms: 'Do not change',
           quotationValidityDays: null,
+          businessContact: {
+            calling: '919000000001',
+            whatsapp: '919000000002',
+            email: 'fixture@example.test',
+            followUp: true,
+            template: 'Hello',
+          },
         };
         let submitted;
         await target.route('**/workspace/operations/inventory', (route) =>
           route.fulfill({
             json: {
               ...records,
+              capabilities: { centralizedBusinessSettings: true },
               data: { ...records.data, settings: submitted ?? settings },
             },
           }),
@@ -630,22 +638,25 @@ test(
           name: 'Settings categories',
         });
         await navigation.waitFor();
-        assert.equal(await navigation.getByRole('link').count(), 12);
-        await navigation.getByText('Business Settings').waitFor();
+        assert.equal(await navigation.getByRole('link').count(), 13);
+        await navigation.getByText('Contact & Social Links').waitFor();
         await navigation
           .getByRole('link', { name: 'Backup & Recovery' })
           .waitFor();
         await navigation.getByRole('link', { name: 'System Health' }).waitFor();
         await navigation.getByText('Quotation Settings').waitFor();
-        await navigation.getByText('Studio Details').click();
+        await navigation.getByText('Business Information').click();
         await target.getByLabel('Address', { exact: true }).fill('New address');
-        assert.equal(await target.locator('textarea').count(), 0);
+        assert.equal(
+          await target.getByLabel('Default Estimate & Order Terms').count(),
+          0,
+        );
         await target
-          .getByRole('button', { name: 'Save Studio Details' })
+          .getByRole('button', { name: 'Save Business Information' })
           .click();
         await target
           .locator('.save-indicator')
-          .getByText('Studio Details saved.')
+          .getByText('Business Information saved.')
           .waitFor();
         assert.equal(submitted.address, 'New address');
         assert.equal(submitted.terms, settings.terms);

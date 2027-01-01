@@ -1,0 +1,1870 @@
+{
+  "version": 1,
+  "evidence": [
+    {
+      "path": "/",
+      "canonical": "https://shreecapture.onrender.com/",
+      "sha256": "3b6d8ec17134479f6f8ec807138a509913445264e04b7c7b28f310aed97d9ce6"
+    },
+    {
+      "path": "/work",
+      "canonical": "https://shreecapture.onrender.com/work",
+      "sha256": "1f24ca1760b8f1fb432f46f1eeb2587c2db8abf49ddadd86a1f43c472c745bc0"
+    },
+    {
+      "path": "/stories",
+      "canonical": "https://shreecapture.onrender.com/stories",
+      "sha256": "e8b75d78be1ff8c45b081a402abb37fe8e045883fc1dc56de027ca9a35cad891"
+    },
+    {
+      "path": "/about",
+      "canonical": "https://shreecapture.onrender.com/about",
+      "sha256": "9ab838b2afe39ad8c9d9444985feb0e9ac5932b0b995f00daa4bbbcf24774e68"
+    },
+    {
+      "path": "/enquiry",
+      "canonical": "https://shreecapture.onrender.com/enquiry",
+      "sha256": "027ba9b0c2ec3b0c5c0bb98184b985577cb7817fdcf7a1eb8eaeeff40c861bec"
+    },
+    {
+      "path": "/packages",
+      "canonical": "https://shreecapture.onrender.com/packages",
+      "sha256": "b3ba7a7bd4d61517b480dd81996c4aa8643680f736567af6d504d5d83549db5c"
+    },
+    {
+      "path": "/services/wedding-photography",
+      "canonical": "https://shreecapture.onrender.com/services/wedding-photography",
+      "sha256": "bb878a915e61d3bda63dd7da9f8e16f1a343b8fdffa3c836ef021b84d6687b73"
+    },
+    {
+      "path": "/services/portrait-photography",
+      "canonical": "https://shreecapture.onrender.com/services/portrait-photography",
+      "sha256": "ddf6fad62c79feb1b91c97b5617bbc351ef864e0b6c560409d811d70fc5183f9"
+    },
+    {
+      "path": "/story/outdoor-portraits",
+      "canonical": "https://shreecapture.onrender.com/story/outdoor-portraits",
+      "sha256": "f9c06c579df02fbe7a6ac9489e85b224a96daee6cc5646adae4792e36f8955de"
+    },
+    {
+      "path": "/story/evening-pheras-udaipur",
+      "canonical": "https://shreecapture.onrender.com/story/evening-pheras-udaipur",
+      "sha256": "cadc969462dee5b7e97c127fb05af86b451e02b40e9baa57f4a117f2f6961dd8"
+    },
+    {
+      "path": "/story/dawn-on-the-ghats",
+      "canonical": "https://shreecapture.onrender.com/story/dawn-on-the-ghats",
+      "sha256": "7c7dbbc97c060a37f3534823edad95fd6fe0d3d0381399b2660841fc496b6b45"
+    },
+    {
+      "path": "/story/sunlit-courtyard-haldi",
+      "canonical": "https://shreecapture.onrender.com/story/sunlit-courtyard-haldi",
+      "sha256": "84314e4f29c0edb389de4583df0d26ea89026cfe73462631799ba9aedcd21317"
+    },
+    {
+      "path": "/story/stone-courtyard-artisan",
+      "canonical": "https://shreecapture.onrender.com/story/stone-courtyard-artisan",
+      "sha256": "f666adf628501d2c06cf2079225acb7061046e99277fb6eb2bf8c313e19763c2"
+    },
+    {
+      "path": "/story/salt-flats-kutch",
+      "canonical": "https://shreecapture.onrender.com/story/salt-flats-kutch",
+      "sha256": "6ca0e57f3346fff91b3379a5e021673fb2aa1abc7f83daa047624cae030ffce9"
+    },
+    {
+      "path": "/story/before-the-baraat-surat",
+      "canonical": "https://shreecapture.onrender.com/story/before-the-baraat-surat",
+      "sha256": "9dfa257c4c2bb9399437f20ace6183c11aca54e00511563bbe0d84bb379e6f3e"
+    },
+    {
+      "path": "/story/quiet-monasteries-spiti",
+      "canonical": "https://shreecapture.onrender.com/story/quiet-monasteries-spiti",
+      "sha256": "7a36429abb766d847c7d070307632f826e940705384b3da67264b1700c3d6afb"
+    },
+    {
+      "path": "/story/afternoon-colonnade-portraits",
+      "canonical": "https://shreecapture.onrender.com/story/afternoon-colonnade-portraits",
+      "sha256": "fa46215095fd10110a772d4cfadf395e42bf5f74d5b9133716f09720065419d2"
+    }
+  ],
+  "records": [
+    {
+      "kind": "home",
+      "slug": "home",
+      "name": "Shree Capture",
+      "body": {
+        "title": "Shree Capture",
+        "heading": "Shree Capture",
+        "description": "Photography & cinematography · Surat, Gujarat",
+        "seo": {
+          "title": "Wedding Photography & Cinematography in Surat | Shree Capture",
+          "description": "Three brothers behind Shree Capture photograph weddings and portraits and create cinematic films in Surat, Gujarat. Explore our work and enquire about your date."
+        },
+        "sections": [
+          {
+            "key": "hero",
+            "order": 0,
+            "visible": true,
+            "type": "hero",
+            "heading": "Shree Capture",
+            "links": [],
+            "media": [
+              {
+                "source": "placement",
+                "id": "home:hero",
+                "alt": "Quiet candid moment between an Indian bride and her father before the wedding ceremony"
+              }
+            ]
+          },
+          {
+            "key": "editorial",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "heading": "Each day has its own feeling.",
+            "paragraphs": [
+              "Photography & cinematography · Surat, Gujarat",
+              "A quiet moment before the day begins",
+              "We’re three brothers behind Shree Capture, a photography and cinematography studio serving Surat, Gujarat. Since 2026, we’ve photographed weddings, portraits and journeys. The in-between moments often become the ones we return to.",
+              "Wedding · Udaipur, Rajasthan",
+              "Wedding · Surat, Gujarat",
+              "Travel · Varanasi, Uttar Pradesh",
+              "Small glimpses from the stories we’ve photographed."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 2,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let the day unfold. We’ll keep what matters.",
+              "Recently remembered",
+              "Evening Pheras in Udaipur",
+              "Sunlit Courtyard Haldi",
+              "Dawn on the Ghats",
+              "Our favorite moments",
+              "Tell us about the day you’re dreaming of."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 3,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work",
+                "label": "Enter the collection"
+              },
+              {
+                "to": "/work?category=wedding",
+                "label": "Wedding01"
+              },
+              {
+                "to": "/work?category=portrait",
+                "label": "Portrait02"
+              },
+              {
+                "to": "/work?category=travel",
+                "label": "Travel03"
+              },
+              {
+                "to": "/services/wedding-photography",
+                "label": "Wedding photography"
+              },
+              {
+                "to": "/services/portrait-photography",
+                "label": "Portrait photography"
+              },
+              {
+                "to": "/packages",
+                "label": "Packages"
+              },
+              {
+                "to": "/about",
+                "label": "A little about the studio"
+              },
+              {
+                "to": "/stories",
+                "label": "All stories"
+              },
+              {
+                "to": "/story/evening-pheras-udaipur",
+                "label": "Evening Pheras in Udaipur"
+              },
+              {
+                "to": "/story/sunlit-courtyard-haldi",
+                "label": "Sunlit Courtyard Haldi"
+              },
+              {
+                "to": "/story/dawn-on-the-ghats",
+                "label": "Dawn on the Ghats"
+              },
+              {
+                "to": "/enquiry",
+                "label": "Begin a conversation"
+              }
+            ]
+          },
+          {
+            "key": "collections",
+            "order": 4,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "home:collection:wedding",
+                "alt": "Wedding photography collection"
+              },
+              {
+                "source": "placement",
+                "id": "home:collection:portrait",
+                "alt": "Portrait photography collection"
+              },
+              {
+                "source": "placement",
+                "id": "home:collection:travel",
+                "alt": "Travel photography collection"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "portfolio",
+      "slug": "work",
+      "name": "Our Work",
+      "body": {
+        "title": "Our Work",
+        "heading": "Our Work",
+        "description": "Browse the photography portfolio by wedding, portrait or travel collection.",
+        "seo": {
+          "title": "Wedding & Portrait Photography Portfolio | Shree Capture",
+          "description": "Explore Shree Capture’s portfolio of Indian weddings, portraits and travel photography. Browse by collection and view the galleries."
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "Outdoor Portraits",
+            "paragraphs": [
+              "Browse the photography portfolio by wedding, portrait or travel collection.",
+              "A slow afternoon among old stone, soft light, and the small gestures that make a portrait feel like you.",
+              "An evening of family, marigold, and vows held close beneath the warm glow of the mandap.",
+              "The city waking along the river, seen from a quiet boat before the first light touches the stone.",
+              "A bright courtyard, marigold petals, and the kind of laughter that fills every corner.",
+              "A portrait shaped by afternoon shade, handmade craft, and an easy conversation.",
+              "Open sky and the quiet geometry of the salt desert as evening settles in.",
+              "A few quiet minutes beside the window before the music and the celebration begin.",
+              "Whitewashed walls and far mountains held in the clear stillness of a high valley morning.",
+              "A walk through a sunlit colonnade, with portraits made between conversation and movement."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Evening Pheras in Udaipur",
+              "Dawn on the Ghats",
+              "Sunlit Courtyard Haldi",
+              "The Stone Courtyard Artisan",
+              "Salt Flats at Dusk, Kutch",
+              "Before the Baraat, Surat",
+              "Quiet Monasteries of Spiti",
+              "Afternoon Colonnade Portraits"
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/story/outdoor-portraits",
+                "label": "View story"
+              },
+              {
+                "to": "/story/evening-pheras-udaipur",
+                "label": "View story"
+              },
+              {
+                "to": "/story/dawn-on-the-ghats",
+                "label": "View story"
+              },
+              {
+                "to": "/story/sunlit-courtyard-haldi",
+                "label": "View story"
+              },
+              {
+                "to": "/story/stone-courtyard-artisan",
+                "label": "View story"
+              },
+              {
+                "to": "/story/salt-flats-kutch",
+                "label": "View story"
+              },
+              {
+                "to": "/story/before-the-baraat-surat",
+                "label": "View story"
+              },
+              {
+                "to": "/story/quiet-monasteries-spiti",
+                "label": "View story"
+              },
+              {
+                "to": "/story/afternoon-colonnade-portraits",
+                "label": "View story"
+              },
+              {
+                "to": "/services/wedding-photography",
+                "label": "Wedding photography"
+              },
+              {
+                "to": "/services/portrait-photography",
+                "label": "Portrait photography"
+              },
+              {
+                "to": "/packages",
+                "label": "Packages"
+              }
+            ]
+          },
+          {
+            "key": "collections",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "home:collection:wedding",
+                "alt": "Wedding photography collection"
+              },
+              {
+                "source": "placement",
+                "id": "home:collection:portrait",
+                "alt": "Portrait photography collection"
+              },
+              {
+                "source": "placement",
+                "id": "home:collection:travel",
+                "alt": "Travel photography collection"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "page",
+      "slug": "stories",
+      "name": "Photo Stories",
+      "body": {
+        "title": "Photo Stories",
+        "heading": "Photo Stories",
+        "description": "Look closer at the light and framing in each story, with ideas for planning your own photographs.",
+        "seo": {
+          "title": "Wedding, Portrait & Travel Photo Stories | Shree Capture",
+          "description": "Read the stories behind Shree Capture’s photographs, from evening pheras in Udaipur to quiet portraits and journeys across India."
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "Outdoor Portraits",
+            "paragraphs": [
+              "Look closer at the light and framing in each story, with ideas for planning your own photographs.",
+              "Reading a portrait sequence",
+              "What the canopy frames",
+              "The view from the river",
+              "Making space for the haldi",
+              "A portrait in open shade",
+              "Where the sky begins",
+              "A pause before leaving",
+              "Seeing distance",
+              "A single frame in motion"
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Evening Pheras in Udaipur",
+              "Dawn on the Ghats",
+              "Sunlit Courtyard Haldi",
+              "The Stone Courtyard Artisan",
+              "Salt Flats at Dusk, Kutch",
+              "Before the Baraat, Surat",
+              "Quiet Monasteries of Spiti",
+              "Afternoon Colonnade Portraits"
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/story/outdoor-portraits",
+                "label": "Read story"
+              },
+              {
+                "to": "/story/evening-pheras-udaipur",
+                "label": "Read story"
+              },
+              {
+                "to": "/story/dawn-on-the-ghats",
+                "label": "Read story"
+              },
+              {
+                "to": "/story/sunlit-courtyard-haldi",
+                "label": "Read story"
+              },
+              {
+                "to": "/story/stone-courtyard-artisan",
+                "label": "Read story"
+              },
+              {
+                "to": "/story/salt-flats-kutch",
+                "label": "Read story"
+              },
+              {
+                "to": "/story/before-the-baraat-surat",
+                "label": "Read story"
+              },
+              {
+                "to": "/story/quiet-monasteries-spiti",
+                "label": "Read story"
+              },
+              {
+                "to": "/story/afternoon-colonnade-portraits",
+                "label": "Read story"
+              },
+              {
+                "to": "/services/wedding-photography",
+                "label": "Wedding photography"
+              },
+              {
+                "to": "/services/portrait-photography",
+                "label": "Portrait photography"
+              },
+              {
+                "to": "/packages",
+                "label": "Packages"
+              }
+            ]
+          },
+          {
+            "key": "collections",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "home:collection:wedding",
+                "alt": "Wedding photography collection"
+              },
+              {
+                "source": "placement",
+                "id": "home:collection:portrait",
+                "alt": "Portrait photography collection"
+              },
+              {
+                "source": "placement",
+                "id": "home:collection:travel",
+                "alt": "Travel photography collection"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "about",
+      "slug": "about",
+      "name": "Three brothers. One vision. Countless stories.",
+      "body": {
+        "title": "Three brothers. One vision. Countless stories.",
+        "heading": "Three brothers. One vision. Countless stories.",
+        "description": "We photograph weddings, portraits, and travel. Our approach is to make space for a day to unfold naturally, and to notice the gestures and connections that give each story its own character.",
+        "seo": {
+          "title": "About the Three Brothers Behind Our Surat Studio | Shree Capture",
+          "description": "Meet Shree Capture, a photography and cinematography studio founded by three brothers serving Surat, Gujarat. Discover how we approach family celebrations."
+        },
+        "sections": [
+          {
+            "key": "hero",
+            "order": 0,
+            "visible": true,
+            "type": "hero",
+            "heading": "Three brothers. One vision. Countless stories.",
+            "links": [],
+            "media": [
+              {
+                "source": "placement",
+                "id": "home:hero",
+                "alt": "Quiet candid moment between an Indian bride and her father before the wedding ceremony"
+              }
+            ]
+          },
+          {
+            "key": "editorial",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "heading": "People, places, and the moments in between.",
+            "paragraphs": [
+              "We photograph weddings, portraits, and travel. Our approach is to make space for a day to unfold naturally, and to notice the gestures and connections that give each story its own character.",
+              "Three brothers founded Shree Capture in 2026 to bring photography and cinematography together. We serve couples and families in Surat, Gujarat. Our wedding stories include celebrations in Surat and Udaipur, and our portrait galleries include sessions in Ahmedabad.",
+              "Tell us what you’re planning and we’ll be glad to hear about it."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 2,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Good stories begin with a conversation."
+            ],
+            "links": []
+          },
+          {
+            "key": "founders",
+            "order": 3,
+            "visible": true,
+            "type": "founders",
+            "people": [
+              {
+                "name": "Prince",
+                "role": "Cinematography and Editing"
+              },
+              {
+                "name": "Darshan",
+                "role": "Photography"
+              },
+              {
+                "name": "Jenil",
+                "role": "Management and Editing"
+              }
+            ]
+          },
+          {
+            "key": "links",
+            "order": 4,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work",
+                "label": "See the photographs"
+              },
+              {
+                "to": "/enquiry",
+                "label": "Send an enquiry"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "enquiry",
+      "slug": "enquiry",
+      "name": "Tell us what you’re planning.",
+      "body": {
+        "title": "Tell us what you’re planning.",
+        "heading": "Tell us what you’re planning.",
+        "description": "Planning a wedding, film or portrait session in Surat? Share your plans or contact us directly to check availability for another location.",
+        "seo": {
+          "title": "Contact Our Surat Photography Team | Shree Capture",
+          "description": "Call, WhatsApp or send Shree Capture an enquiry about a wedding, film, portrait session or event in Surat. Share your date and location to check availability."
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Planning a wedding, film or portrait session in Surat? Share your plans or contact us directly to check availability for another location."
+            ],
+            "links": []
+          },
+          {
+            "key": "direct-contact",
+            "order": 1,
+            "visible": true,
+            "type": "business-contact",
+            "heading": "Get in touch",
+            "description": "Prefer to speak with us directly?",
+            "channels": [
+              "call",
+              "email",
+              "instagram",
+              "enquiry"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "packages",
+      "slug": "packages",
+      "name": "Photography packages",
+      "body": {
+        "title": "Photography packages",
+        "heading": "Photography packages",
+        "description": "For a wedding in Surat, compare the hours and team for each function, then check which photographs, films and delivery dates are included. Share your dates and venues for a tailored quote.",
+        "seo": {
+          "title": "Wedding Photography Packages in Surat | Shree Capture",
+          "description": "Compare wedding coverage, teams and deliverables with Shree Capture. Request a custom photography quotation for your functions in Surat."
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "For a wedding in Surat, compare the hours and team for each function, then check which photographs, films and delivery dates are included. Share your dates and venues for a tailored quote."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 1,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/enquiry",
+                "label": "Request a custom quotation"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "service",
+      "slug": "wedding-photography",
+      "name": "Wedding photography in Surat",
+      "body": {
+        "title": "Wedding photography in Surat",
+        "heading": "Wedding photography in Surat",
+        "description": "A wedding has more than one pace. There’s a rush of hands at the haldi and a quiet wait by the window before the baraat. We photograph both, with time set aside for the family portraits you want to keep.",
+        "seo": {
+          "title": "Wedding Photography in Surat & Cinematic Films | Shree Capture",
+          "description": "Explore a Surat haldi and a quiet moment before the baraat. Plan wedding photography and cinematic film coverage with the three brothers at Shree Capture."
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "From the first gathering to the pheras",
+            "paragraphs": [
+              "A wedding has more than one pace. There’s a rush of hands at the haldi and a quiet wait by the window before the baraat. We photograph both, with time set aside for the family portraits you want to keep.",
+              "Sunlit Courtyard Haldi ↗",
+              "Start with the order of the rituals, the venues and the people you want in each group. If preparations overlap in two homes, flag that early. It changes how we plan the team and when we need to move between locations.",
+              "Tell us which voices and sounds you want to remember. A blessing from a parent or a song your family sings can be as important as the entrance. Share the ceremony schedule so we can discuss film coverage alongside stills.",
+              "List each function with its date, approximate start and finish, and neighbourhood. Mention which events need film as well as photography. Ask for the team, edits, delivery dates and any travel costs in writing.",
+              "Pick a moment when both families will be in one place, before guests start leaving for the next venue. A short list and a relative who knows both sides can save a lot of searching."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Cinematic wedding films"
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/story/sunlit-courtyard-haldi",
+                "label": "Sunlit Courtyard Haldi"
+              },
+              {
+                "to": "/packages",
+                "label": "Explore photography packages"
+              },
+              {
+                "to": "/story/evening-pheras-udaipur",
+                "label": "Evening Pheras in Udaipur"
+              },
+              {
+                "to": "/story/before-the-baraat-surat",
+                "label": "Before the Baraat, Surat"
+              },
+              {
+                "to": "/services/portrait-photography",
+                "label": "Portrait photography"
+              }
+            ]
+          },
+          {
+            "key": "featured",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:sunlit-courtyard-haldi:cover",
+                "alt": "Sunlit Courtyard Haldi"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "service",
+      "slug": "portrait-photography",
+      "name": "Portrait photography in Surat",
+      "body": {
+        "title": "Portrait photography in Surat",
+        "heading": "Portrait photography in Surat",
+        "description": "A portrait can start with a walk. We look for a stretch of soft light, a place to pause and a background that lets your expression come through. Browse the Ahmedabad session below for an example of how one setting can change across a sequence.",
+        "seo": {
+          "title": "Portrait & Pre-Wedding Photography in Surat | Shree Capture",
+          "description": "Plan a natural-light portrait, engagement or pre-wedding shoot in Surat with Shree Capture. View an outdoor session and discuss timing, light and location."
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "Choosing the light and setting",
+            "paragraphs": [
+              "A portrait can start with a walk. We look for a stretch of soft light, a place to pause and a background that lets your expression come through. Browse the Ahmedabad session below for an example of how one setting can change across a sequence.",
+              "An Outdoor Portrait Session ↗",
+              "For a Surat session, tell us where you feel at ease and how you plan to use the photographs. A close profile portrait and a wide print for your home call for different framing. Send a photo of the location at the time you have in mind if you’re unsure about shade.",
+              "Choose a place that means something to you both. A familiar route gives you something to do together while we move between wider views and closer portraits. For a ring ceremony, let us know whether you also want the exchange and family groups covered.",
+              "Bring clothes you can sit and walk in. Look at the outfits together in daylight, especially against the colours of your chosen setting. Mention any changes so we can plan a private place and enough time.",
+              "Check opening times and photography rules with the property manager before settling on a date. If access depends on weather, choose a sheltered alternative with daylight too."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Pre-wedding and engagement portraits"
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/story/outdoor-portraits",
+                "label": "An Outdoor Portrait Session"
+              },
+              {
+                "to": "/packages",
+                "label": "Explore photography packages"
+              },
+              {
+                "to": "/story/stone-courtyard-artisan",
+                "label": "The Stone Courtyard Artisan"
+              },
+              {
+                "to": "/story/afternoon-colonnade-portraits",
+                "label": "Afternoon Colonnade Portraits"
+              },
+              {
+                "to": "/services/wedding-photography",
+                "label": "Wedding photography"
+              }
+            ]
+          },
+          {
+            "key": "featured",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:outdoor-portraits:cover",
+                "alt": "An Outdoor Portrait Session"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "slug": "outdoor-portraits",
+      "name": "Outdoor Portraits",
+      "body": {
+        "title": "Outdoor Portraits",
+        "heading": "Outdoor Portraits",
+        "description": "A slow afternoon among old stone, soft light, and the small gestures that make a portrait feel like you.",
+        "seo": {
+          "title": "An Outdoor Portrait Session · Ahmedabad, Gujarat | Shree Capture",
+          "description": "A slow afternoon among old stone, soft light, and the small gestures that make a portrait feel like you. Photographed in Ahmedabad, Gujarat.",
+          "image": {
+            "source": "placement",
+            "id": "work:outdoor-portraits:cover",
+            "alt": "An Outdoor Portrait Session"
+          }
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "Reading a portrait sequence",
+            "paragraphs": [
+              "A slow afternoon among old stone, soft light, and the small gestures that make a portrait feel like you.",
+              "Arriving at the colonnade",
+              "Golden-hour close-up",
+              "Quiet pause by the carved pillar",
+              "Sandstone steps and afternoon shadows",
+              "Gold bangles and the folds of a sari",
+              "Along the sunlit verandah",
+              "Unposed between frames",
+              "Dusk settling into the courtyard",
+              "Follow the stonework from the opening walk to the tighter frames. In a wide view the columns set the rhythm. Move closer and the folds of the fabric take over. For a portrait session, one walkable location can give you both kinds of picture."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let’s make something meaningful."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work?category=portrait",
+                "label": "← Back to Our Work"
+              },
+              {
+                "to": "/services/portrait-photography",
+                "label": "Portrait photography in Surat"
+              },
+              {
+                "to": "/story/afternoon-colonnade-portraits",
+                "label": "← Previous storyAfternoon Colonnade Portraits"
+              },
+              {
+                "to": "/story/evening-pheras-udaipur",
+                "label": "Next story →Evening Pheras in Udaipur"
+              }
+            ]
+          },
+          {
+            "key": "gallery",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:outdoor-portraits:cover",
+                "alt": "An Outdoor Portrait Session"
+              },
+              {
+                "source": "placement",
+                "id": "story:outdoor-portraits:colonnade",
+                "alt": "Arriving at the colonnade",
+                "caption": "Arriving at the colonnade"
+              },
+              {
+                "source": "placement",
+                "id": "story:outdoor-portraits:close-up",
+                "alt": "Golden-hour close-up",
+                "caption": "Golden-hour close-up"
+              },
+              {
+                "source": "placement",
+                "id": "story:outdoor-portraits:pillar",
+                "alt": "Quiet pause by the carved pillar",
+                "caption": "Quiet pause by the carved pillar"
+              },
+              {
+                "source": "placement",
+                "id": "story:outdoor-portraits:sandstone",
+                "alt": "Sandstone steps and afternoon shadows",
+                "caption": "Sandstone steps and afternoon shadows"
+              },
+              {
+                "source": "placement",
+                "id": "story:outdoor-portraits:handloom",
+                "alt": "Gold bangles and the folds of a sari",
+                "caption": "Gold bangles and the folds of a sari"
+              },
+              {
+                "source": "placement",
+                "id": "story:outdoor-portraits:verandah",
+                "alt": "Along the sunlit verandah",
+                "caption": "Along the sunlit verandah"
+              },
+              {
+                "source": "placement",
+                "id": "story:outdoor-portraits:candid",
+                "alt": "Unposed between frames",
+                "caption": "Unposed between frames"
+              },
+              {
+                "source": "placement",
+                "id": "story:outdoor-portraits:dusk",
+                "alt": "Dusk settling into the courtyard",
+                "caption": "Dusk settling into the courtyard"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "slug": "evening-pheras-udaipur",
+      "name": "Evening Pheras in Udaipur",
+      "body": {
+        "title": "Evening Pheras in Udaipur",
+        "heading": "Evening Pheras in Udaipur",
+        "description": "An evening of family, marigold, and vows held close beneath the warm glow of the mandap.",
+        "seo": {
+          "title": "Evening Pheras in Udaipur · Udaipur, Rajasthan | Shree Capture",
+          "description": "An evening of family, marigold, and vows held close beneath the warm glow of the mandap. Photographed in Udaipur, Rajasthan.",
+          "image": {
+            "source": "placement",
+            "id": "work:evening-pheras-udaipur:cover",
+            "alt": "Evening Pheras in Udaipur"
+          }
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "What the canopy frames",
+            "paragraphs": [
+              "An evening of family, marigold, and vows held close beneath the warm glow of the mandap.",
+              "Look at the space around the couple. The marigolds give the ceremony its scale, while the warm light draws the eye back to the vows. When planning evening pheras, share the lighting schedule as well as the ceremony time so the two can be considered together.",
+              "Tell us about the shoot you have in mind."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let’s make something meaningful."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work?category=wedding",
+                "label": "← Back to Our Work"
+              },
+              {
+                "to": "/services/wedding-photography",
+                "label": "Wedding photography in Surat"
+              },
+              {
+                "to": "/story/outdoor-portraits",
+                "label": "← Previous storyOutdoor Portraits"
+              },
+              {
+                "to": "/story/dawn-on-the-ghats",
+                "label": "Next story →Dawn on the Ghats"
+              }
+            ]
+          },
+          {
+            "key": "gallery",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:evening-pheras-udaipur:cover",
+                "alt": "Evening Pheras in Udaipur"
+              },
+              {
+                "source": "placement",
+                "id": "story:evening-pheras-udaipur:opening",
+                "alt": "Evening Pheras in Udaipur"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "slug": "dawn-on-the-ghats",
+      "name": "Dawn on the Ghats",
+      "body": {
+        "title": "Dawn on the Ghats",
+        "heading": "Dawn on the Ghats",
+        "description": "The city waking along the river, seen from a quiet boat before the first light touches the stone.",
+        "seo": {
+          "title": "Dawn on the Ghats · Varanasi, Uttar Pradesh | Shree Capture",
+          "description": "The city waking along the river, seen from a quiet boat before the first light touches the stone. Photographed in Varanasi, Uttar Pradesh.",
+          "image": {
+            "source": "placement",
+            "id": "work:dawn-on-the-ghats:cover",
+            "alt": "Dawn on the Ghats"
+          }
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "The view from the river",
+            "paragraphs": [
+              "The city waking along the river, seen from a quiet boat before the first light touches the stone.",
+              "From the water the steps read as one long line along the bank. Before direct light reaches the stone, the difference between the river and the buildings is subtle. Try looking first at the meeting point between the two, then back along the steps.",
+              "Tell us about the shoot you have in mind."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let’s make something meaningful."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work?category=travel",
+                "label": "Explore travel photography"
+              },
+              {
+                "to": "/story/evening-pheras-udaipur",
+                "label": "← Previous storyEvening Pheras in Udaipur"
+              },
+              {
+                "to": "/story/sunlit-courtyard-haldi",
+                "label": "Next story →Sunlit Courtyard Haldi"
+              }
+            ]
+          },
+          {
+            "key": "gallery",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:dawn-on-the-ghats:cover",
+                "alt": "Dawn on the Ghats"
+              },
+              {
+                "source": "placement",
+                "id": "story:dawn-on-the-ghats:opening",
+                "alt": "Dawn on the Ghats"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "slug": "sunlit-courtyard-haldi",
+      "name": "Sunlit Courtyard Haldi",
+      "body": {
+        "title": "Sunlit Courtyard Haldi",
+        "heading": "Sunlit Courtyard Haldi",
+        "description": "A bright courtyard, marigold petals, and the kind of laughter that fills every corner.",
+        "seo": {
+          "title": "Sunlit Courtyard Haldi · Surat, Gujarat | Shree Capture",
+          "description": "A bright courtyard, marigold petals, and the kind of laughter that fills every corner. Photographed in Surat, Gujarat.",
+          "image": {
+            "source": "placement",
+            "id": "work:sunlit-courtyard-haldi:cover",
+            "alt": "Sunlit Courtyard Haldi"
+          }
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "Making space for the haldi",
+            "paragraphs": [
+              "A bright courtyard, marigold petals, and the kind of laughter that fills every corner.",
+              "Notice how the yellow of the petals carries across the courtyard. A wide frame leaves room for gestures at the edges. If you’re planning a haldi outdoors, check where the shade will fall at the ceremony hour and leave space around the seats for family to gather.",
+              "Tell us about the shoot you have in mind."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let’s make something meaningful."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work?category=wedding",
+                "label": "← Back to Our Work"
+              },
+              {
+                "to": "/services/wedding-photography",
+                "label": "Wedding photography in Surat"
+              },
+              {
+                "to": "/story/dawn-on-the-ghats",
+                "label": "← Previous storyDawn on the Ghats"
+              },
+              {
+                "to": "/story/stone-courtyard-artisan",
+                "label": "Next story →The Stone Courtyard Artisan"
+              }
+            ]
+          },
+          {
+            "key": "gallery",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:sunlit-courtyard-haldi:cover",
+                "alt": "Sunlit Courtyard Haldi"
+              },
+              {
+                "source": "placement",
+                "id": "story:sunlit-courtyard-haldi:opening",
+                "alt": "Sunlit Courtyard Haldi"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "slug": "stone-courtyard-artisan",
+      "name": "The Stone Courtyard Artisan",
+      "body": {
+        "title": "The Stone Courtyard Artisan",
+        "heading": "The Stone Courtyard Artisan",
+        "description": "A portrait shaped by afternoon shade, handmade craft, and an easy conversation.",
+        "seo": {
+          "title": "The Stone Courtyard Artisan · Ahmedabad, Gujarat | Shree Capture",
+          "description": "A portrait shaped by afternoon shade, handmade craft, and an easy conversation. Photographed in Ahmedabad, Gujarat.",
+          "image": {
+            "source": "placement",
+            "id": "work:stone-courtyard-artisan:cover",
+            "alt": "The Stone Courtyard Artisan"
+          }
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "A portrait in open shade",
+            "paragraphs": [
+              "A portrait shaped by afternoon shade, handmade craft, and an easy conversation.",
+              "Look at the line from the artisan’s gaze to his hands. The work on the table explains his concentration, and the soft courtyard background leaves the tools in focus. For a portrait that includes a craft or garment, bring the detail you want remembered into the conversation before choosing a backdrop.",
+              "Tell us about the shoot you have in mind."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let’s make something meaningful."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work?category=portrait",
+                "label": "← Back to Our Work"
+              },
+              {
+                "to": "/services/portrait-photography",
+                "label": "Portrait photography in Surat"
+              },
+              {
+                "to": "/story/sunlit-courtyard-haldi",
+                "label": "← Previous storySunlit Courtyard Haldi"
+              },
+              {
+                "to": "/story/salt-flats-kutch",
+                "label": "Next story →Salt Flats at Dusk, Kutch"
+              }
+            ]
+          },
+          {
+            "key": "gallery",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:stone-courtyard-artisan:cover",
+                "alt": "The Stone Courtyard Artisan"
+              },
+              {
+                "source": "placement",
+                "id": "story:stone-courtyard-artisan:opening",
+                "alt": "The Stone Courtyard Artisan"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "slug": "salt-flats-kutch",
+      "name": "Salt Flats at Dusk, Kutch",
+      "body": {
+        "title": "Salt Flats at Dusk, Kutch",
+        "heading": "Salt Flats at Dusk, Kutch",
+        "description": "Open sky and the quiet geometry of the salt desert as evening settles in.",
+        "seo": {
+          "title": "Salt Flats at Dusk, Kutch · Kutch, Gujarat | Shree Capture",
+          "description": "Open sky and the quiet geometry of the salt desert as evening settles in. Photographed in Kutch, Gujarat.",
+          "image": {
+            "source": "placement",
+            "id": "work:salt-flats-kutch:cover",
+            "alt": "Salt Flats at Dusk, Kutch"
+          }
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "Where the sky begins",
+            "paragraphs": [
+              "Open sky and the quiet geometry of the salt desert as evening settles in.",
+              "The salt flat leaves very little between the ground and sky. Look at how much of the frame is given to each. Moving that dividing line even a little changes the weight of the scene, especially when the colours are this close together.",
+              "Tell us about the shoot you have in mind."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let’s make something meaningful."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work?category=travel",
+                "label": "Explore travel photography"
+              },
+              {
+                "to": "/story/stone-courtyard-artisan",
+                "label": "← Previous storyThe Stone Courtyard Artisan"
+              },
+              {
+                "to": "/story/before-the-baraat-surat",
+                "label": "Next story →Before the Baraat, Surat"
+              }
+            ]
+          },
+          {
+            "key": "gallery",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:salt-flats-kutch:cover",
+                "alt": "Salt Flats at Dusk, Kutch"
+              },
+              {
+                "source": "placement",
+                "id": "story:salt-flats-kutch:opening",
+                "alt": "Salt Flats at Dusk, Kutch"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "slug": "before-the-baraat-surat",
+      "name": "Before the Baraat, Surat",
+      "body": {
+        "title": "Before the Baraat, Surat",
+        "heading": "Before the Baraat, Surat",
+        "description": "A few quiet minutes beside the window before the music and the celebration begin.",
+        "seo": {
+          "title": "Before the Baraat, Surat · Surat, Gujarat | Shree Capture",
+          "description": "A few quiet minutes beside the window before the music and the celebration begin. Photographed in Surat, Gujarat.",
+          "image": {
+            "source": "placement",
+            "id": "work:before-the-baraat-surat:cover",
+            "alt": "Before the Baraat, Surat"
+          }
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "A pause before leaving",
+            "paragraphs": [
+              "A few quiet minutes beside the window before the music and the celebration begin.",
+              "Window light gives this portrait its quiet quality. For a similar moment, set aside a few minutes after dressing and before the family gathers to leave. A clear patch beside a window is often enough, even in a busy room.",
+              "Tell us about the shoot you have in mind."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let’s make something meaningful."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work?category=wedding",
+                "label": "← Back to Our Work"
+              },
+              {
+                "to": "/services/wedding-photography",
+                "label": "Wedding photography in Surat"
+              },
+              {
+                "to": "/story/salt-flats-kutch",
+                "label": "← Previous storySalt Flats at Dusk, Kutch"
+              },
+              {
+                "to": "/story/quiet-monasteries-spiti",
+                "label": "Next story →Quiet Monasteries of Spiti"
+              }
+            ]
+          },
+          {
+            "key": "gallery",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:before-the-baraat-surat:cover",
+                "alt": "Before the Baraat, Surat"
+              },
+              {
+                "source": "placement",
+                "id": "story:before-the-baraat-surat:opening",
+                "alt": "Before the Baraat, Surat"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "slug": "quiet-monasteries-spiti",
+      "name": "Quiet Monasteries of Spiti",
+      "body": {
+        "title": "Quiet Monasteries of Spiti",
+        "heading": "Quiet Monasteries of Spiti",
+        "description": "Whitewashed walls and far mountains held in the clear stillness of a high valley morning.",
+        "seo": {
+          "title": "Quiet Monasteries of Spiti · Spiti Valley, Himachal Pradesh | Shree Capture",
+          "description": "Whitewashed walls and far mountains held in the clear stillness of a high valley morning. Photographed in Spiti Valley, Himachal Pradesh.",
+          "image": {
+            "source": "placement",
+            "id": "work:quiet-monasteries-spiti:cover",
+            "alt": "Quiet Monasteries of Spiti"
+          }
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "Seeing distance",
+            "paragraphs": [
+              "Whitewashed walls and far mountains held in the clear stillness of a high valley morning.",
+              "Compare the white walls with the mountain shapes behind them. The buildings give the eye a way to measure the distance across the valley. Cover the foreground for a moment and notice how much harder it becomes to judge the scale.",
+              "Tell us about the shoot you have in mind."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let’s make something meaningful."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work?category=travel",
+                "label": "Explore travel photography"
+              },
+              {
+                "to": "/story/before-the-baraat-surat",
+                "label": "← Previous storyBefore the Baraat, Surat"
+              },
+              {
+                "to": "/story/afternoon-colonnade-portraits",
+                "label": "Next story →Afternoon Colonnade Portraits"
+              }
+            ]
+          },
+          {
+            "key": "gallery",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:quiet-monasteries-spiti:cover",
+                "alt": "Quiet Monasteries of Spiti"
+              },
+              {
+                "source": "placement",
+                "id": "story:quiet-monasteries-spiti:opening",
+                "alt": "Quiet Monasteries of Spiti"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "slug": "afternoon-colonnade-portraits",
+      "name": "Afternoon Colonnade Portraits",
+      "body": {
+        "title": "Afternoon Colonnade Portraits",
+        "heading": "Afternoon Colonnade Portraits",
+        "description": "A walk through a sunlit colonnade, with portraits made between conversation and movement.",
+        "seo": {
+          "title": "Afternoon Colonnade Portraits · Ahmedabad, Gujarat | Shree Capture",
+          "description": "A walk through a sunlit colonnade, with portraits made between conversation and movement. Photographed in Ahmedabad, Gujarat.",
+          "image": {
+            "source": "placement",
+            "id": "work:afternoon-colonnade-portraits:cover",
+            "alt": "Afternoon Colonnade Portraits"
+          }
+        },
+        "sections": [
+          {
+            "key": "editorial",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "A single frame in motion",
+            "paragraphs": [
+              "A walk through a sunlit colonnade, with portraits made between conversation and movement.",
+              "Look at the repeating spaces between the columns and where the figure breaks that pattern. Walking through a setting gives the hands and shoulders a natural rhythm. Compare this full-length view with the closer portraits in the outdoor sequence.",
+              "See the full portrait sequence ↗",
+              "Tell us about the shoot you have in mind."
+            ],
+            "links": []
+          },
+          {
+            "key": "headings",
+            "order": 1,
+            "visible": true,
+            "type": "text",
+            "paragraphs": [
+              "Let’s make something meaningful."
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 2,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/work?category=portrait",
+                "label": "← Back to Our Work"
+              },
+              {
+                "to": "/story/outdoor-portraits",
+                "label": "Next story →Outdoor Portraits"
+              },
+              {
+                "to": "/services/portrait-photography",
+                "label": "Portrait photography in Surat"
+              },
+              {
+                "to": "/story/quiet-monasteries-spiti",
+                "label": "← Previous storyQuiet Monasteries of Spiti"
+              }
+            ]
+          },
+          {
+            "key": "gallery",
+            "order": 3,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:afternoon-colonnade-portraits:cover",
+                "alt": "Afternoon Colonnade Portraits"
+              },
+              {
+                "source": "placement",
+                "id": "story:afternoon-colonnade-portraits:colonnade",
+                "alt": "Afternoon Colonnade Portraits"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "category",
+      "slug": "wedding",
+      "name": "Wedding",
+      "body": {
+        "title": "Wedding",
+        "heading": "Wedding",
+        "seo": {
+          "title": "Wedding",
+          "description": "Wedding photography collection"
+        },
+        "sections": [
+          {
+            "key": "gallery",
+            "order": 0,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:evening-pheras-udaipur:cover",
+                "alt": "Evening Pheras in Udaipur"
+              },
+              {
+                "source": "placement",
+                "id": "work:sunlit-courtyard-haldi:cover",
+                "alt": "Sunlit Courtyard Haldi"
+              },
+              {
+                "source": "placement",
+                "id": "work:before-the-baraat-surat:cover",
+                "alt": "Before the Baraat, Surat"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "category",
+      "slug": "portrait",
+      "name": "Portrait",
+      "body": {
+        "title": "Portrait",
+        "heading": "Portrait",
+        "seo": {
+          "title": "Portrait",
+          "description": "Portrait photography collection"
+        },
+        "sections": [
+          {
+            "key": "gallery",
+            "order": 0,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:outdoor-portraits:cover",
+                "alt": "An Outdoor Portrait Session"
+              },
+              {
+                "source": "placement",
+                "id": "work:stone-courtyard-artisan:cover",
+                "alt": "The Stone Courtyard Artisan"
+              },
+              {
+                "source": "placement",
+                "id": "work:afternoon-colonnade-portraits:cover",
+                "alt": "Afternoon Colonnade Portraits"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "category",
+      "slug": "travel",
+      "name": "Travel",
+      "body": {
+        "title": "Travel",
+        "heading": "Travel",
+        "seo": {
+          "title": "Travel",
+          "description": "Travel photography collection"
+        },
+        "sections": [
+          {
+            "key": "gallery",
+            "order": 0,
+            "visible": true,
+            "type": "gallery",
+            "media": [
+              {
+                "source": "placement",
+                "id": "work:dawn-on-the-ghats:cover",
+                "alt": "Dawn on the Ghats"
+              },
+              {
+                "source": "placement",
+                "id": "work:salt-flats-kutch:cover",
+                "alt": "Salt Flats at Dusk, Kutch"
+              },
+              {
+                "source": "placement",
+                "id": "work:quiet-monasteries-spiti:cover",
+                "alt": "Quiet Monasteries of Spiti"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "navigation",
+      "slug": "navigation",
+      "name": "Navigation",
+      "body": {
+        "title": "Navigation",
+        "sections": [
+          {
+            "key": "links",
+            "order": 0,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/",
+                "label": "Home"
+              },
+              {
+                "to": "/work",
+                "label": "Portfolio"
+              },
+              {
+                "to": "/stories",
+                "label": "Stories"
+              },
+              {
+                "to": "/packages",
+                "label": "Packages"
+              },
+              {
+                "to": "/enquiry",
+                "label": "Contact"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "footer",
+      "slug": "footer",
+      "name": "Footer",
+      "body": {
+        "title": "Footer",
+        "sections": [
+          {
+            "key": "introduction",
+            "order": 0,
+            "visible": true,
+            "type": "text",
+            "heading": "Let's create something beautiful together.",
+            "paragraphs": [
+              "Every moment has a story",
+              "Photographs, felt for a lifetime.",
+              "Portrait · Wedding · Travel"
+            ],
+            "links": []
+          },
+          {
+            "key": "links",
+            "order": 1,
+            "visible": true,
+            "type": "links",
+            "links": [
+              {
+                "to": "/enquiry",
+                "label": "Contact"
+              },
+              {
+                "to": "/",
+                "label": "Home"
+              },
+              {
+                "to": "/work",
+                "label": "Portfolio"
+              },
+              {
+                "to": "/about",
+                "label": "About the Studio"
+              },
+              {
+                "to": "/stories",
+                "label": "Stories"
+              },
+              {
+                "to": "/packages",
+                "label": "Packages"
+              }
+            ]
+          },
+          {
+            "key": "contact",
+            "order": 2,
+            "visible": true,
+            "type": "business-contact",
+            "heading": "Let’s connect",
+            "channels": [
+              "call",
+              "email",
+              "instagram",
+              "enquiry"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

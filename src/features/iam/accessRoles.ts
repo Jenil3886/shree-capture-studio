@@ -30,6 +30,19 @@ export const accessActions = [
   'coverage',
   'cancel',
   'complete',
+  'drafts',
+  'preview',
+  'pages',
+  'portfolio',
+  'services',
+  'stories',
+  'navigation',
+  'seo',
+  'upload',
+  'metadata',
+  'collections',
+  'crop',
+  'replace',
 ] as const;
 export type AccessAction = (typeof accessActions)[number];
 export type AccessGrant = { scope: AccessScope; export: boolean } & Partial<
@@ -174,6 +187,27 @@ export function hasNativeAccess(
       );
     case 'expenses':
       return ['assigned', 'all'].includes(grants?.expenses?.scope ?? '');
+    case 'website': {
+      const subsection = path.split('/')[2];
+      const media = grants?.['editorial-media']?.scope === 'all';
+      if (subsection === 'media-library') return media;
+      if (!subsection && media) return true;
+      const grant = grants?.website;
+      if (grant?.scope !== 'all') return false;
+      const area = path.split('/')[2];
+      if (!area) return true;
+      if (area === 'editor') return grant.drafts === true;
+      if (area === 'pages')
+        return (
+          grant.drafts === true &&
+          (grant.pages === true || grant.navigation === true)
+        );
+      return (
+        grant.drafts === true &&
+        ['portfolio', 'services', 'stories'].includes(area) &&
+        grant[area as 'portfolio' | 'services' | 'stories'] === true
+      );
+    }
     case 'media':
     case 'profit-loss':
       return grants?.[module]?.scope === 'all';
@@ -210,6 +244,7 @@ export function customHome(grants: AccessGrants | undefined) {
       '/profit-loss',
       '/clients',
       '/documents',
+      '/website',
       '/media',
       '/activity-log',
     ].find((path) => hasNativeAccess(grants, path)) ?? '/settings'
@@ -218,7 +253,13 @@ export function customHome(grants: AccessGrants | undefined) {
 
 export const studioNavigationGroups = [
   { label: 'Overview', links: [['Dashboard', '/dashboard']] },
-  { label: 'Website', links: [['Website photos', '/media']] },
+  {
+    label: 'Website',
+    links: [
+      ['Website Management', '/website'],
+      ['Website photos', '/media'],
+    ],
+  },
   {
     label: 'Clients & bookings',
     links: [
@@ -291,7 +332,12 @@ export function studioNavigation(
             },
           ]
         : role === 'portfolio-editor'
-          ? groups.filter((group) => group.label === 'Website')
+          ? groups
+              .filter((group) => group.label === 'Website')
+              .map((group) => ({
+                ...group,
+                links: group.links.filter(([, path]) => path === '/media'),
+              }))
           : groups
               .filter((group) => group.label !== 'Website')
               .map((group) => ({

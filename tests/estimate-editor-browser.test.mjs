@@ -1984,7 +1984,9 @@ test(
             await page.getByRole('link', { name: 'Application' }).waitFor();
             assert.equal(await page.locator('#settings').count(), 0);
             assert.equal(
-              await page.getByRole('link', { name: 'Studio Details' }).count(),
+              await page
+                .getByRole('link', { name: 'Business Information' })
+                .count(),
               0,
             );
             await page.goto(origin + '/settings/details');
